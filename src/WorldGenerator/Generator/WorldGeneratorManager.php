@@ -129,69 +129,98 @@ final class WorldGeneratorManager{
 	public function getGenerationContext(): ?GenerationContext{return $this->generationContext;}
 	
 	// Выполняет один шаг симуляции
-	public function nextSimulationStep(): bool{
-		if($this->simulationState === null){
+	public function nextSimulationStep(bool $persist=true): bool{
+		if($this->simulationState===null){
 			return false;
 		}
-		$simulation = $this->simulationState;
+
+		$simulation=$this->simulationState;
+
 		if(!$simulation->isRunning()){
 			$simulation->start();
 		}
+
 		if(!$simulation->canStep()){
 			return false;
 		}
-		if($simulation->getStage() === SimulationState::STAGE_FORMATION){
-			// Один ход — перемещение всей массы.
+
+		if($simulation->getStage()===SimulationState::STAGE_FORMATION){
 			if(!$simulation->stepForce()){
 				return false;
 			}
+
 			$simulation->registerStep();
-			// Цикл завершается после количества ходов,
-			// равного ширине карты.
-			if($simulation->getStepsInCycle() >= $simulation->getCycleAxisSize()){
+
+			if($simulation->getStepsInCycle()>=$simulation->getCycleAxisSize()){
 				$simulation->nextCycle();
 			}
-		}elseif($simulation->getStage() === SimulationState::STAGE_ISLANDS){
-			// Один ход — попытка перемещения одного острова.
+		}elseif($simulation->getStage()===SimulationState::STAGE_ISLANDS){
 			if(!$simulation->stepIslands()){
 				return false;
 			}
+
 			$simulation->registerStep();
-			// Цикл завершается, когда каждый остров сделал ход.
+
 			if($simulation->getIslandSimulation()->isCycleCompleted()){
 				$simulation->nextCycle();
 			}
 		}else{
 			return false;
 		}
-		if($this->simulationExporter !== null){
-			$this->simulationExporter->exportSimulation($simulation,$this->climateLandscapeMap);
+
+		if($persist){
+			$this->persistSimulationState();
 		}
-		$this->saveGeneration();
+
 		return true;
 	}
 
-	// Выполняет оставшиеся шаги текущего цикла
-	public function completeSimulationCycle(): bool{
-		if($this->simulationState === null){
+	/**
+	 * Экспортирует и сохраняет состояние симуляции.
+	 * Вызывается после одиночного шага или завершения цикла.
+	 */
+	public function persistSimulationState(): bool{
+		if($this->simulationState===null || $this->simulationExporter===null){
 			return false;
 		}
-		$simulation = $this->simulationState;
+
+		$this->simulationExporter->exportSimulation(
+			$this->simulationState,
+			$this->climateLandscapeMap
+		);
+
+		return $this->saveGeneration();
+	}
+
+
+	// Выполняет оставшиеся шаги текущего цикла
+	public function completeSimulationCycle(): bool{
+		if($this->simulationState===null){
+			return false;
+		}
+
+		$simulation=$this->simulationState;
+
 		if(!$simulation->isRunning()){
 			$simulation->start();
 		}
-		$initialCycle = $simulation->getCycle();
-		while($simulation->canStep() && $simulation->getCycle() === $initialCycle){
-			if(!$this->nextSimulationStep()){
+
+		$initialCycle=$simulation->getCycle();
+
+		while(
+			$simulation->canStep() &&
+			$simulation->getCycle()===$initialCycle
+		){
+			if(!$this->nextSimulationStep(false)){
 				break;
 			}
 		}
-		if($this->simulationExporter !== null){
-			$this->simulationExporter->exportSimulation($simulation,$this->climateLandscapeMap);
-		}
-		$this->saveGeneration();
+
+		$this->persistSimulationState();
+
 		return true;
 	}
+
 	
 	// Запускает инкрементальное разделение массы на острова.
 	public function startFormationStage(int $fragmentCount): bool{
@@ -216,10 +245,7 @@ final class WorldGeneratorManager{
 		if(!$result){
 			return false;
 		}
-		if($this->simulationExporter !== null){
-			$this->simulationExporter->exportSimulation($this->simulationState,$this->climateLandscapeMap);
-		}
-		$this->saveGeneration();
+		$this->persistSimulationState();
 		return true;
 	}
 

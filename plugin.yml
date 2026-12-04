@@ -3,6 +3,7 @@ version: 1.1.0
 main: WorldGenerator\WorldGenerator
 api: 5.0.0
 depend: [FormAPI]
+softdepend: [pluginfd]
 author: Zubludok
 description: Гибкий генератор мира. Полностью завершена предгенерация (неоткалиброванна). Добавлен перевод.
 

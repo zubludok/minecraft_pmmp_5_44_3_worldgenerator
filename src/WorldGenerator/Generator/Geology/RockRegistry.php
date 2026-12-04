@@ -5,28 +5,28 @@ declare(strict_types=1);
 namespace WorldGenerator\Generator\Geology;
 
 final class RockRegistry{
-/* 	id			идентификатор материала
-	category	общая группа материала
-	density		плотность материала
-	strength	сопротивление разрушению/деформации
-	hardness	сопротивление механическому воздействию
-	compressibility	способность уплотняться
-	brittleness	склонность к хрупкому разрушению
-	cohesion	способность частиц удерживаться вместе
-	initial		может появиться при первоначальной генерации
-	generated	может образоваться в процессе
-	solid		твёрдый материал или нет */
-
-    // @var array<string,RockType>
+	
+	/* 	id			идентификатор материала
+		category	общая группа материала
+		density		плотность материала
+		strength	сопротивление разрушению/деформации
+		hardness	сопротивление механическому воздействию
+		compressibility	способность уплотняться
+		brittleness	склонность к хрупкому разрушению
+		cohesion	способность частиц удерживаться вместе
+		initial		может появиться при первоначальной генерации
+		generated	может образоваться в процессе
+		solid		твёрдый материал или нет */
+		/** @var array<string,RockType> */
     private array $rocks=[];
 
     public function __construct(){
 
         // Первичные материалы
-        $this->register("STONE","IGNEOUS",2.5,0.83,0.83,0.15,0.65,0.85,true,false);
         $this->register("GRANITE","IGNEOUS",3.0,0.95,0.95,0.08,0.80,0.90,true,false);
         $this->register("DIORITE","IGNEOUS",2.8,0.90,0.90,0.10,0.70,0.88,true,false);
         $this->register("ANDESITE","IGNEOUS",2.7,0.87,0.87,0.12,0.68,0.86,true,false);
+        $this->register("GABBRO","IGNEOUS",3.0,0.96,0.95,0.07,0.82,0.91,true,false);
         $this->register("BASALT","VOLCANIC",3.1,0.98,0.98,0.07,0.90,0.92,true,true);
         $this->register("TUFF","VOLCANIC",2.2,0.60,0.55,0.35,0.55,0.55,true,true);
         $this->register("DEEPSLATE","IGNEOUS",3.2,1.00,1.00,0.05,0.85,0.95,true,false);
@@ -49,6 +49,10 @@ final class RockRegistry{
         // Специальные физические слои
         $this->register("EMPTY","VOID",0.0,0.0,0.0,0.0,0.0,0.0,false,false,false);
         $this->register("WATER","FLUID",1.0,0.0,0.0,0.0,0.0,0.0,false,false,false);
+
+        // Устаревший тип для совместимости со старыми сохранениями.
+        // В первоначальной генерации не участвует.
+        $this->register("STONE","LEGACY",2.5,0.83,0.83,0.15,0.65,0.85,false,false);
     }
 
     private function register(
@@ -82,6 +86,6 @@ final class RockRegistry{
     public function get(string $id): RockType{return $this->rocks[$id];}
     public function has(string $id): bool{return isset($this->rocks[$id]);}
 
-    // @return RockType[]
+    /** @return RockType[] */
     public function getAll(): array{return array_values($this->rocks);}
 }

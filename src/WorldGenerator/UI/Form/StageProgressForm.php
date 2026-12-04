@@ -9,23 +9,25 @@ use pocketmine\player\Player;
 
 final class StageProgressForm{
 
-    public static function send(Player $player, string $stageName): void{
-		$form = new SimpleForm(
-			static function(Player $player, ?int $data): void{
-				// Игрок может закрыть заглушку вручную.
-				// Вычисления при этом продолжаются.
-			}
-		);
-		$form->setTitle('WorldGenerator');
-		$form->setContent(
-			"§lФормирование островов§r\n\n"
-			. "Выполняется разделение массы на острова.\n"
-			. "Прогресс вычислений записывается в лог сервера.\n\n"
-			. "§eПожалуйста, закрой это окно вручную.§r\n"
-			. "§7После завершения этапа окно просмотра карты "
-			. "будет открыто автоматически."
-		);
-		$form->addButton('Понятно');
-		$this->player->sendForm($form);
+    public static function send(Player $player,string $stageName): void{
+        $form=new SimpleForm(
+            static function(Player $player,?int $data): void{
+                // Закрытие окна не прерывает вычисления.
+            }
+        );
+
+        $form->setTitle("WorldGenerator");
+
+        $form->setContent(
+            "§l".$stageName."§r\n\n".
+            "Выполняется обработка данных.\n".
+            "Вычисления выполняются небольшими порциями.\n\n".
+            "§eМожно закрыть это окно.§r\n".
+            "После завершения этапа откроется просмотр карты."
+        );
+
+        $form->addButton("Понятно");
+
+        $player->sendForm($form);
     }
 }

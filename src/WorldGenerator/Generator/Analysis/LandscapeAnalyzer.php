@@ -77,9 +77,7 @@ final class LandscapeAnalyzer{
                 if(!is_finite($amount) || $amount <= 0){
                     continue;
                 }
-                $rock = strtoupper(
-                    trim((string)($layer["rock"] ?? "STONE"))
-                );
+                $rock=strtoupper(trim((string)($layer["rock"]??"GRANITE")));
                 $column[] = ["rock" => $rock,"height" => (int)ceil($amount)];
             }
             $this->columns[$x . ":" . $z] = $column;
