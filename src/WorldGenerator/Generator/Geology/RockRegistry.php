@@ -29,7 +29,6 @@ final class RockRegistry{
         $this->register("GABBRO","IGNEOUS",3.0,0.96,0.95,0.07,0.82,0.91,true,false);
         $this->register("BASALT","VOLCANIC",3.1,0.98,0.98,0.07,0.90,0.92,true,true);
         $this->register("TUFF","VOLCANIC",2.2,0.60,0.55,0.35,0.55,0.55,true,true);
-        $this->register("DEEPSLATE","IGNEOUS",3.2,1.00,1.00,0.05,0.85,0.95,true,false);
         $this->register("CALCITE","SEDIMENTARY",2.0,0.43,0.40,0.30,0.45,0.60,true,true);
         $this->register("SAND","SEDIMENT",1.0,0.17,0.10,0.80,0.15,0.10,true,true);
         $this->register("GRAVEL","SEDIMENT",1.4,0.27,0.20,0.65,0.25,0.20,true,true);
@@ -37,8 +36,7 @@ final class RockRegistry{
         $this->register("LIMESTONE","SEDIMENTARY",2.1,0.53,0.50,0.30,0.40,0.75,true,true);
 
         // Материалы, создаваемые процессами формирования
-        $this->register("DRIPSTONE","SEDIMENTARY",2.2,0.57,0.60,0.25,0.45,0.78,false,true);
-        $this->register("MUD","SEDIMENT",1.0,0.13,0.07,0.90,0.10,0.75,false,true);
+        $this->register("DIRT","SEDIMENT",1.0,0.13,0.07,0.90,0.10,0.75,false,true);
         $this->register("SANDSTONE","SEDIMENTARY",1.8,0.50,0.47,0.35,0.35,0.70,false,true);
         $this->register("RED_SANDSTONE","SEDIMENTARY",1.8,0.50,0.47,0.35,0.35,0.70,false,true);
         $this->register("MARBLE","METAMORPHIC",2.7,0.90,0.93,0.10,0.55,0.90,false,true);

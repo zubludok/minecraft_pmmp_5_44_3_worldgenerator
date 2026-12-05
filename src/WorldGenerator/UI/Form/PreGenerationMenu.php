@@ -7,9 +7,10 @@ namespace WorldGenerator\UI\Form;
 use FormAPI\SimpleForm;
 use pocketmine\player\Player;
 use WorldGenerator\WorldGenerator;
-use WorldGenerator\UI\Navigator\FormNavigator;
 use WorldGenerator\Generator\GenerationContext;
 use WorldGenerator\UI\Form\DebugViewerForm;
+use WorldGenerator\UI\Navigator\FormNavigator;
+use WorldGenerator\UI\Form\MainMenuForm;
 use WorldGenerator\Language\Translator;
 
 final class PreGenerationMenu{
@@ -76,7 +77,7 @@ final class PreGenerationMenu{
 			},
 
 			// 7. Назад
-			7 => function(Player $player) use($plugin): void{FormNavigator::back($player);},
+			7 => function(Player $player) use($plugin): void{FormNavigator::clear($player);MainMenuForm::send($plugin,$player);},
 		];
 
 		$form = new SimpleForm(function(Player $player, ?int $data) use($actions): void{
