@@ -11,7 +11,7 @@ use pocketmine\Server;
 
 final class RockBlockMapper{
 
-    /** @var array<string,Block> */
+    /** @var array<string,array<string,array<string,Block>>> */
     private array $blocks=[];
 
     /** @var array<string,bool> */
@@ -37,21 +37,41 @@ final class RockBlockMapper{
                 continue;
             }
 
-            foreach($variants as $variant){
-                if(!is_array($variant)){
+            $geology=strtoupper((string)$geology);
+
+            foreach($variants as $variantName=>$variantData){
+                if(!is_array($variantData)){
                     continue;
                 }
 
-                $identifier=(string)($variant["identifier"]??"");
-                if($identifier===""){
+                $blockData=$variantData["blocks"]??null;
+
+                if(!is_array($blockData) || $blockData===[]){
                     continue;
                 }
 
-                try{
-                    $this->blocks[strtoupper((string)$geology)]=$factory->get($identifier);
-                    break;
-                }catch(\Throwable){
-                    continue;
+                $variantBlocks=[];
+
+                foreach($blockData as $blockType=>$block){
+                    if(!is_array($block)){
+                        continue;
+                    }
+
+                    $identifier=(string)($block["identifier"]??"");
+
+                    if($identifier===""){
+                        continue;
+                    }
+
+                    try{
+                        $variantBlocks[(string)$blockType]=$factory->get($identifier);
+                    }catch(\Throwable){
+                        continue;
+                    }
+                }
+
+                if($variantBlocks!==[]){
+                    $this->blocks[$geology][(string)$variantName]=$variantBlocks;
                 }
             }
         }
@@ -65,11 +85,26 @@ final class RockBlockMapper{
         }
 
         if(isset($this->blocks[$rock])){
-            return clone $this->blocks[$rock];
+            $variants=$this->blocks[$rock];
+
+            $variantNames=array_keys($variants);
+            $variantName=$variantNames[array_rand($variantNames)];
+
+            $variantBlocks=$variants[$variantName];
+
+            if(isset($variantBlocks["simple"])){
+                return clone $variantBlocks["simple"];
+            }
+
+            $blockTypes=array_keys($variantBlocks);
+            $blockType=$blockTypes[array_rand($blockTypes)];
+
+            return clone $variantBlocks[$blockType];
         }
 
         if(!isset($this->missing[$rock])){
             $this->missing[$rock]=true;
+
             Server::getInstance()->getLogger()->warning(
                 "[WorldGenerator] Не найден блок PluginFD для геологии {$rock}. Используется minecraft:stone."
             );
