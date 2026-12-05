@@ -11,8 +11,8 @@ use pocketmine\Server;
 
 final class RockBlockMapper{
 
-    /** @var array<string,array<string,array<string,Block>>> */
-    private array $blocks=[];
+    /** @var array<string,list<array{block:Block,mask:?int}>> */
+    private array $sequences=[];
 
     /** @var array<string,bool> */
     private array $missing=[];
@@ -38,8 +38,9 @@ final class RockBlockMapper{
             }
 
             $geology=strtoupper((string)$geology);
+            ksort($variants,SORT_STRING);
 
-            foreach($variants as $variantName=>$variantData){
+            foreach($variants as $variantData){
                 if(!is_array($variantData)){
                     continue;
                 }
@@ -50,9 +51,18 @@ final class RockBlockMapper{
                     continue;
                 }
 
-                $variantBlocks=[];
+                // Простые блоки проверяются перед воксельными.
+                uksort($blockData,static function(string $a,string $b):int{
+                    if($a==="simple"){
+                        return -1;
+                    }
+                    if($b==="simple"){
+                        return 1;
+                    }
+                    return strcmp($a,$b);
+                });
 
-                foreach($blockData as $blockType=>$block){
+                foreach($blockData as $block){
                     if(!is_array($block)){
                         continue;
                     }
@@ -64,49 +74,62 @@ final class RockBlockMapper{
                     }
 
                     try{
-                        $variantBlocks[(string)$blockType]=$factory->get($identifier);
+                        $baseBlock=$factory->get($identifier);
                     }catch(\Throwable){
                         continue;
                     }
-                }
 
-                if($variantBlocks!==[]){
-                    $this->blocks[$geology][(string)$variantName]=$variantBlocks;
+                    $masks=$block["masks"]??null;
+
+                    if(is_array($masks) && method_exists($baseBlock,"setMask")){
+                        foreach($masks as $mask){
+                            $this->sequences[$geology][]=[
+                                "block"=>$baseBlock,
+                                "mask"=>(int)$mask
+                            ];
+                        }
+                    }else{
+                        $this->sequences[$geology][]=[
+                            "block"=>$baseBlock,
+                            "mask"=>null
+                        ];
+                    }
                 }
             }
         }
     }
 
-    public function getBlock(string $rock): Block{
+    public function getSequenceLength(string $rock): int{
+        $rock=strtoupper(trim($rock));
+
+        return max(1,count($this->sequences[$rock]??[]));
+    }
+
+    public function getBlock(string $rock,int $index=0): Block{
         $rock=strtoupper(trim($rock));
 
         if($rock==="WATER"){
             return VanillaBlocks::WATER();
         }
 
-        if(isset($this->blocks[$rock])){
-            $variants=$this->blocks[$rock];
+        $sequence=$this->sequences[$rock]??[];
 
-            $variantNames=array_keys($variants);
-            $variantName=$variantNames[array_rand($variantNames)];
+        if($sequence!==[]){
+            $entry=$sequence[$index%count($sequence)];
+            $block=clone $entry["block"];
 
-            $variantBlocks=$variants[$variantName];
-
-            if(isset($variantBlocks["simple"])){
-                return clone $variantBlocks["simple"];
+            if($entry["mask"]!==null){
+                $block->setMask($entry["mask"]);
             }
 
-            $blockTypes=array_keys($variantBlocks);
-            $blockType=$blockTypes[array_rand($blockTypes)];
-
-            return clone $variantBlocks[$blockType];
+            return $block;
         }
 
         if(!isset($this->missing[$rock])){
             $this->missing[$rock]=true;
 
             Server::getInstance()->getLogger()->warning(
-                "[WorldGenerator] Не найден блок PluginFD для геологии {$rock}. Используется minecraft:stone."
+                "[WorldGenerator] Не найдены блоки PluginFD для геологии {$rock}. Используется minecraft:stone."
             );
         }
 
