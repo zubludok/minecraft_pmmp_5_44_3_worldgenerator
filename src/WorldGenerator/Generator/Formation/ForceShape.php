@@ -27,14 +27,14 @@ final class ForceShape{
         $this->cells=$cells;
     }
 
-    public function getCenterX(): int{return $this->centerX;}
-    public function getCenterZ(): int{return $this->centerZ;}
+    public function getCenterX(): int{return $this->centerX;}	// Возвращает глобальную координату центра формы по X.
+    public function getCenterZ(): int{return $this->centerZ;}	// Возвращает глобальную координату центра формы по Z.
 
     /** @return array<int,array{0:int,1:int}> */
-    public function getCells(): array{return $this->cells;}
-    public function getCellCount(): int{return count($this->cells);}
+    public function getCells(): array{return $this->cells;}	// Возвращает список локальных координат клеток формы.
+    public function getCellCount(): int{return count($this->cells);}	// Возвращает количество клеток, входящих в форму.
 
-    public function contains(int $localX,int $localZ): bool{
+    public function contains(int $localX,int $localZ): bool{	// Проверяет, входит ли указанная локальная координата в форму.
         foreach($this->cells as $cell){
             if($cell[0]===$localX && $cell[1]===$localZ){
                 return true;
@@ -43,7 +43,7 @@ final class ForceShape{
         return false;
     }
 
-    public function getMinX(): int{
+    public function getMinX(): int{	// Возвращает минимальную координату X среди клеток формы.
         $min=PHP_INT_MAX;
         foreach($this->cells as $cell){
             $min=min($min,$cell[0]);
@@ -51,7 +51,7 @@ final class ForceShape{
         return $min;
     }
 
-    public function getMaxX(): int{
+    public function getMaxX(): int{	// Возвращает максимальную координату X среди клеток формы.
         $max=PHP_INT_MIN;
         foreach($this->cells as $cell){
             $max=max($max,$cell[0]);
@@ -59,7 +59,7 @@ final class ForceShape{
         return $max;
     }
 
-    public function getMinZ(): int{
+    public function getMinZ(): int{	// Возвращает минимальную координату Z среди клеток формы.
         $min=PHP_INT_MAX;
         foreach($this->cells as $cell){
             $min=min($min,$cell[1]);
@@ -67,7 +67,7 @@ final class ForceShape{
         return $min;
     }
 
-    public function getMaxZ(): int{
+    public function getMaxZ(): int{	// Возвращает максимальную координату Z среди клеток формы.
         $max=PHP_INT_MIN;
         foreach($this->cells as $cell){
             $max=max($max,$cell[1]);
@@ -75,6 +75,6 @@ final class ForceShape{
         return $max;
     }
 	
-    public function getWidth(): int{return $this->getMaxX()-$this->getMinX()+1;}
-    public function getHeight(): int{return $this->getMaxZ()-$this->getMinZ()+1;}
+    public function getWidth(): int{return $this->getMaxX()-$this->getMinX()+1;}	// Возвращает ширину формы по её ограничивающему прямоугольнику.
+    public function getHeight(): int{return $this->getMaxZ()-$this->getMinZ()+1;}	// Возвращает высоту формы по её ограничивающему прямоугольнику.
 }

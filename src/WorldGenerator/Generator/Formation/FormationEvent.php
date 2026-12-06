@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace WorldGenerator\Generator\Formation;
 
 final class FormationEvent{
-
+	// Используется для регистрации истории геологических изменений.
     public const COLLISION="collision";
     public const FRACTURE="fracture";
     public const MIXING="mixing";
@@ -59,17 +59,17 @@ final class FormationEvent{
         $this->deformation=max(0,$deformation);
     }
 
-    public function getStep(): int{return $this->step;}
-    public function getType(): string{return $this->type;}
+    public function getStep(): int{return $this->step;}	// Возвращает номер шага симуляции, на котором произошло событие.
+    public function getType(): string{return $this->type;}	// Возвращает тип геологического события.
     /** @return int[] */
-    public function getParticipants(): array{return $this->participants;}
-    public function getX(): int{return $this->x;}
-    public function getZ(): int{return $this->z;}
-    public function getPressure(): int{return $this->pressure;}
-    public function getDirectionX(): int{return $this->directionX;}
-    public function getDirectionZ(): int{return $this->directionZ;}
-    public function getIntensity(): int{return $this->intensity;}
-    public function getBefore(): FormationSnapshot{return $this->before;}
-    public function getAfter(): FormationSnapshot{return $this->after;}
-    public function getDeformation(): int{return $this->deformation;}
+    public function getParticipants(): array{return $this->participants;}	// Возвращает идентификаторы объектов, участвовавших в событии.
+    public function getX(): int{return $this->x;}	// Возвращает координату X места события.
+    public function getZ(): int{return $this->z;}	// Возвращает координату Z места события.
+    public function getPressure(): int{return $this->pressure;}	// Возвращает давление, зарегистрированное при событии.
+    public function getDirectionX(): int{return $this->directionX;}	// Возвращает горизонтальную составляющую направления воздействия.
+    public function getDirectionZ(): int{return $this->directionZ;}	// Возвращает вертикальную составляющую направления воздействия на карте.
+    public function getIntensity(): int{return $this->intensity;}	// Возвращает интенсивность события.
+    public function getBefore(): FormationSnapshot{return $this->before;}	// Возвращает снимок клетки до события.
+    public function getAfter(): FormationSnapshot{return $this->after;}	// Возвращает снимок клетки после события.
+    public function getDeformation(): int{return $this->deformation;}	// Возвращает величину деформации, вызванной событием.
 }

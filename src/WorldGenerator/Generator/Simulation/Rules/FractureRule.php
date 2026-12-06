@@ -2,13 +2,15 @@
 
 declare(strict_types=1);
 
-namespace WorldGenerator\Generator\Rules;
+namespace WorldGenerator\Generator\Simulation\Rules;
 
 use WorldGenerator\Generator\Geology\RockLayer;
 use WorldGenerator\Generator\Mass\MassCell;
 
 final class FractureRule implements RockTransformationProcess{
-
+/* 	Используется: нет.
+	Задача: Разрушает материал при превышении прочности, 
+	снижает размер фракции и снимает часть напряжения. */
     public function apply(MassCell $cell): bool{
         $changed = false;
         foreach($cell->getLayers() as $layer){

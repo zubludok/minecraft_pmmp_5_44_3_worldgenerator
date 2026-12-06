@@ -2,12 +2,13 @@
 
 declare(strict_types=1);
 
-namespace WorldGenerator\Generator\Rules;
+namespace WorldGenerator\Generator\Simulation\Rules;
 
 use WorldGenerator\Generator\Mass\MassCell;
 
 interface RockTransformationProcess{
-
+/* 	Используется: через RockTransformationRule. Интерфейс для всех процессов.
+	Задача: задаёт общий интерфейс геологического процесса. */
     /**
      * Применяет физический процесс к содержимому ячейки.
      *

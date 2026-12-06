@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
-namespace WorldGenerator\Generator\Rules;
+namespace WorldGenerator\Generator\Simulation\Rules;
 
 use WorldGenerator\Generator\Geology\RockLayer;
 use WorldGenerator\Generator\Mass\MassCell;
 
 final class MixingRule implements RockTransformationProcess{
-
+/* 	Используется: нет.
+	Задача: объединяет разнесённые слои одинаковой рыхлой породы внутри клетки. */
     public function apply(MassCell $cell): bool{
         $layers = $cell->getLayers();
         $changed = false;

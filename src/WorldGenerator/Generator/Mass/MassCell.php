@@ -13,7 +13,7 @@ use WorldGenerator\Generator\Movement\MovementVector;
 use WorldGenerator\Generator\Structure\Structure;
 
 final class MassCell{
-
+	// MassCell — ячейка геологической массы. Это базовая единица геологической модели.
     private int $x;
     private int $z;
 
@@ -75,47 +75,65 @@ final class MassCell{
      * операций, где порядок слоёв задаётся вызывающим кодом. */
     public function addLayer(RockLayer $layer): void{$this->layers[]=$layer;}
 	
+	/**
+	 * Используется: IslandSimulation::stepFragment().
+	 * Задача: извлечь заданный объём твёрдого материала,
+	 * пропорционально разделив его объёмные характеристики.
+	 *
+	 * @return RockLayer[]
+	 */
 	public function extractSolidMass(float $amount): array{
 		$amount=max(0.0,$amount);
 		if($amount<=0.0){
 			return [];
 		}
+
 		$extracted=[];
+
 		foreach($this->layers as $layer){
 			if($amount<=0.0){
 				break;
 			}
+
 			$rock=$layer->getRock();
 			if($rock->isWater() || $rock->isEmpty()){
 				continue;
 			}
+
 			$available=$layer->getAmount();
 			if($available<=0.0){
 				continue;
 			}
+
 			$take=min($available,$amount);
-			$ratio=$available>0.0 ? $take/$available : 0.0;
-			$waterContent=$layer->getWaterContent();
+			$ratio=$take/$available;
+
+			// WaterContent не должен превышать объём материала.
+			$waterContent=min($available,$layer->getWaterContent());
+
 			$extractedLayer=new RockLayer($rock,$take);
 			$extractedLayer->setCompression($layer->getCompression());
-			// Stress относится к отделяемому объёму, поэтому делится пропорционально.
 			$extractedLayer->setStress($layer->getStress()*$ratio);
 			$extractedLayer->setFraction($layer->getFraction());
 			$extractedLayer->setWaterImpact($layer->getWaterImpact());
-			// Насыщенная часть материала также должна разделиться пропорционально.
-			$extractedWaterContent=$waterContent*$ratio;
-			$extractedLayer->setWaterContent(min($take,$extractedWaterContent));
+			$extractedLayer->setWaterContent($waterContent*$ratio);
+
 			$extracted[]=$extractedLayer;
+
+			// Оставшаяся часть исходного слоя.
 			$layer->setAmount($available-$take);
 			$layer->setStress($layer->getStress()*(1.0-$ratio));
-			$layer->setWaterContent(max(0.0,$waterContent-$extractedWaterContent));
+			$layer->setWaterContent($waterContent*(1.0-$ratio));
+
 			$amount-=$take;
 		}
+
 		$this->removeEmptyLayers();
 		$this->updateDensity();
+
 		return $extracted;
 	}
-
+	
 	public function extractWater(): array{
 		$water=[];
 		foreach($this->layers as $index=>$layer){
@@ -143,29 +161,95 @@ final class MassCell{
 		return $water;
 	}
 	
-    public function addSolidMass(array $layers): void{
-        foreach($layers as $layer){
-            $amount=$layer->getAmount();
-            if($amount<=0.0){
-                continue;
-            }
-            $rock=$layer->getRock();
-            if($rock->isWater() || $rock->isEmpty()){
-                continue;
-            }
-            $topIndex=count($this->layers)-1;
-            $topLayer=$topIndex>=0 ? $this->layers[$topIndex] : null;
-            if($topLayer!==null && $topLayer->getRock()->getId()===$rock->getId()){
-                $topLayer->addAmount($amount);
-                $topLayer->addCompression($layer->getCompression());
-            }else{
-                $newLayer=new RockLayer($rock,$amount);
-                $newLayer->setCompression($layer->getCompression());
-                $this->layers[]=$newLayer;
-            }
-        }
+	/**
+	 * Используется: IslandSimulation::stepFragment().
+	 * Задача: принять перенесённую твёрдую массу,
+	 * объединяя только соседние слои одинаковой породы.
+	 *
+	 * @param RockLayer[] $layers
+	 */
+	public function addSolidMass(array $layers): void{
+		foreach($layers as $layer){
+			if(!$layer instanceof RockLayer){
+				continue;
+			}
+
+			$amount=$layer->getAmount();
+			if($amount<=0.0){
+				continue;
+			}
+
+			$rock=$layer->getRock();
+			if($rock->isWater() || $rock->isEmpty()){
+				continue;
+			}
+
+			$incomingWaterContent=min($amount,$layer->getWaterContent());
+
+			$topIndex=count($this->layers)-1;
+			$topLayer=$topIndex>=0 ? $this->layers[$topIndex] : null;
+
+			if(
+				$topLayer instanceof RockLayer &&
+				$topLayer->getRock()->getId()===$rock->getId()
+			){
+				$topAmount=$topLayer->getAmount();
+				$combinedAmount=$topAmount+$amount;
+
+				if($combinedAmount<=0.0){
+					continue;
+				}
+
+				// Характеристики состояния усредняются по объёму.
+				$topLayer->setCompression(
+					(
+						$topLayer->getCompression()*$topAmount+
+						$layer->getCompression()*$amount
+					)/$combinedAmount
+				);
+
+				$topLayer->setFraction(
+					(
+						$topLayer->getFraction()*$topAmount+
+						$layer->getFraction()*$amount
+					)/$combinedAmount
+				);
+
+				$topLayer->setWaterImpact(
+					(
+						$topLayer->getWaterImpact()*$topAmount+
+						$layer->getWaterImpact()*$amount
+					)/$combinedAmount
+				);
+
+				// Объёмные характеристики складываются.
+				$topLayer->setStress(
+					$topLayer->getStress()+$layer->getStress()
+				);
+
+				$topLayer->setWaterContent(
+					min(
+						$combinedAmount,
+						$topLayer->getWaterContent()+$incomingWaterContent
+					)
+				);
+
+				$topLayer->setAmount($combinedAmount);
+			}else{
+				// Создаём новый слой со всеми характеристиками источника.
+				$newLayer=new RockLayer($rock,$amount);
+				$newLayer->setCompression($layer->getCompression());
+				$newLayer->setStress($layer->getStress());
+				$newLayer->setFraction($layer->getFraction());
+				$newLayer->setWaterImpact($layer->getWaterImpact());
+				$newLayer->setWaterContent($incomingWaterContent);
+
+				$this->layers[]=$newLayer;
+			}
+		}
+
 		$this->updateDensity();
-    }
+	}
 
     /* Добавляет воду как отдельный слой.
      * Фактическое поведение воды при контакте с породой

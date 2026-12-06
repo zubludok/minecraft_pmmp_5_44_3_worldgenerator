@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
-namespace WorldGenerator\Generator\Rules;
+namespace WorldGenerator\Generator\Simulation\Rules;
 
 use WorldGenerator\Generator\Geology\RockLayer;
 use WorldGenerator\Generator\Mass\MassCell;
 
 final class CompactionRule implements RockTransformationProcess{
-
+/* 	Используется: нет.
+	Задача: увеличивает уплотнение материала под нагрузкой с учётом сжимаемости породы. */
     public function apply(MassCell $cell): bool{
         $changed = false;
         foreach($cell->getLayers() as $layer){

@@ -50,7 +50,6 @@ $filesToAdd = [
     'src/WorldGenerator/Generator/Climate/ClimateHumidityCell.php',
     'src/WorldGenerator/Generator/Climate/ClimateHumidityMap.php',
     'src/WorldGenerator/Generator/Climate/ClimateLandscapeAnalyzer.php',
-    'src/WorldGenerator/Generator/Climate/ClimateLandscapeCell.php',
     'src/WorldGenerator/Generator/Climate/ClimateLandscapeMap.php',
     'src/WorldGenerator/Generator/Climate/ClimatePhenomenon.php',
     'src/WorldGenerator/Generator/Climate/ClimatePhenomenonCell.php',

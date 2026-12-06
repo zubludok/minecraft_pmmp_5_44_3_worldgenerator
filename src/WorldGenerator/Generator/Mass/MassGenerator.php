@@ -6,8 +6,6 @@ namespace WorldGenerator\Generator\Mass;
 
 use Random\Engine\Mt19937;
 use Random\Randomizer;
-use WorldGenerator\Generator\Objects\ObjectLayout;
-use WorldGenerator\Generator\Objects\ObjectPlacement;
 use WorldGenerator\Generator\Geology\RockLayer;
 use WorldGenerator\Generator\Geology\RockRegistry;
 use WorldGenerator\Generator\Geology\RockType;
@@ -15,6 +13,9 @@ use WorldGenerator\Generator\Structure\Structure;
 use WorldGenerator\Generator\Structure\StructureType;
 
 final class MassGenerator{
+	/* TODO: заменить случайный выбор первичной породы на формирование исходных 
+	еологических областей. Случайность оставить только как фактор неоднородности 
+	внутри уже определённых областей. */
 /* 	layers[0]     = самый нижний слой
 	layers[1]     = выше него
 	...
@@ -22,8 +23,6 @@ final class MassGenerator{
 	
     private MassMap $map;
     private int $landPercent;
-    private int $targetMass;
-    private ObjectLayout $objectLayout;
     private Randomizer $randomizer;
     private RockRegistry $rockRegistry;
 	
@@ -38,11 +37,11 @@ final class MassGenerator{
 	private const MAX_BASIN_MASS=30;
 	
 	// @param array<string,int> $structurePercents
+	// Используется: WorldGeneratorManager. Задача: инициализация генератора.
 	public function __construct(
 		MassMap $map,
 		int $landPercent,
 		int $aquiferLevel,
-		ObjectLayout $objectLayout,
 		int $seed,
 		RockRegistry $rockRegistry,
 		array $structurePercents=[]
@@ -50,14 +49,12 @@ final class MassGenerator{
 		$this->map=$map;
 		$this->landPercent=max(0,min(100,$landPercent));
 		$this->aquiferLevel=max(1,min(10,$aquiferLevel));
-		$this->objectLayout=$objectLayout;
 		$this->rockRegistry=$rockRegistry;
 		$this->structurePercents=$structurePercents;
 		$this->randomizer=new Randomizer(new Mt19937($seed));
-		$total=$map->getSizeX()*$map->getSizeZ();
-		$this->targetMass=(int)round($total*($this->landPercent/100));
 	}
 	
+	// Используется: WorldGeneratorManager. Задача: запуск формирования массы и структур.
 	public function generate(): MassMap{
 		for($x=0;$x<$this->map->getSizeX();$x++){
 			for($z=0;$z<$this->map->getSizeZ();$z++){
@@ -71,117 +68,7 @@ final class MassGenerator{
 		return $this->map;
 	}
 
-    // @param ObjectPlacement[] $objects
-    private function generateMass(array $objects): void{
-        $potentialCells=[];
-        foreach($objects as $object){
-            foreach($this->getPotentialCells($object) as $cell){
-                $key=$cell->getX().":".$cell->getZ();
-                if(!isset($potentialCells[$key])){
-                    $potentialCells[$key]=["cell"=>$cell,"objects"=>[]];
-                }
-                $potentialCells[$key]["objects"][]=$object;
-            }
-        }
-        if($potentialCells===[]){
-            return;
-        }
-        $seedCells=$this->createObjectSeeds($objects,$potentialCells);
-        $remainingMass=$this->targetMass-$this->map->countMass();
-        if($remainingMass<=0){
-            return;
-        }
-        $candidates=$this->createCandidates($potentialCells,$seedCells);
-        if($candidates===[]){
-            return;
-        }
-        $this->fillRemainingMass($candidates,$remainingMass);
-    }
-
-    /* @param ObjectPlacement[] $objects
-     * @param array<string,array{cell:MassCell,objects:ObjectPlacement[]}> $potentialCells
-     * @return array<string,MassCell> */
-    private function createObjectSeeds(array $objects,array $potentialCells): array{
-        $seeds=[];
-        foreach($objects as $object){
-            $bestCell=null;
-            $bestDistance=PHP_INT_MAX;
-            foreach($potentialCells as $entry){
-                /** @var MassCell $cell */
-                $cell=$entry["cell"];
-                $belongsToObject=false;
-                foreach($entry["objects"] as $candidateObject){
-                    if($candidateObject->getId()===$object->getId()){
-                        $belongsToObject=true;
-                        break;
-                    }
-                }
-
-                if(!$belongsToObject){
-                    continue;
-                }
-                $distance=abs($cell->getX()-$object->getPositionX()) + abs($cell->getZ()-$object->getPositionZ());
-                if($distance<$bestDistance){
-                    $bestDistance=$distance;
-                    $bestCell=$cell;
-                }
-            }
-            if($bestCell===null){
-                continue;
-            }
-            if($bestCell->isEmpty()){
-                $this->fillCell($bestCell);
-            }
-            $key=$bestCell->getX().":".$bestCell->getZ();$seeds[$key]=$bestCell;
-        }
-        return $seeds;
-    }
-
-    /* @param array<string,array{cell:MassCell,objects:ObjectPlacement[]}> $potentialCells
-     * @param array<string,MassCell> $seedCells
-     * @return array<int,array{cell:MassCell,score:float}> */
-    private function createCandidates(array $potentialCells,array $seedCells): array{
-        $candidates=[];
-        foreach($potentialCells as $key=>$entry){
-            $cell=$entry["cell"];	// @var MassCell $cell
-            if(!$cell->isEmpty()){
-                continue;
-            }
-            $bestScore=PHP_FLOAT_MAX;
-            foreach($entry["objects"] as $object){
-                $distance=abs($cell->getX()-$object->getPositionX()) + abs($cell->getZ()-$object->getPositionZ());
-                $objectScore=$distance;
-                if($objectScore<$bestScore){
-                    $bestScore=$objectScore;
-                }
-            }
-            if($bestScore===PHP_FLOAT_MAX){
-                continue;
-            }
-            $overlapBonus=max(0,count($entry["objects"])-1);
-            $score=$bestScore-($overlapBonus*2);
-            $score+=$this->randomizer->getInt(0,1000)/10000;
-            $candidates[]=["cell"=>$cell,"score"=>$score];
-        }
-
-        usort($candidates,function(array $a,array $b): int{return $a["score"]<=>$b["score"];});
-        return $candidates;
-    }
-
-    // @param array<int,array{cell:MassCell,score:float}> $candidates
-    private function fillRemainingMass(array $candidates,int $remainingMass): void{
-
-        $count=min($remainingMass,count($candidates));
-        for($i=0;$i<$count;$i++){
-            $cell=$candidates[$i]["cell"];	// @var MassCell $cell
-            if(!$cell->isEmpty()){
-                continue;
-            }
-            $this->fillCell($cell);
-        }
-    }
-
-	// Создаёт начальную материю в клетке
+	// Используется: generate(), fillLandArea(). Задача: создание исходного содержимого клетки.
 	private function fillCell(MassCell $cell,bool $land=true): void{
 		$cell->setLand($land);
 		$cell->removeEmptyLayers();
@@ -219,7 +106,7 @@ final class MassGenerator{
 		}
 	}
 			
-    // Выбирает случайный материал, разрешённый для первичного формирования
+    // Используется: fillCell(), addMountainMaterial(), addCapeMaterial(). Задача: выбор начальной породы.
     private function getInitialRock(): RockType{
         $rocks=[];
         foreach($this->rockRegistry->getAll() as $rock){
@@ -235,37 +122,7 @@ final class MassGenerator{
         return $rocks[$this->randomizer->getInt(0,count($rocks)-1)];
     }
 
-    // @return MassCell[]
-    private function getPotentialCells(ObjectPlacement $object): array{
-        $columns=$this->objectLayout->getColumns();
-        $rows=$this->objectLayout->getRows();
-        $sectorWidth=$this->map->getSizeX()/$columns;
-        $sectorHeight=$this->map->getSizeZ()/$rows;
-        $centerX=($object->getGridX()+0.5)*$sectorWidth;
-        $centerZ=($object->getGridZ()+0.5)*$sectorHeight;
-        $radiusX=max(1.0,$sectorWidth*0.85);
-        $radiusZ=max(1.0,$sectorHeight*0.85);
-        $startX=max(0,(int)floor($centerX-$radiusX));
-        $endX=min($this->map->getSizeX()-1,(int)ceil($centerX+$radiusX));
-        $startZ=max(0,(int)floor($centerZ-$radiusZ));
-        $endZ=min($this->map->getSizeZ()-1,(int)ceil($centerZ+$radiusZ));
-        $cells=[];
-        for($x=$startX;$x<=$endX;$x++){
-            for($z=$startZ;$z<=$endZ;$z++){
-                $dx=($x-$centerX)/$radiusX;
-                $dz=($z-$centerZ)/$radiusZ;
-                $distance=sqrt(($dx*$dx)+($dz*$dz));
-                if($distance>1.0){continue;}
-                $cell=$this->map->get($x,$z);
-                if($cell===null){
-                    continue;
-                }
-                $cells[]=$cell;
-            }
-        }
-        return $cells;
-    }
-
+	// Используется: fillCell(). Задача: случайное определение плотности.
     private function getDensityFromRandom(): int{
         $value=$this->randomizer->getInt(1,100);
         if($value<=10){
@@ -280,7 +137,7 @@ final class MassGenerator{
         return MassCell::LOOSE;
     }
 
-	// Заполняет центральную область повышенной массой согласно проценту суши
+	// Используется: generate(). Задача: формирование центральной области суши.
 	private function fillLandArea(): void{
 		$sizeX=$this->map->getSizeX();
 		$sizeZ=$this->map->getSizeZ();
@@ -346,6 +203,7 @@ final class MassGenerator{
 	}
 
 	// @return MassCell[]
+	// Используется: генерация структур. Задача: получение всех клеток суши.
 	private function getLandCells(): array{
 		$cells=[];
 		for($x=0;$x<$this->map->getSizeX();$x++){
@@ -360,8 +218,7 @@ final class MassGenerator{
 		return $cells;
 	}
 
-	
-	// Границы реально сформированной суши.
+	// Используется: generateCape(). Задача: определение границ суши.
 	private function getLandBounds(): array{
 		$landCells=$this->getLandCells();
 		if($landCells===[]){
@@ -380,15 +237,21 @@ final class MassGenerator{
 		return [$startX,$endX,$startZ,$endZ];
 	}
 
-	// Структуры
+	// Используется: generateStructures(). Задача: получение процента структуры из настроек.
 	private function getStructurePercent(string $type): int{return max(0,min(50,(int)($this->structurePercents[$type]??0)));}
+	
+	// Используется: генерация структур. Задача: создание объекта структуры.
 	private function createStructure(string $type): Structure{
 		$structure=new Structure($this->nextStructureId++,$type);
 		$this->structures[$structure->getId()]=$structure;
 		return $structure;
 	}
+	
 	/** @return array<int,Structure>*/
+	// Не используется внутри плагина. Задача: предоставление списка структур внешнему коду.
 	public function getStructures(): array{return $this->structures;}
+	
+	// Используется: generate(). Задача: запуск генерации геологических структур.
 	private function generateStructures(): void{
 		$mountainPercent=$this->getStructurePercent(StructureType::MOUNTAIN_RANGE);
 		if($mountainPercent>0){
@@ -404,6 +267,7 @@ final class MassGenerator{
 		}
 	}
 	
+	// Используется: генераторы структур. Задача: привязка клетки к структуре и соседям.
 	private function addStructureCell(Structure $structure, MassCell $cell): void{
 		$x=$cell->getX();
 		$z=$cell->getZ();
@@ -430,7 +294,7 @@ final class MassGenerator{
 		}
 	}
 	
-	// Расчёт в проентах от процентов суши
+	// Используется: генераторы структур. Задача: расчёт размера структуры.
 	private function getStructureTargetMass(int $structurePercent): int{
 		$structurePercent=max(0,min(50,$structurePercent));
 		if($structurePercent<=0){
@@ -443,7 +307,7 @@ final class MassGenerator{
 		return max(1,(int)round(count($landCells)*($structurePercent/100)));
 	}
 	
-	// Горы
+	// Используется: generateStructures(). Задача: формирование горного хребта.
 	private function generateMountainRange(int $structurePercent): void{
 		$targetMass=$this->getStructureTargetMass($structurePercent);
 		if($targetMass<=0){
@@ -500,14 +364,14 @@ final class MassGenerator{
 		}
 	}
 
-		// Материал гор
+		// Используется: generateMountainRange(). Задача: добавление горной массы.
 		private function addMountainMaterial(MassCell $cell): void{
 			$rock=$this->getInitialRock();
 			$amount=$this->randomizer->getInt(20,50);
 			$cell->addSolidMass([new RockLayer($rock,(float)$amount)]);
 		}
 	
-	// Бассейн — углубление в массе
+	// Используется: generateStructures(). Задача: формирование бассейнов.
 	private function generateBasins(int $structurePercent): void{
 		$targetMass=$this->getStructureTargetMass($structurePercent);
 		if($targetMass<=0){
@@ -551,7 +415,8 @@ final class MassGenerator{
 			}
 		}
 	}
-	
+		
+		// Используется: generateBasins(). Задача: уменьшение массы клетки до размера бассейна.
 		private function setBasinMass(MassCell $cell,int $targetMass): void{
 			$targetMass=max(self::MIN_BASIN_MASS,min(self::MAX_BASIN_MASS,$targetMass));
 			$currentMass=$cell->getMaterialAmount();
@@ -581,7 +446,7 @@ final class MassGenerator{
 			$cell->setLayers($layers);
 		}
 		
-	// Мыс — выступ суши от берега в воду.
+	// Используется: generateStructures(). Задача: формирование мыса.
 	private function generateCape(int $structurePercent): void{
 		$targetMass=$this->getStructureTargetMass($structurePercent);
 		if($targetMass<=0){
@@ -702,7 +567,7 @@ final class MassGenerator{
 		}
 	}
 
-		// Материал мыса.
+		// Используется: generateCape(). Задача: добавление массы мыса.
 		private function addCapeMaterial(MassCell $cell): void{
 			$rock=$this->getInitialRock();
 			$amount=$this->randomizer->getInt(35,65);

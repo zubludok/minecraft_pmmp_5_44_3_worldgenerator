@@ -23,7 +23,8 @@ use WorldGenerator\Generator\Objects\ObjectLayout;
 use WorldGenerator\Generator\Formation\Force;
 
 final class SimulationState{
-
+	/* Добавить проверку структуры сохранения до начала восстановления. 
+	Проверять обязательные поля, типы, размеры карт, идентификаторы пород и версии формата. */
     public const MAX_STEPS_PER_CYCLE = 30;
 
     public const STAGE_FORMATION = 1;
@@ -78,6 +79,8 @@ final class SimulationState{
 	
 	private int $landPercent;
 	
+	// Используется: WorldGeneratorManager::generate(), SimulationSerializer::stateFromArray().
+	// Задача: сохраняет параметры симуляции и создаёт её подсистемы.
     public function __construct(MassMap $map,ObjectLayout $objectLayout,int $landPercent,int $seed,ClimateSettings $climateSettings){
         $this->map = $map;
         $this->objectLayout = $objectLayout;
@@ -85,7 +88,7 @@ final class SimulationState{
 		$this->landPercent = $landPercent;
         $this->climateSettings = $climateSettings;
         $this->cycleAxisSize = $map->getSizeX();
-        $this->formation = new FormationSimulation($map,$objectLayout,$landPercent,$seed);
+        $this->formation = new FormationSimulation($map,$objectLayout,$seed);
         $this->islands = new IslandSimulation($map,$seed);
     }
 

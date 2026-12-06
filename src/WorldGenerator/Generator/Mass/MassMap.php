@@ -7,7 +7,7 @@ namespace WorldGenerator\Generator\Mass;
 use WorldGenerator\Generator\Geology\RockRegistry;
 
 final class MassMap{
-
+	// MassMap — карта геологической массы. Это двумерная сетка MassCell. При создании MassMap автоматически создаются все ячейки заданного размера
     private int $sizeX;
     private int $sizeZ;
 

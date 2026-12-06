@@ -8,12 +8,13 @@ use Random\Engine\Mt19937;
 use Random\Randomizer;
 
 final class ObjectLayoutGenerator{
-
+	// Генератор расположения объектов
     private int $sizeX;
     private int $sizeZ;
     private int $objectCount;
     private Randomizer $randomizer;
 
+	/* Сохраняет размеры карты, количество объектов и создаёт генератор случайных чисел на основе seed. */
     public function __construct(
         int $sizeX,
         int $sizeZ,
@@ -28,7 +29,9 @@ final class ObjectLayoutGenerator{
             new Mt19937($seed)
         );
     }
-
+	
+/* 	Создаёт сетку, рассчитывает координаты объектов, направления 
+	движения и задержки, после чего возвращает ObjectLayout. */
     public function generate(): ObjectLayout{
         [$columns,$rows]=$this->calculateGrid();
         $layout=new ObjectLayout($columns,$rows);
@@ -45,6 +48,8 @@ final class ObjectLayoutGenerator{
         return $layout;
     }
 
+/* 	Подбирает количество столбцов и строк так, чтобы соотношение сторон 
+	сетки было максимально близко к соотношению сторон карты. */
     /** @return array{int,int} */
     private function calculateGrid(): array{
         $bestColumns=1;
@@ -66,6 +71,7 @@ final class ObjectLayoutGenerator{
         return [$bestColumns,$bestRows];
     }
 
+	/* Переводит координату ячейки сетки в координату карты. */
     private function calculatePosition(int $gridPosition,int $gridSize,int $mapSize): int{
         if($gridSize===1){
             return intdiv($mapSize-1,2);
@@ -73,7 +79,9 @@ final class ObjectLayoutGenerator{
         $step=($mapSize-1)/$gridSize;
         return (int)round(($gridPosition+0.5)*$step);
     }
-
+	
+/* 	Назначает объекту направление от центра сетки к её краю. 
+	Для центрального объекта выбирает случайное направление. */
     private function setDirection(ObjectPlacement $object,int $columns,int $rows): void{
         $centerX=($columns-1)/2;
         $centerZ=($rows-1)/2;
@@ -101,6 +109,7 @@ final class ObjectLayoutGenerator{
         $object->setDirection($directionX,$directionZ);
     }
 
+/* 	Рассчитывает задержку движения в зависимости от расстояния объекта до центра сетки. */
     private function calculateDelay(int $gridX,int $gridZ,int $columns,int $rows): int{
         $centerX=($columns-1)/2;
         $centerZ=($rows-1)/2;

@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
-namespace WorldGenerator\Generator\Rules;
+namespace WorldGenerator\Generator\Simulation\Rules;
 
 use WorldGenerator\Generator\Geology\RockLayer;
 use WorldGenerator\Generator\Mass\MassCell;
 
 final class LayeringRule implements RockTransformationProcess{
-	
+/* 	Используется: нет.
+	Задача: Объединяет соседние слои одинаковой породы, сохраняя усреднённые физические параметры. */
     public function apply(MassCell $cell): bool{
         $changed = false;
         $layers = $cell->getLayers();

@@ -12,7 +12,7 @@ use WorldGenerator\Generator\Formation\Force;
 use WorldGenerator\Generator\Simulation\IncrementalProcess;
 
 final class Fragmenter implements IncrementalProcess{
-
+	// Fragmenter — формирователь фрагментов. Это алгоритм, который превращает отдельные ячейки массы в группы Fragment.
     private const TRANSFER_PASSES = 1;
 
     private const PHASE_COLLECT = 0;

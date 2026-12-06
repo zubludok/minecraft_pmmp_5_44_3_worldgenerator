@@ -7,7 +7,10 @@ namespace WorldGenerator\Generator\Formation;
 use WorldGenerator\Generator\Mass\MassMap;
 
 final class ForceShapeGenerator{
-
+	/* Создаёт форму силы на основе географии карты.
+	Включает клетки суши и клетки со структурами.
+	Вычисляет центр ограничивающего прямоугольника
+	и переводит координаты клеток в локальную систему. */
     public function generate(MassMap $map): ForceShape{
         $cells=[];
         $minX=PHP_INT_MAX;

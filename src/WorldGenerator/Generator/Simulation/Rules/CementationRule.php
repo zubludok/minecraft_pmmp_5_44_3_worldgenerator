@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
-namespace WorldGenerator\Generator\Rules;
+namespace WorldGenerator\Generator\Simulation\Rules;
 
 use WorldGenerator\Generator\Geology\RockLayer;
 use WorldGenerator\Generator\Mass\MassCell;
 
 final class CementationRule implements RockTransformationProcess{
+/* 	Используется: нет.
+	Задача: постепенно уменьшает фракцию рыхлого материала при цементации. */
     public function apply(MassCell $cell): bool{
         $changed = false;
         foreach($cell->getLayers() as $layer){

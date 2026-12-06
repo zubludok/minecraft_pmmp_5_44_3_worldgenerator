@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace WorldGenerator\Generator\Mass;
 
 final class Fragment{
-
+	// Fragment — геологический фрагмент. Это группа ячеек MassCell, объединённых в один объект.
     private int $id;
     private int $directionX=0;
     private int $directionZ=0;

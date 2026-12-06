@@ -7,7 +7,8 @@ namespace WorldGenerator\Generator\Formation;
 use WorldGenerator\Generator\Mass\MassCell;
 
 final class FormationSnapshot{
-
+	// Используется при регистрации событий.
+	// TODO: Расширить до полного состояния слоя.
     private int $density;
 
     /** @var array<int,array{rock:string,amount:float,compression:float}> */
@@ -34,12 +35,7 @@ final class FormationSnapshot{
         );
     }
 
-    public function getDensity(): int{
-        return $this->density;
-    }
-
+    public function getDensity(): int{return $this->density;}	// Возвращает плотность клетки на момент снимка.
     /** @return array<int,array{rock:string,amount:float,compression:float}> */
-    public function getLayers(): array{
-        return $this->layers;
-    }
+    public function getLayers(): array{return $this->layers;}	// Возвращает сохранённый состав слоёв клетки.
 }

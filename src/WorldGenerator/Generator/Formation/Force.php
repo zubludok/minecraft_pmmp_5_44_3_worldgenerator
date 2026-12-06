@@ -17,7 +17,10 @@ use WorldGenerator\Generator\Simulation\Rules\WaterErosionRule;
 use WorldGenerator\Generator\Simulation\Rules\CellFinalizationRule;
 
 final class Force{
-
+/* 	Объект Force отвечает за перемещение геологической массы по карте. 
+	Он хранит положение, форму, направление движения, случайный генератор 
+	и диапазон переносимой массы. */
+	// TODO: Оптимизировать ForceShape::contains() и Force::containsMapCell() через индекс координат.
     private int $x;
     private int $z;
     private ForceShape $shape;
@@ -53,9 +56,9 @@ final class Force{
 		$this->randomizer=$randomizer;
 
 		$this->waterExtractionRule=new WaterExtractionRule();
-		$this->waterPlacementRule=new WaterPlacementRule();
+/* 		$this->waterPlacementRule=new WaterPlacementRule();
 		$this->waterSaturationRule=new WaterSaturationRule();
-		$this->waterErosionRule=new WaterErosionRule();
+		$this->waterErosionRule=new WaterErosionRule(); */
 		$this->cellFinalizationRule=new CellFinalizationRule();
 	}
 
@@ -226,17 +229,17 @@ final class Force{
         return $cells;
     }
 
-    public function getX(): int{return $this->x;}
-    public function getZ(): int{return $this->z;}
-    public function getDirectionX(): int{return $this->movement->getX();}
-    public function getDirectionZ(): int{return $this->movement->getZ();}
-    public function getMinAmount(): float{return $this->minAmount;}
-    public function getMaxAmount(): float{return $this->maxAmount;}
-    public function getWidth(): int{return $this->shape->getWidth();}
-    public function getHeight(): int{return $this->shape->getHeight();}
-    public function getShape(): ForceShape{return $this->shape;}
-    private function getShapeCenterX(): int{return intdiv($this->shape->getMinX()+$this->shape->getMaxX(),2);}
-    private function getShapeCenterZ(): int{return intdiv($this->shape->getMinZ()+$this->shape->getMaxZ(),2);}
+    public function getX(): int{return $this->x;}	// Возвращает текущую координату X центра силы.
+    public function getZ(): int{return $this->z;}	// Возвращает текущую координату Z центра силы.
+    public function getDirectionX(): int{return $this->movement->getX();}	// Возвращает горизонтальную составляющую направления движения.
+    public function getDirectionZ(): int{return $this->movement->getZ();}	// Возвращает вертикальную составляющую направления движения на карте.
+    public function getMinAmount(): float{return $this->minAmount;}	// Возвращает минимальное количество массы, переносимое за шаг.
+    public function getMaxAmount(): float{return $this->maxAmount;}	// Возвращает максимальное количество массы, переносимое за шаг.
+    public function getWidth(): int{return $this->shape->getWidth();}	// Возвращает ширину ограничивающего прямоугольника формы.
+    public function getHeight(): int{return $this->shape->getHeight();}	// Возвращает высоту ограничивающего прямоугольника формы.
+    public function getShape(): ForceShape{return $this->shape;}		// Возвращает геометрическую форму силы.
+    private function getShapeCenterX(): int{return intdiv($this->shape->getMinX()+$this->shape->getMaxX(),2);}	// Вычисляет локальную координату центра формы по X.
+    private function getShapeCenterZ(): int{return intdiv($this->shape->getMinZ()+$this->shape->getMaxZ(),2);}	// Вычисляет локальную координату центра формы по Z.
 	
 	// Перенос отрисовки для карты
 	public function containsMapCell(int $x,int $z,MassMap $map): bool{
@@ -252,11 +255,11 @@ final class Force{
 		return false;
 	}
 	
-	public function getLastMovement(): MovementVector{return $this->lastMovement;}
+	public function getLastMovement(): MovementVector{return $this->lastMovement;}	// Возвращает вектор движения, использованный на последнем шаге.
 	
 	// @return MassCell[]
-	public function getLastAffectedCells(): array{return $this->lastAffectedCells;}
+	public function getLastAffectedCells(): array{return $this->lastAffectedCells;}	// Возвращает клетки, затронутые последним перемещением.
 	
-	public function getRandomizer(): Randomizer{return $this->randomizer;}
-	public function setRandomizer(Randomizer $randomizer): void{$this->randomizer=$randomizer;}
+	public function getRandomizer(): Randomizer{return $this->randomizer;}	// Возвращает генератор случайных чисел, используемый силой.
+	public function setRandomizer(Randomizer $randomizer): void{$this->randomizer=$randomizer;}	// Заменяет генератор случайных чисел силы
 }

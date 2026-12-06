@@ -10,7 +10,7 @@ use RuntimeException;
 use WorldGenerator\Generator\Analysis\LandscapeAnalyzer;
 
 final class LandscapeGenerator extends Generator{
-
+	// отвечает за создание первоначального рельефа ландшафта на основе уже подготовленной карты мира.
     private LandscapeAnalyzer $analyzer;
 
     public function __construct(

@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
-namespace WorldGenerator\Generator\Rules;
+namespace WorldGenerator\Generator\Simulation\Rules;
 
 use WorldGenerator\Generator\Geology\RockLayer;
 use WorldGenerator\Generator\Mass\MassCell;
 
 final class WaterRule implements RockTransformationProcess{
-	
+/* 	Используется: нет.
+	Задача: вода воздействует на нижележащий материал, увеличивает водное воздействие и содержание воды. */
     public function apply(MassCell $cell): bool{
         $layers = $cell->getLayers();
         $changed = false;

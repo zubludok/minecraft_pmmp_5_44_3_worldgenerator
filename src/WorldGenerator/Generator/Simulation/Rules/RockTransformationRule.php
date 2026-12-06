@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
-namespace WorldGenerator\Generator\Rules;
+namespace WorldGenerator\Generator\Simulation\Rules;
 
 use WorldGenerator\Generator\Mass\MassCell;
 
 final class RockTransformationRule{
+/* 	Используется: нет. Это диспетчер.
+	Задача: создаёт диспетчер и регистрирует переданные процессы. */
 	/*	├── RockTransformationRule       ← дирижёр
 		│
 		├── FractureRule                 ← разрушение твёрдого материала
@@ -26,9 +28,13 @@ final class RockTransformationRule{
             $this->addProcess($process);
         }
     }
-
+	
+/* 	Используется: нет.
+	Задача: добавляет геологический процесс в диспетчер. */
     public function addProcess(RockTransformationProcess $process): void{$this->processes[] = $process;}
-    
+	
+/* 	Используется: нет.
+	Задача: последовательно запускает зарегистрированные процессы для клетки. */
 	public function apply(MassCell $cell): bool{
         $changed = false;
         foreach($this->processes as $process){

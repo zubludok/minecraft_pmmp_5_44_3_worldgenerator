@@ -2,13 +2,14 @@
 
 declare(strict_types=1);
 
-namespace WorldGenerator\Generator\Rules;
+namespace WorldGenerator\Generator\Simulation\Rules;
 
 use WorldGenerator\Generator\Geology\RockLayer;
 use WorldGenerator\Generator\Mass\MassCell;
 
 final class MaterialSeparationRule implements RockTransformationProcess{
-
+/* 	Используется: нет.
+	Задача: Изменяет фракционный состав рыхлого материала в зависимости от связности. */
     public function apply(MassCell $cell): bool{
         $changed = false;
         foreach($cell->getLayers() as $layer){

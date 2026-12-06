@@ -34,19 +34,20 @@ use WorldGenerator\Generator\Generators\LandscapeGenerator;
 use WorldGenerator\Language\Translator;
 
 final class WorldGeneratorManager{
-/* 	WorldGeneratorManager
-			│
-			▼
-	   RockRegistry
-		│    │    │
-		│    │    └── FormationSimulation
-		│    │
-		│    └─────── MassGenerator
-		│
-		└──────────── MassMap
-						 │
-						 ▼
-					 MassCell */
+/* 	WorldGeneratorManager::generate()
+ ├─ ObjectLayoutGenerator::generate()
+ │   └─ создаёт ObjectLayout для симуляции
+ ├─ MassGenerator::__construct()
+ ├─ MassGenerator::generate()
+ │   ├─ fillCell()
+ │   ├─ fillLandArea()
+ │   └─ generateStructures()
+ │       ├─ generateMountainRange()
+ │       ├─ generateCape()
+ │       └─ generateBasins()
+ └─ SimulationState::__construct()
+     └─ FormationSimulation::__construct()
+         └─ использует ObjectLayout */
 					 
     private WorldGenerator $plugin;
 	private ?MassMap $debugMassMap=null;
@@ -105,7 +106,7 @@ final class WorldGeneratorManager{
 			StructureType::CAPE => $generatorData->getCapesPercent(),
 			StructureType::BASIN => $generatorData->getBasinsPercent()
 		];
-		$massGenerator = new MassGenerator($massMap,$context->getLandPercent(),$context->getAquiferLevel(),$objectLayout,$context->getSeed(),$this->rockRegistry,$structurePercents);
+		$massGenerator = new MassGenerator($massMap,$context->getLandPercent(),$context->getAquiferLevel(),$context->getSeed(),$this->rockRegistry,$structurePercents);
 		$massGenerator->generate();
 		$this->debugMassMap=$massMap;
 		// Сохраняем путь к папке мира для последующего экспорта погоды.
@@ -130,103 +131,51 @@ final class WorldGeneratorManager{
 	
 	// Выполняет один шаг симуляции
 	public function nextSimulationStep(bool $persist=true): bool{
-		if($this->simulationState===null){
-			return false;
-		}
-
+		if($this->simulationState===null){return false;}
 		$simulation=$this->simulationState;
-
-		if(!$simulation->isRunning()){
-			$simulation->start();
-		}
-
-		if(!$simulation->canStep()){
-			return false;
-		}
-
+		if(!$simulation->isRunning()){$simulation->start();}
+		if(!$simulation->canStep()){return false;}
 		if($simulation->getStage()===SimulationState::STAGE_FORMATION){
-			if(!$simulation->stepForce()){
-				return false;
-			}
-
+			if(!$simulation->stepForce()){return false;}
 			$simulation->registerStep();
-
-			if($simulation->getStepsInCycle()>=$simulation->getCycleAxisSize()){
-				$simulation->nextCycle();
-			}
+			if($simulation->getStepsInCycle()>=$simulation->getCycleAxisSize()){$simulation->nextCycle();}
 		}elseif($simulation->getStage()===SimulationState::STAGE_ISLANDS){
-			if(!$simulation->stepIslands()){
-				return false;
-			}
-
+			if(!$simulation->stepIslands()){return false;}
 			$simulation->registerStep();
-
-			if($simulation->getIslandSimulation()->isCycleCompleted()){
-				$simulation->nextCycle();
-			}
+			if($simulation->getIslandSimulation()->isCycleCompleted()){$simulation->nextCycle();}
 		}else{
 			return false;
 		}
-
-		if($persist){
-			$this->persistSimulationState();
-		}
-
+		if($persist){$this->persistSimulationState();}
 		return true;
 	}
 
-	/**
-	 * Экспортирует и сохраняет состояние симуляции.
-	 * Вызывается после одиночного шага или завершения цикла.
-	 */
+	/* Экспортирует и сохраняет состояние симуляции.
+	   Вызывается после одиночного шага или завершения цикла. */
 	public function persistSimulationState(): bool{
-		if($this->simulationState===null || $this->simulationExporter===null){
-			return false;
-		}
-
-		$this->simulationExporter->exportSimulation(
-			$this->simulationState,
-			$this->climateLandscapeMap
-		);
-
+		if($this->simulationState===null || $this->simulationExporter===null){return false;}
+		$this->simulationExporter->exportSimulation($this->simulationState,$this->climateLandscapeMap);
 		return $this->saveGeneration();
 	}
 
 
 	// Выполняет оставшиеся шаги текущего цикла
 	public function completeSimulationCycle(): bool{
-		if($this->simulationState===null){
-			return false;
-		}
-
+		if($this->simulationState===null){return false;}
 		$simulation=$this->simulationState;
-
-		if(!$simulation->isRunning()){
-			$simulation->start();
-		}
-
+		if(!$simulation->isRunning()){$simulation->start();}
 		$initialCycle=$simulation->getCycle();
-
-		while(
-			$simulation->canStep() &&
-			$simulation->getCycle()===$initialCycle
-		){
-			if(!$this->nextSimulationStep(false)){
-				break;
-			}
+		while($simulation->canStep() && $simulation->getCycle()===$initialCycle){
+			if(!$this->nextSimulationStep(false)){break;}
 		}
-
 		$this->persistSimulationState();
-
 		return true;
 	}
 
 	
 	// Запускает инкрементальное разделение массы на острова.
 	public function startFormationStage(int $fragmentCount): bool{
-		if($this->simulationState === null){
-			return false;
-		}
+		if($this->simulationState === null){return false;}
 		return $this->simulationState->startFormationStage($fragmentCount);
 	}
 
@@ -235,16 +184,10 @@ final class WorldGeneratorManager{
 	 * true  — этап успешно завершён;
 	 * false — ошибка или не удалось создать острова. */
 	public function advanceFormationStage(int $budget = 100): ?bool{
-		if($this->simulationState === null){
-			return false;
-		}
+		if($this->simulationState === null){return false;}
 		$result = $this->simulationState->advanceFormationStage($budget);
-		if($result === null){
-			return null;
-		}
-		if(!$result){
-			return false;
-		}
+		if($result === null){return null;}
+		if(!$result){return false;}
 		$this->persistSimulationState();
 		return true;
 	}
@@ -348,6 +291,7 @@ final class WorldGeneratorManager{
 		if($this->simulationState === null){
 			return false;
 		}
+		// TODO: сначала получить настройки из пресета, затем передать их в completePhenomenaStage().
 		if(!$this->simulationState->completePhenomenaStage($settings)){
 			return false;
 		}
@@ -619,4 +563,9 @@ final class WorldGeneratorManager{
 		$this->saveGeneration();
 		return true;
 	}
+	
+/* 	FormationState::stress — общее напряжение всей клетки.
+	RockLayer::stress — напряжение, приходящееся на конкретный слой.
+	FormationState::deformation — общая реакция клетки на нагрузку.
+	RockLayer::compression — степень уплотнения конкретной породы.
 }
