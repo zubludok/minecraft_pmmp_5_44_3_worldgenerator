@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace WorldGenerator\\Generator\\Geology;
+namespace WorldGenerator\Generator\Geology;
 
 final class RockComponent{
     private RockType $rock;
