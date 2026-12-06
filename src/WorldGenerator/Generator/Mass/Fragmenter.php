@@ -414,23 +414,34 @@ final class Fragmenter implements IncrementalProcess{
     }
 
     // @return MassCell[]
-    private function getNeighbors(MassCell $cell): array{
-        $neighbors = [];
-        $positions = [
-            [$cell->getX() - 1, $cell->getZ()],
-            [$cell->getX() + 1, $cell->getZ()],
-            [$cell->getX(), $cell->getZ() - 1],
-            [$cell->getX(), $cell->getZ() + 1]
-        ];
-        foreach($positions as [$x, $z]){
-            $neighbor = $this->map->get($x, $z);
-            if($neighbor === null || $neighbor->isEmpty()){
-                continue;
-            }
-            $neighbors[] = $neighbor;
-        }
-        return $neighbors;
-    }
+	private function getNeighbors(MassCell $cell): array{
+		$neighbors=[];
+		$sizeX=$this->map->getSizeX();
+		$sizeZ=$this->map->getSizeZ();
+
+		$positions=[
+			[($cell->getX()-1+$sizeX)%$sizeX,$cell->getZ()],
+			[($cell->getX()+1)%$sizeX,$cell->getZ()],
+			[$cell->getX(),$cell->getZ()-1],
+			[$cell->getX(),$cell->getZ()+1]
+		];
+
+		foreach($positions as [$x,$z]){
+			if($z<0 || $z>=$sizeZ){
+				continue;
+			}
+
+			$neighbor=$this->map->get($x,$z);
+
+			if($neighbor===null || $neighbor->isEmpty()){
+				continue;
+			}
+
+			$neighbors[]=$neighbor;
+		}
+
+		return $neighbors;
+	}
 
     private function logFragmentSizes(string $stage): void{
         echo '[Fragmenter][' . $stage . '] ';
