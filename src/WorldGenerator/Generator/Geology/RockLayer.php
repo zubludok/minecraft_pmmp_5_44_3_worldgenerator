@@ -4,74 +4,174 @@ declare(strict_types=1);
 
 namespace WorldGenerator\Generator\Geology;
 
+use InvalidArgumentException;
+
 final class RockLayer{
-/* 	RockLayer В каком состоянии сейчас находится конкретная порция этого материала?
-	│
-	├── rock
-	├── amount		- количество материала
-	├── compression	- степень уплотнения
-	├── stress		- накопленное напряжение
-	├── fraction	- крупность материала
-	├── waterImpact	- накопленное воздействие воды
-	└── waterContent- водонесущий слой.*/
-    private RockType $rock;
+	// Слой содержит набор компонентов. Все физические характеристики находятся здесь и общие для них.
+    /** @var array<string,RockComponent> */
+    private array $components=[];
 
-    // Количество материала.
-    private float $amount;
+    private float $compression=0.0;
+    private float $stress=0.0;
+    private float $fraction=0.5;
+    private float $waterImpact=0.0;
+    private float $waterContent=0.0;
 
-    /* Степень уплотнения материала.
-     * 0.0 = не уплотнён
-     * 1.0 = максимально уплотнён*/
-    private float $compression = 0.0;
-
-    // Накопленное напряжение именно этой порции материала.
-    private float $stress = 0.0;
-
-    /* Размер фракции.
-     * 0.0 = очень мелкая
-     * 1.0 = очень крупная */
-    private float $fraction = 0.5;
-
-    /* Накопленное воздействие воды:
-     * размыв, сглаживание, разрушение связей.*/
-    private float $waterImpact = 0.0;
-
-    /* Количество воды, удерживаемой материалом.
-     * Это не свободный слой WATER.
-     * Это вода внутри/между частицами материала. */
-    private float $waterContent = 0.0;
-	
-    public function __construct(
-        RockType $rock,
-        float $amount
-    ){
-        $this->rock = $rock;
-        $this->amount = max(0.0, $amount);
+    /**
+     * @param RockComponent[] $components
+     */
+    public function __construct(array $components){
+        foreach($components as $component){
+            if(!$component instanceof RockComponent){
+                throw new InvalidArgumentException("RockLayer принимает только RockComponent.");
+            }
+            $this->addComponent($component->getRock(),$component->getMass());
+        }
     }
 
-    public function getRock(): RockType{return $this->rock;}
-    public function setRock(RockType $rock): void{$this->rock = $rock;}
-    public function getAmount(): float{return $this->amount;}
-    public function setAmount(float $amount): void{$this->amount = max(0.0, $amount);}
-    public function addAmount(float $amount): void{$this->amount = max(0.0, $this->amount + $amount);}
+    public function addComponent(RockType $rock,float $mass): void{
+        if($mass<=0.0){
+            return;
+        }
+
+        $id=$rock->getId();
+
+        if(isset($this->components[$id])){
+            $this->components[$id]->addMass($mass);
+            return;
+        }
+
+        $this->components[$id]=new RockComponent($rock,$mass);
+    }
+
+    public function removeComponentMass(string $rockId,float $mass): float{
+        if($mass<=0.0 || !isset($this->components[$rockId])){
+            return 0.0;
+        }
+
+        $component=$this->components[$rockId];
+        $removed=min($mass,$component->getMass());
+
+        $component->setMass($component->getMass()-$removed);
+
+        if($component->isEmpty()){
+            unset($this->components[$rockId]);
+        }
+
+        return $removed;
+    }
+
+    public function getComponent(string $rockId): ?RockComponent{
+        return $this->components[$rockId] ?? null;
+    }
+
+    /** @return RockComponent[] */
+    public function getComponents(): array{
+        return array_values($this->components);
+    }
+
+    public function getComponentMass(string $rockId): float{
+        return $this->components[$rockId]->getMass() ?? 0.0;
+    }
+
+    public function getComponentShare(string $rockId): float{
+        $total=$this->getTotalMass();
+
+        if($total<=0.0){
+            return 0.0;
+        }
+
+        return $this->getComponentMass($rockId)/$total;
+    }
+
+    public function getTotalMass(): float{
+        $total=0.0;
+
+        foreach($this->components as $component){
+            $total+=$component->getMass();
+        }
+
+        return $total;
+    }
+
+    public function getWeight(): float{
+        $weight=0.0;
+
+        foreach($this->components as $component){
+            $weight+=$component->getMass()*$component->getRock()->getDensity();
+        }
+
+        return $weight;
+    }
+
+    public function isEmpty(): bool{
+        return $this->getTotalMass()<=0.0;
+    }
+
+    public function isWater(): bool{
+        $components=$this->getComponents();
+
+        if($components===[]){
+            return false;
+        }
+
+        foreach($components as $component){
+            if(!$component->getRock()->isWater()){
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public function isSolid(): bool{
+        foreach($this->components as $component){
+            if($component->getRock()->isSolid()){
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function isWaterBearing(): bool{
+        return $this->waterContent>0.0;
+    }
+
     public function getCompression(): float{return $this->compression;}
-	public function setCompression(float $compression): void{$this->compression = max(0.0, min(1.0, $compression));}
-    public function addCompression(float $value): void{$this->setCompression($this->compression + $value);}
+    public function setCompression(float $value): void{
+        $this->compression=max(0.0,min(1.0,$value));
+    }
+    public function addCompression(float $value): void{
+        $this->setCompression($this->compression+$value);
+    }
+
     public function getStress(): float{return $this->stress;}
-    public function setStress(float $stress): void{$this->stress = max(0.0, $stress);}
-    public function addStress(float $value): void{$this->stress = max(0.0, $this->stress + $value);}
+    public function setStress(float $value): void{
+        $this->stress=max(0.0,$value);
+    }
+    public function addStress(float $value): void{
+        $this->stress=max(0.0,$this->stress+$value);
+    }
+
     public function getFraction(): float{return $this->fraction;}
-    public function setFraction(float $fraction): void{$this->fraction = max(0.0, min(1.0, $fraction));}
+    public function setFraction(float $value): void{
+        $this->fraction=max(0.0,min(1.0,$value));
+    }
+
     public function getWaterImpact(): float{return $this->waterImpact;}
-    public function setWaterImpact(float $waterImpact): void{$this->waterImpact = max(0.0, $waterImpact);}
-    public function addWaterImpact(float $value): void{$this->waterImpact = max(0.0, $this->waterImpact + $value);}
-	public function getWaterContent(): float{return $this->waterContent;}
-    public function setWaterContent(float $waterContent): void{$this->waterContent = max(0.0, $waterContent);}
-    public function addWaterContent(float $amount): void{$this->waterContent = max(0.0,$this->waterContent + $amount);}
-    public function getWeight(): float{return $this->amount * $this->rock->getDensity();}
-    public function isEmpty(): bool{return $this->rock->isEmpty();}
-    public function isWater(): bool{return $this->rock->isWater();}
-    public function isSolid(): bool{return $this->rock->isSolid();}
-    // Есть ли вода, связанная с материалом.
-    public function isWaterBearing(): bool{return $this->waterContent > 0.0;}
+    public function setWaterImpact(float $value): void{
+        $this->waterImpact=max(0.0,$value);
+    }
+    public function addWaterImpact(float $value): void{
+        $this->setWaterImpact($this->waterImpact+$value);
+    }
+
+    public function getWaterContent(): float{return $this->waterContent;}
+    public function setWaterContent(float $value): void{
+        $this->waterContent=max(0.0,min($this->getTotalMass(),$value));
+    }
+    public function addWaterContent(float $value): void{
+        $this->setWaterContent($this->waterContent+$value);
+    }
 }

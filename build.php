@@ -77,6 +77,7 @@ $filesToAdd = [
     'src/WorldGenerator/Generator/Formation/FormationSnapshot.php',
     'src/WorldGenerator/Generator/Generators/LandscapeGenerator.php',
     'src/WorldGenerator/Generator/Geology/FormationState.php',
+    'src/WorldGenerator/Generator/Geology/RockComponent.php',
     'src/WorldGenerator/Generator/Geology/RockLayer.php',
     'src/WorldGenerator/Generator/Geology/RockRegistry.php',
     'src/WorldGenerator/Generator/Geology/RockType.php',

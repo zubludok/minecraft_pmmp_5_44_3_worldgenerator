@@ -8,12 +8,13 @@ final class RockRegistry{
 	
 	/* 	id			идентификатор материала
 		category	общая группа материала
-		density		плотность материала
+		density		плотность материала (что то вроде веса на единицу)
 		strength	сопротивление разрушению/деформации
 		hardness	сопротивление механическому воздействию
 		compressibility	способность уплотняться
 		brittleness	склонность к хрупкому разрушению
 		cohesion	способность частиц удерживаться вместе
+		
 		initial		может появиться при первоначальной генерации
 		generated	может образоваться в процессе
 		solid		твёрдый материал или нет 
@@ -40,8 +41,8 @@ final class RockRegistry{
         $this->register("GRAVEL",		"SEDIMENT",			1.4,		0.27,		0.20,		0.65,		0.25,		0.20,	true,	true);
         $this->register("CLAY",			"SEDIMENT",			1.2,		0.23,		0.13,		0.75,		0.20,		0.70,	true,	true);
         $this->register("LIMESTONE",	"SEDIMENTARY",		2.1,		0.53,		0.50,		0.30,		0.40,		0.75,	true,	true);
-        $this->register("OREFERROUS",	"METAMORPHIC",		2.0,		0.2,		0.40,		0.1,		0.25,		0.5,	true,	true);	// Железо, магнетит, марганец ..
-        $this->register("OREPRECIOUS",	"METAMORPHIC",		2.0,		0.5,		0.70,		0.1,		0.30,		0.5,	true,	true);	// Золото, серебро, платина ..
+        $this->register("OREFERROUS",	"METAMORPHIC",		3.2,		0.55,		0.55,		0.12,		0.55,		0.7,	true,	true);	// Железо, магнетит, марганец ..
+        $this->register("OREPRECIOUS",	"METAMORPHIC",		2.8,		0.55,		0.55,		0.12,		0.55,		0.7,	true,	true);	// Золото, серебро, платина ..
         $this->register("MINERALS",		"METAMORPHIC",		3.0,		0.9,		1.00,		0.04,		0.85,		0.96,	true,	true);	// Минералы, кварц, алмаз ...
         // Материалы, создаваемые процессами формирования
         $this->register("DIRT",			"SEDIMENT",			1.0,		0.13,		0.07,		0.90,		0.10,		0.75,	false,	true);
@@ -54,7 +55,7 @@ final class RockRegistry{
         $this->register("EMPTY",		"VOID",				0.0,		0.0,		0.0,		0.0,		0.0,		0.0,	false,	false,	false);
         $this->register("WATER",		"FLUID",			1.0,		0.0,		0.0,		0.0,		0.0,		0.0,	false,	false,	false);
         $this->register("LIQORGANIC",	"FLUID",			1.0,		0.9,		0.0,		0.2,		0.0,		0.7,	true,	false,	false);	// Нефт, газ
-        $this->register("SOLORGANIC",	"FLUID",			1.0,		0.5,		0.1,		0.1,		0.0,		0.1,	true,	false,	false);	// Серый уголь, каменный уголь, сера
+        $this->register("SOLORGANIC",	"FLUID",			1.0,		0.5,		0.1,		0.1,		0.0,		0.1,	true,	false,	true);	// Серый уголь, каменный уголь, сера
         // В первоначальной генерации не участвует (заглушка на случай отсутсвия материала).
         $this->register("STONE",		"LEGACY",			2.5,		0.83,		0.83,		0.15,		0.65,		0.85,	false,	false);
     }
