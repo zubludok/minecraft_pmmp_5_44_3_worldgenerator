@@ -105,6 +105,7 @@ $filesToAdd = [
     'src/WorldGenerator/Generator/Simulation/Rules/WaterRule.php',
     'src/WorldGenerator/Generator/Simulation/Rules/WaterSaturationRule.php',
     'src/WorldGenerator/Generator/Simulation/FormationSimulation.php',
+    'src/WorldGenerator/Generator/Simulation/GeologicalEngine.php',
     'src/WorldGenerator/Generator/Simulation/IncrementalProcess.php',
     'src/WorldGenerator/Generator/Simulation/IncrementalStage.php',
     'src/WorldGenerator/Generator/Simulation/IslandSimulation.php',

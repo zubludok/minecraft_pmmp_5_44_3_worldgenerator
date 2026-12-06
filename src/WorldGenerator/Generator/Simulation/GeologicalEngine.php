@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WorldGenerator\Generator\Simulation;
+
+use WorldGenerator\Generator\Movement\MovementVector;
+use WorldGenerator\Generator\Formation\FormationEvent;
+use WorldGenerator\Generator\Formation\FormationSnapshot;
+use WorldGenerator\Generator\Simulation\Rules\WaterExtractionRule;
+use WorldGenerator\Generator\Simulation\Rules\CellFinalizationRule;
+
+final class GeologicalEngine{
+	private WaterExtractionRule $waterExtractionRule;
+	private CellFinalizationRule $cellFinalizationRule;
+
+	public function __construct(){
+		$this->waterExtractionRule=new WaterExtractionRule();
+		$this->cellFinalizationRule=new CellFinalizationRule();
+	}
+
+	/**
+	 * Выполняет полный цикл геологического преобразования.
+	 *
+	 * Фазы намеренно разделены:
+	 * 1. Извлечение массы из всех источников.
+	 * 2. Размещение массы во всех целях.
+	 * 3. Нормализация затронутых клеток.
+	 * 4. Запись результатов формирования.
+	 *
+	 * @param array $transfers
+	 * @param array $affected
+	 */
+	public function process(
+		array $transfers,
+		array $affected,
+		MovementVector $movement,
+		int $step
+	): void{
+		// Фаза 1: извлекаем массу из всех источников.
+		foreach($transfers as &$transfer){
+			$beforeWaterLayers=$transfer["source"]->getLayers();
+
+			$solidLayers=$transfer["source"]->extractSolidMass($transfer["amount"]);
+
+			$waterTransfer=WaterTransfer::create($transfer["source"]->getLayers());
+			$waterLayers=$transfer["source"]->extractWater();
+
+			if(!$waterTransfer->isEmpty()){
+				$this->waterExtractionRule->apply($transfer["source"],$waterTransfer);
+			}
+
+			$actualAmount=0.0;
+			foreach($solidLayers as $layer){
+				$actualAmount+=$layer->getAmount();
+			}
+
+			$transfer["solidLayers"]=$solidLayers;
+			$transfer["waterTransfer"]=$waterTransfer;
+			$transfer["waterLayers"]=$waterLayers;
+			$transfer["beforeWaterLayers"]=$beforeWaterLayers;
+			$transfer["actualAmount"]=$actualAmount;
+
+			$affected[$transfer["sourceKey"]]["amount"]+=$actualAmount;
+			$affected[$transfer["targetKey"]]["amount"]+=$actualAmount;
+		}
+		unset($transfer);
+
+		// Фаза 2: размещаем всю извлечённую массу.
+		foreach($transfers as $transfer){
+			$source=$transfer["source"];
+			$target=$transfer["target"];
+
+			if($transfer["solidLayers"]!==[]){
+				$target->addSolidMass($transfer["solidLayers"]);
+			}
+
+			$target->addWater($transfer["waterLayers"]);
+			$source->transferStructuresTo($target);
+		}
+
+		// Фаза 3: нормализуем клетки после завершения всех переносов.
+		foreach($affected as $data){
+			$this->cellFinalizationRule->apply($data["cell"]);
+		}
+
+		// Фаза 4: записываем результаты формирования.
+		foreach($affected as $data){
+			$cell=$data["cell"];
+			$amount=$data["amount"];
+
+			if($amount<=0.0){
+				continue;
+			}
+
+			$after=FormationSnapshot::fromCell($cell);
+
+			$cell->recordMovement($movement);
+			$cell->getFormationState()->addRedistribution();
+			$cell->getFormationState()->addStress($amount);
+
+			$event=new FormationEvent(
+				$step,
+				FormationEvent::REDISTRIBUTION,
+				[],
+				$cell->getX(),
+				$cell->getZ(),
+				0,
+				$movement->getX(),
+				$movement->getZ(),
+				(int)round($amount),
+				$data["before"],
+				$after,
+				0
+			);
+
+			$cell->addFormationEvent($event);
+		}
+	}
+}
