@@ -108,7 +108,6 @@ $filesToAdd = [
     'src/WorldGenerator/Generator/Simulation/IncrementalProcess.php',
     'src/WorldGenerator/Generator/Simulation/IncrementalStage.php',
     'src/WorldGenerator/Generator/Simulation/IslandSimulation.php',
-    'src/WorldGenerator/Generator/Simulation/SimulationObjectState.php',
     'src/WorldGenerator/Generator/Simulation/SimulationSerializer.php',
     'src/WorldGenerator/Generator/Simulation/SimulationState.php',
     'src/WorldGenerator/Generator/Simulation/WaterTransfer.php',

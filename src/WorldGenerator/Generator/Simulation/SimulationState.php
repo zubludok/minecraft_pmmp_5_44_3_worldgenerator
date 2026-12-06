@@ -88,7 +88,7 @@ final class SimulationState{
 		$this->landPercent = $landPercent;
         $this->climateSettings = $climateSettings;
         $this->cycleAxisSize = $map->getSizeX();
-        $this->formation = new FormationSimulation($map,$objectLayout,$seed);
+        $this->formation=new FormationSimulation($map,$seed);
         $this->islands = new IslandSimulation($map,$seed);
     }
 
@@ -104,15 +104,11 @@ final class SimulationState{
     public function getStage(): int{return $this->stage;}
 	public function getFragments(): array{return $this->islands->getFragments();}
     public function getTargetAdditionalCycles(): int{return $this->targetAdditionalCycles;}
-    // @return SimulationObjectState[]
-    public function getObjects(): array{return $this->formation->getObjects();}
     public function getObject(int $objectId): ?SimulationObjectState{return $this->formation->getObject($objectId);}
-    // @return array<int, array{step:int, objects:int[], x:int, z:int, pressure:int}>
-    public function getCollisions(): array{return $this->formation->getCollisions();}
 	public function getForce(): Force{return $this->formation->getForce();}
     public function getCycleAxisMovement(): int{return $this->cycleAxisMovement;}
     public function getCycleAxisSize(): int{return $this->cycleAxisSize;}
-    public function getObjectCount(): int{return $this->formation->getObjectCount();}
+    public function getObjectCount(): int{return $this->objectLayout->getCount();}
     public function getIslandSimulation(): IslandSimulation{return $this->islands;}
     public function getFormationSimulation(): FormationSimulation{return $this->formation;}
     public function getFormationEventCount(int $x, int $z): int{return $this->formation->getFormationEventCount($x, $z);}
@@ -180,8 +176,6 @@ final class SimulationState{
 		}
 		return false;
 	}
-
-    public function moveObjects(): void{$this->formation->moveObjects($this->totalSteps);}
 	
     public function stepForce(): bool{
         $result = $this->formation->stepForce($this->step,$this->totalSteps);

@@ -94,8 +94,8 @@ final class WorldSettingsMenu extends BaseForm{
         $form->addInput($t->get("menu.worldsettings.addinput1"),$world->getName());
         $form->addInput($t->get("menu.worldsettings.addinput2"),(string)$world->getSeed());
         $form->addLabel($t->get("menu.worldsettings.addlabel2"));
-        $form->addSlider($t->get("menu.worldsettings.addslider1"),8,64,2,$world->getSectorCountX());
-        $form->addSlider($t->get("menu.worldsettings.addslider2"),8,64,2,$world->getSectorCountZ());
+        $form->addSlider($t->get("menu.worldsettings.addslider1"),10,64,2,$world->getSectorCountX());
+        $form->addSlider($t->get("menu.worldsettings.addslider2"),10,64,2,$world->getSectorCountZ());
         $form->addSlider($t->get("menu.worldsettings.addslider3"),16,320,1,$world->getWorldHeight());
 			$generationTypes=[$t->get("menu.worldsettings.generationtypes1"),$t->get("menu.worldsettings.generationtypes2")];
 			$generationIndex=match($world->getGenerationType()){"continent" => 1,default => 0};

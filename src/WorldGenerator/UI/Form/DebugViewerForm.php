@@ -111,17 +111,14 @@ final class DebugViewerForm{
 					// Вторая колонка
 					case 106: // Завершить цикл
 						$name = $player->getName();
-						if($stage === SimulationState::STAGE_PHENOMENA && $viewport->getCurrentDisplayMode() === 'phenomena'){
-							PhenomenaForm::send($plugin, $player);
-							return;
-						}
-						// Не допускаем параллельного запуска нескольких симуляций.
-						if(isset(self::$cycleTasks[$name])){
-							return;
-						}
-						if($simulation !== null && $simulation->canStep()){
-							$task = new SimulationCycleTask($plugin, $player);
-							self::$cycleTasks[$name] = $plugin->getScheduler()->scheduleRepeatingTask($task, 1);
+						if($simulation!==null && in_array($stage,[
+							SimulationState::STAGE_FORMATION,
+							SimulationState::STAGE_ISLANDS
+						],true)){
+							$task=new SimulationCycleTask($plugin,$player);
+							self::$cycleTasks[$name]=$plugin->getScheduler()->scheduleRepeatingTask($task,1);
+						}else{
+							self::send($plugin,$player);
 						}
 						return;
 						

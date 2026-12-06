@@ -41,8 +41,7 @@ final class SimulationCycleTask extends Task{
                 !$this->player->isConnected() ||
                 $simulation===null ||
                 $simulation->getStage()!==$this->stage ||
-                $simulation->getCycle()!==$this->cycle ||
-                !$simulation->canStep()
+                $simulation->getCycle()!==$this->cycle
             ){
                 $this->finish();
                 return;

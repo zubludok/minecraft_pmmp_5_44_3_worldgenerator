@@ -92,30 +92,29 @@ final class DebugExporter{
         file_put_contents($this->directory.DIRECTORY_SEPARATOR."mass.json",json_encode($data,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE));
     }
 
-	// Экспорт текущего состояния симуляции и столкновений
-	public function exportSimulation(SimulationState $simulation, ?ClimateLandscapeMap $climateMap = null): void {
-		$force = $simulation->getForce();
-		$data = [
-			"type" => "simulation",
-			"step" => $simulation->getStep(),
-			"cycle" => $simulation->getCycle(),
-			"totalSteps" => $simulation->getTotalSteps(),
-			"force" => [
-				"x" => $force->getX(),
-				"z" => $force->getZ(),
-				"width" => $force->getWidth(),
-				"height" => $force->getHeight(),
-				"directionX" => $force->getDirectionX(),
-				"directionZ" => $force->getDirectionZ(),
-				"minAmount" => $force->getMinAmount(),
-				"maxAmount" => $force->getMaxAmount()
+	// Экспорт текущего состояния симуляции
+	public function exportSimulation(SimulationState $simulation,?ClimateLandscapeMap $climateMap = null): void{
+		$force=$simulation->getForce();
+		$data=[
+			"type"=>"simulation",
+			"step"=>$simulation->getStep(),
+			"cycle"=>$simulation->getCycle(),
+			"totalSteps"=>$simulation->getTotalSteps(),
+			"force"=>[
+				"x"=>$force->getX(),
+				"z"=>$force->getZ(),
+				"width"=>$force->getWidth(),
+				"height"=>$force->getHeight(),
+				"directionX"=>$force->getDirectionX(),
+				"directionZ"=>$force->getDirectionZ(),
+				"minAmount"=>$force->getMinAmount(),
+				"maxAmount"=>$force->getMaxAmount()
 			],
-			"mass" => $this->exportMassAmount($simulation->getMap()),
-			"collisions" => $simulation->getCollisions()
+			"mass"=>$this->exportMassAmount($simulation->getMap())
 		];
 		file_put_contents(
-			$this->directory . DIRECTORY_SEPARATOR . "simulation.json",
-			json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
+			$this->directory.DIRECTORY_SEPARATOR."simulation.json",
+			json_encode($data,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE)
 		);
 		$this->exportFormation($simulation->getMap(),$climateMap);
 	}

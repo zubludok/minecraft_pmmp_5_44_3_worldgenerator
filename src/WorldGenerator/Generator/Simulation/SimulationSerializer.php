@@ -227,7 +227,6 @@ final class SimulationSerializer{
 		return [
 			"stress" => $state->getStress(),
 			"deformation" => $state->getDeformation(),
-			"collisionCount" => $state->getCollisionCount(),
 			"directionChanges" => $state->getDirectionChanges(),
 			"redistributionCount" => $state->getRedistributionCount(),
 			"origin" => $state->getOrigin(),
@@ -238,7 +237,6 @@ final class SimulationSerializer{
 	private function applyFormationState(FormationState $state, array $data): void{
 		$state->setStress((float)$data["stress"]);
 		$state->setDeformation((float)$data["deformation"]);
-		$state->setCollisionCount((int)$data["collisionCount"]);
 		$state->setDirectionChanges((int)$data["directionChanges"]);
 		$state->setRedistributionCount((int)$data["redistributionCount"]);
 		$state->setOrigin((string)$data["origin"]);
@@ -287,36 +285,23 @@ final class SimulationSerializer{
 
 	// @return array<string,mixed>
 	private function formationToArray(SimulationState $sim): array{
-		$formation = $sim->getFormationSimulation();
-		$force = $formation->getForce();
-		$objects = [];
-		foreach($formation->getObjects() as $object){
-			$objects[] = [
-				"id" => $object->getObjectId(),
-				"x" => $object->getX(),
-				"z" => $object->getZ(),
-				"dirX" => $object->getDirectionX(),
-				"dirZ" => $object->getDirectionZ(),
-				"delay" => $object->getMovementDelay(),
-			];
-		}
+		$force=$sim->getFormationSimulation()->getForce();
+
 		return [
-			"force" => [
-				"x" => $force->getX(),
-				"z" => $force->getZ(),
-				"shape" => [
-					"centerX" => $force->getShape()->getCenterX(),
-					"centerZ" => $force->getShape()->getCenterZ(),
-					"cells" => $force->getShape()->getCells(),
+			"force"=>[
+				"x"=>$force->getX(),
+				"z"=>$force->getZ(),
+				"shape"=>[
+					"centerX"=>$force->getShape()->getCenterX(),
+					"centerZ"=>$force->getShape()->getCenterZ(),
+					"cells"=>$force->getShape()->getCells(),
 				],
-				"movement" => [$force->getMovement()->getX(), $force->getMovement()->getZ()],
-				"lastMovement" => [$force->getLastMovement()->getX(), $force->getLastMovement()->getZ()],
-				"minAmount" => $force->getMinAmount(),
-				"maxAmount" => $force->getMaxAmount(),
-				"randomizer" => base64_encode(serialize($force->getRandomizer())),
+				"movement"=>[$force->getMovement()->getX(),$force->getMovement()->getZ()],
+				"lastMovement"=>[$force->getLastMovement()->getX(),$force->getLastMovement()->getZ()],
+				"minAmount"=>$force->getMinAmount(),
+				"maxAmount"=>$force->getMaxAmount(),
+				"randomizer"=>base64_encode(serialize($force->getRandomizer())),
 			],
-			"objects" => $objects,
-			"collisions" => $formation->getCollisions(),
 		];
 	}
 
@@ -343,16 +328,6 @@ final class SimulationSerializer{
 			$randomizer
 		);
 		$formation->setForce($force);
-		$objects = [];
-		foreach($data["objects"] as $objectData){
-			$placement = new ObjectPlacement((int)$objectData["id"],0, 0,(int)$objectData["x"],(int)$objectData["z"]);
-			$placement->setDirection((int)$objectData["dirX"], (int)$objectData["dirZ"]);
-			$placement->setMovementDelay((int)$objectData["delay"]);
-			$state = new SimulationObjectState($placement);
-			$objects[$state->getObjectId()] = $state;
-		}
-		$formation->setObjects($objects);
-		$formation->setCollisions($data["collisions"] ?? []);
 	}
 
 	// IslandSimulation 
@@ -412,9 +387,6 @@ final class SimulationSerializer{
 				"gridZ" => $object->getGridZ(),
 				"x" => $object->getPositionX(),
 				"z" => $object->getPositionZ(),
-				"dirX" => $object->getDirectionX(),
-				"dirZ" => $object->getDirectionZ(),
-				"delay" => $object->getMovementDelay(),
 			];
 		}
 		return [
@@ -435,8 +407,6 @@ final class SimulationSerializer{
 				(int)$objectData["x"],
 				(int)$objectData["z"]
 			);
-			$placement->setDirection((int)$objectData["dirX"], (int)$objectData["dirZ"]);
-			$placement->setMovementDelay((int)$objectData["delay"]);
 			$layout->addObject($placement);
 		}
 		return $layout;

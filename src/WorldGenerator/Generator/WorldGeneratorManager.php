@@ -87,7 +87,7 @@ final class WorldGeneratorManager{
 		$this->playableWorldCreated = false;
 		$this->worldCreationError = "";
 		$this->waterLevel = $context->getWaterLevel();
-		$objectLayoutGenerator=new ObjectLayoutGenerator($context->getSectorCountX(),$context->getSectorCountZ(),$context->getIslandCount(),$context->getSeed());
+		$objectLayoutGenerator=new ObjectLayoutGenerator($context->getSectorCountX(),$context->getSectorCountZ(),$context->getIslandCount());
 		$objectLayout = $objectLayoutGenerator->generate();
 		$massMap = new MassMap($context->getSectorCountX(),$context->getSectorCountZ(),$this->rockRegistry);
 		$generatorData = $this->generationContext->getPreset()->getGenerator();
@@ -564,8 +564,8 @@ final class WorldGeneratorManager{
 		return true;
 	}
 	
-/* 	FormationState::stress — общее напряжение всей клетки.
-	RockLayer::stress — напряжение, приходящееся на конкретный слой.
+/*  FormationState::stress — общее напряжение всей клетки.
 	FormationState::deformation — общая реакция клетки на нагрузку.
 	RockLayer::compression — степень уплотнения конкретной породы.
+	RockLayer::stress — напряжение, приходящееся на конкретный слой. */
 }
