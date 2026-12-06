@@ -31,6 +31,10 @@ final class Force{
     private Randomizer $randomizer;
 	private array $lastAffectedCells=[];
 	
+	/** @var array<string,bool> */
+	private array $mapCellIndex=[];
+	private ?string $mapCellIndexKey=null;
+	
 	private WaterExtractionRule $waterExtractionRule;
 	private WaterPlacementRule $waterPlacementRule;
 	private WaterSaturationRule $waterSaturationRule;
@@ -243,16 +247,11 @@ final class Force{
 	
 	// Перенос отрисовки для карты
 	public function containsMapCell(int $x,int $z,MassMap $map): bool{
-		foreach($this->shape->getCells() as $cell){
-			$localX=$cell[0]-$this->getShapeCenterX();
-			$localZ=$cell[1]-$this->getShapeCenterZ();
-			$forceX=$this->wrapX($this->x+$localX,$map->getSizeX());
-			$forceZ=$this->z+$localZ;
-			if($forceX===$x && $forceZ===$z){
-				return true;
-			}
+		$indexKey=$this->x.":".$this->z.":".$map->getSizeX().":".$map->getSizeZ();
+		if($this->mapCellIndexKey!==$indexKey){
+			$this->rebuildMapCellIndex($map);
 		}
-		return false;
+		return isset($this->mapCellIndex[$x.":".$z]);
 	}
 	
 	public function getLastMovement(): MovementVector{return $this->lastMovement;}	// Возвращает вектор движения, использованный на последнем шаге.
@@ -262,4 +261,22 @@ final class Force{
 	
 	public function getRandomizer(): Randomizer{return $this->randomizer;}	// Возвращает генератор случайных чисел, используемый силой.
 	public function setRandomizer(Randomizer $randomizer): void{$this->randomizer=$randomizer;}	// Заменяет генератор случайных чисел силы
+	
+	// Метод построения индекса
+	private function rebuildMapCellIndex(MassMap $map): void{
+		$this->mapCellIndex=[];
+		$sizeX=$map->getSizeX();
+
+		foreach($this->shape->getCells() as $cell){
+			$localX=$cell[0]-$this->getShapeCenterX();
+			$localZ=$cell[1]-$this->getShapeCenterZ();
+
+			$forceX=$this->wrapX($this->x+$localX,$sizeX);
+			$forceZ=$this->z+$localZ;
+
+			$this->mapCellIndex[$forceX.":".$forceZ]=true;
+		}
+
+		$this->mapCellIndexKey=$this->x.":".$this->z.":".$sizeX.":".$map->getSizeZ();
+	}
 }
