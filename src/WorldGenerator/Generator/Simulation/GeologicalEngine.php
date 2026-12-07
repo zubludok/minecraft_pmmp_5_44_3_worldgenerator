@@ -9,24 +9,33 @@ use WorldGenerator\Generator\Formation\FormationEvent;
 use WorldGenerator\Generator\Formation\FormationSnapshot;
 use WorldGenerator\Generator\Simulation\Rules\WaterExtractionRule;
 use WorldGenerator\Generator\Simulation\Rules\CellFinalizationRule;
+use WorldGenerator\Generator\Simulation\Rules\RockTransformationRule;
+use WorldGenerator\Generator\Simulation\Rules\CompactionRule;
 
 final class GeologicalEngine{
 	private WaterExtractionRule $waterExtractionRule;
+	private RockTransformationRule $rockTransformationRule;
 	private CellFinalizationRule $cellFinalizationRule;
 
 	public function __construct(){
 		$this->waterExtractionRule=new WaterExtractionRule();
+
+		$this->rockTransformationRule=new RockTransformationRule([
+			new CompactionRule()
+		]);
+
 		$this->cellFinalizationRule=new CellFinalizationRule();
 	}
 
 	/**
 	 * Выполняет полный цикл геологического преобразования.
 	 *
-	 * Фазы намеренно разделены:
+	 * Фазы:
 	 * 1. Извлечение массы из всех источников.
 	 * 2. Размещение массы во всех целях.
-	 * 3. Нормализация затронутых клеток.
-	 * 4. Запись результатов формирования.
+	 * 3. Применение геологических процессов.
+	 * 4. Нормализация затронутых клеток.
+	 * 5. Запись результатов формирования.
 	 *
 	 * @param array $transfers
 	 * @param array $affected
@@ -79,12 +88,17 @@ final class GeologicalEngine{
 			$source->transferStructuresTo($target);
 		}
 
-		// Фаза 3: нормализуем клетки после завершения всех переносов.
+		// Фаза 3: применяем геологические процессы.
+		foreach($affected as $data){
+			$this->rockTransformationRule->apply($data["cell"]);
+		}
+
+		// Фаза 4: нормализуем клетки.
 		foreach($affected as $data){
 			$this->cellFinalizationRule->apply($data["cell"]);
 		}
 
-		// Фаза 4: записываем результаты формирования.
+		// Фаза 5: записываем результаты формирования.
 		foreach($affected as $data){
 			$cell=$data["cell"];
 			$amount=$data["amount"];
