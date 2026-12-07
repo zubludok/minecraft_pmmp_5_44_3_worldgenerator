@@ -84,79 +84,37 @@ final class MassCell{
 	 */
 	public function extractSolidMass(float $amount): array{
 		$amount=max(0.0,$amount);
-		if($amount<=0.0){
-			return [];
-		}
-
 		$extracted=[];
 
 		foreach($this->layers as $layer){
-			if($amount<=0.0){
-				break;
-			}
+			if($amount<=0.0)break;
 
-			$rock=$layer->getRock();
-			if($rock->isWater() || $rock->isEmpty()){
-				continue;
-			}
+			$part=$layer->extractSolidMass($amount);
+			if($part===null)continue;
 
-			$available=$layer->getAmount();
-			if($available<=0.0){
-				continue;
-			}
+			$taken=$part->getTotalMass();
+			if($taken<=0.0)continue;
 
-			$take=min($available,$amount);
-			$ratio=$take/$available;
-
-			// WaterContent не должен превышать объём материала.
-			$waterContent=min($available,$layer->getWaterContent());
-
-			$extractedLayer=new RockLayer($rock,$take);
-			$extractedLayer->setCompression($layer->getCompression());
-			$extractedLayer->setStress($layer->getStress()*$ratio);
-			$extractedLayer->setFraction($layer->getFraction());
-			$extractedLayer->setWaterImpact($layer->getWaterImpact());
-			$extractedLayer->setWaterContent($waterContent*$ratio);
-
-			$extracted[]=$extractedLayer;
-
-			// Оставшаяся часть исходного слоя.
-			$layer->setAmount($available-$take);
-			$layer->setStress($layer->getStress()*(1.0-$ratio));
-			$layer->setWaterContent($waterContent*(1.0-$ratio));
-
-			$amount-=$take;
+			$extracted[]=$part;
+			$amount-=$taken;
 		}
 
 		$this->removeEmptyLayers();
 		$this->updateDensity();
-
 		return $extracted;
 	}
 	
 	public function extractWater(): array{
 		$water=[];
-		foreach($this->layers as $index=>$layer){
-			if(!$layer instanceof RockLayer){
-				continue;
+
+		foreach($this->layers as $layer){
+			$part=$layer->extractWaterMass();
+			if($part!==null && $part->getTotalMass()>0.0){
+				$water[]=$part;
 			}
-			if(!$layer->isWater()){
-				continue;
-			}
-			$amount=$layer->getAmount();
-			if($amount<=0.0){
-				continue;
-			}
-			$waterLayer=new RockLayer($layer->getRock(),$amount);
-			$waterLayer->setCompression($layer->getCompression());
-			$waterLayer->setStress($layer->getStress());
-			$waterLayer->setFraction($layer->getFraction());
-			$waterLayer->setWaterImpact($layer->getWaterImpact());
-			$waterLayer->setWaterContent($layer->getWaterContent());
-			$water[]=$waterLayer;
-			unset($this->layers[$index]);
 		}
-		$this->layers=array_values($this->layers);
+
+		$this->removeEmptyLayers();
 		$this->updateDensity();
 		return $water;
 	}
@@ -170,81 +128,22 @@ final class MassCell{
 	 */
 	public function addSolidMass(array $layers): void{
 		foreach($layers as $layer){
-			if(!$layer instanceof RockLayer){
+			if(!$layer instanceof RockLayer || $layer->getSolidMass()<=0.0){
 				continue;
 			}
-
-			$amount=$layer->getAmount();
-			if($amount<=0.0){
-				continue;
-			}
-
-			$rock=$layer->getRock();
-			if($rock->isWater() || $rock->isEmpty()){
-				continue;
-			}
-
-			$incomingWaterContent=min($amount,$layer->getWaterContent());
 
 			$topIndex=count($this->layers)-1;
-			$topLayer=$topIndex>=0 ? $this->layers[$topIndex] : null;
+			$top=$topIndex>=0?$this->layers[$topIndex]:null;
 
 			if(
-				$topLayer instanceof RockLayer &&
-				$topLayer->getRock()->getId()===$rock->getId()
+				$top instanceof RockLayer &&
+				$top->hasSameComposition($layer) &&
+				!$top->isWater() &&
+				!$top->isEmpty()
 			){
-				$topAmount=$topLayer->getAmount();
-				$combinedAmount=$topAmount+$amount;
-
-				if($combinedAmount<=0.0){
-					continue;
-				}
-
-				// Характеристики состояния усредняются по объёму.
-				$topLayer->setCompression(
-					(
-						$topLayer->getCompression()*$topAmount+
-						$layer->getCompression()*$amount
-					)/$combinedAmount
-				);
-
-				$topLayer->setFraction(
-					(
-						$topLayer->getFraction()*$topAmount+
-						$layer->getFraction()*$amount
-					)/$combinedAmount
-				);
-
-				$topLayer->setWaterImpact(
-					(
-						$topLayer->getWaterImpact()*$topAmount+
-						$layer->getWaterImpact()*$amount
-					)/$combinedAmount
-				);
-
-				// Объёмные характеристики складываются.
-				$topLayer->setStress(
-					$topLayer->getStress()+$layer->getStress()
-				);
-
-				$topLayer->setWaterContent(
-					min(
-						$combinedAmount,
-						$topLayer->getWaterContent()+$incomingWaterContent
-					)
-				);
-
-				$topLayer->setAmount($combinedAmount);
+				$top->mergeFrom($layer);
 			}else{
-				// Создаём новый слой со всеми характеристиками источника.
-				$newLayer=new RockLayer($rock,$amount);
-				$newLayer->setCompression($layer->getCompression());
-				$newLayer->setStress($layer->getStress());
-				$newLayer->setFraction($layer->getFraction());
-				$newLayer->setWaterImpact($layer->getWaterImpact());
-				$newLayer->setWaterContent($incomingWaterContent);
-
-				$this->layers[]=$newLayer;
+				$this->layers[]=$layer->copy();
 			}
 		}
 
@@ -255,38 +154,36 @@ final class MassCell{
      * Фактическое поведение воды при контакте с породой
      * будет выполняться WaterSimulation.
      * @param RockLayer[] $water */
-    public function addWater(array $water): void{
-        foreach($water as $layer){
-            if($layer->getAmount()<=0.0){
-                continue;
-            }
-            if(!$layer->getRock()->isWater()){
-                continue;
-            }
-            $newLayer=new RockLayer($layer->getRock(),$layer->getAmount());
-            $newLayer->setCompression($layer->getCompression());
-            $this->layers[]=$newLayer;
-        }
+	public function addWater(array $water): void{
+		foreach($water as $layer){
+			if(!$layer instanceof RockLayer || $layer->getWaterMass()<=0.0){
+				continue;
+			}
+
+			$this->layers[]=$layer->copy();
+		}
+
 		$this->updateDensity();
-    }
+	}
 
     // Возвращает общее количество материи, включая воду, но без EMPTY.
-    public function getMaterialAmount(): float{
-        $amount=0.0;
-        foreach($this->layers as $layer){
-            if($layer->getRock()->isEmpty()){
-                continue;
-            }
-            $amount+=$layer->getAmount();
-        }
-        return $amount;
-    }
+	public function getMaterialAmount(): float{
+		$amount=0.0;
+
+		foreach($this->layers as $layer){
+			$amount+=$layer->getTotalMass()-$layer->getEmptyMass();
+		}
+
+		return $amount;
+	}
 
     // Удаляет слои с нулевым количеством.
-    public function removeEmptyLayers(): void{
-        $this->layers=array_values(
-            array_filter($this->layers, static fn(RockLayer $layer): bool =>$layer->getAmount()>0.0));
-    }
+	public function removeEmptyLayers(): void{
+		$this->layers=array_values(array_filter(
+			$this->layers,
+			static fn(RockLayer $layer):bool=>$layer->getTotalMass()>0.000001
+		));
+	}
 
     // @return RockLayer[]
     public function getLayers(): array{return $this->layers;}
@@ -373,14 +270,13 @@ final class MassCell{
     }
 
     //Проверяет наличие материала в клетке.
-    public function hasMaterial(string $rockId): bool{
-        foreach($this->layers as $layer){
-            if($layer->getRock()->getId()===$rockId){
-                return true;
-            }
-        }
-        return false;
-    }
+	public function hasMaterial(string $rockId): bool{
+		foreach($this->layers as $layer){
+			if($layer->hasComponent($rockId))return true;
+		}
+
+		return false;
+	}
 
     public function isEmpty(): bool{return $this->density===self::EMPTY;}
     public function getFormationState(): FormationState{return $this->formationState;}
@@ -403,28 +299,17 @@ final class MassCell{
 	private function updateDensity(): void{
 		$hasSolid=false;
 		$hasWater=false;
+
 		foreach($this->layers as $layer){
-			$rock=$layer->getRock();
-			if($layer->getAmount()<=0.0 || $rock->isEmpty()){
-				continue;
-			}
-			if($rock->isWater()){
-				$hasWater=true;
-				continue;
-			}
-			$hasSolid=true;
+			if($layer->getSolidMass()>0.0)$hasSolid=true;
+			if($layer->getWaterMass()>0.0)$hasWater=true;
 		}
-		if($hasSolid){
-			if($this->density===self::EMPTY){
-				$this->density=self::LOOSE;
-			}
-			return;
+
+		if($hasSolid || $hasWater){
+			if($this->density===self::EMPTY)$this->density=self::LOOSE;
+		}else{
+			$this->density=self::EMPTY;
 		}
-		if($hasWater){
-			$this->density=self::LOOSE;
-			return;
-		}
-		$this->density=self::EMPTY;
 	}
 	
 	// @param RockLayer[] $layers

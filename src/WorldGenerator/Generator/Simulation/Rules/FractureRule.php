@@ -12,32 +12,30 @@ final class FractureRule implements RockTransformationProcess{
 	Задача: Разрушает материал при превышении прочности, 
 	снижает размер фракции и снимает часть напряжения. */
     public function apply(MassCell $cell): bool{
-        $changed = false;
+        $changed=false;
+
         foreach($cell->getLayers() as $layer){
-            if(!$layer instanceof RockLayer){
-                continue;
-            }
-            if(!$layer->isSolid() || $layer->isEmpty() || $layer->isWater()){
-                continue;
-            }
-            $rock = $layer->getRock();
-            if($rock->getBrittleness() <= 0.0){
-                continue;
-            }
-            if($layer->getStress() <= $rock->getStrength()){
-                continue;
-            }
-            $excess = $layer->getStress() - $rock->getStrength();
-            $fracture = min(1.0,$excess * $rock->getBrittleness());
-            if($fracture <= 0.0){
-                continue;
-            }
-            // Разрушение уменьшает средний размер фракции.
-            $layer->setFraction($layer->getFraction() * (1.0 - $fracture));
-            // Часть напряжения снимается разрушением.
-            $layer->setStress($layer->getStress() * (1.0 - $fracture));
-            $changed = true;
+            if(!$layer instanceof RockLayer || !$layer->isSolid() || $layer->isEmpty())continue;
+
+            $strength=$layer->getWeightedProperty(
+                static fn($rock):float=>$rock->getStrength()
+            );
+            $brittleness=$layer->getWeightedProperty(
+                static fn($rock):float=>$rock->getBrittleness()
+            );
+
+            if($brittleness<=0.0 || $layer->getStress()<=$strength)continue;
+
+            $excess=$layer->getStress()-$strength;
+            $fracture=min(1.0,$excess*$brittleness);
+
+            if($fracture<=0.0)continue;
+
+            $layer->setFraction($layer->getFraction()*(1.0-$fracture));
+            $layer->setStress($layer->getStress()*(1.0-$fracture));
+            $changed=true;
         }
+
         return $changed;
     }
 }

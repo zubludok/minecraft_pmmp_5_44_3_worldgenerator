@@ -8,35 +8,35 @@ use WorldGenerator\Generator\Geology\RockLayer;
 use WorldGenerator\Generator\Mass\MassCell;
 
 final class CompactionRule implements RockTransformationProcess{
-/* 	Используется: нет.
-	Задача: увеличивает уплотнение материала под нагрузкой с учётом сжимаемости породы. */
+	/* Задача: увеличивает уплотнение материала под нагрузкой с учётом сжимаемости породы. */
     public function apply(MassCell $cell): bool{
-        $changed = false;
-        foreach($cell->getLayers() as $layer){
-            if(!$layer instanceof RockLayer){
-                continue;
+        $changed=false;
+        $layers=$cell->getLayers();
+
+        foreach($layers as $index=>$layer){
+            if(!$layer instanceof RockLayer || $layer->isEmpty() || !$layer->isSolid())continue;
+
+            $compressibility=$layer->getWeightedProperty(
+                static fn($rock):float=>$rock->getCompressibility()
+            );
+
+            if($compressibility<=0.0)continue;
+
+            // Давление от вышележащих слоёв.
+            $pressure=0.0;
+            for($i=$index+1;$i<count($layers);$i++){
+                $pressure+=$layers[$i]->getWeight();
             }
-            if(!$layer->isSolid() || $layer->isEmpty() || $layer->isWater()){
-                continue;
-            }
-            $rock = $layer->getRock();
-            if($rock->getCompressibility() <= 0.0){
-                continue;
-            }
-            $weight = $layer->getWeight();
-            if($weight <= 0.0){
-                continue;
-            }
-            // Чем выше нагрузка и сжимаемость, тем быстрее материал уплотняется.
-            $pressure = min(1.0, $weight / 100.0);
-            $compression = $pressure * $rock->getCompressibility() * 0.05;
-            if($compression <= 0.0){
-                continue;
-            }
-            $before = $layer->getCompression();
+
+            $pressureFactor=min(1.0,$pressure/100.0);
+            $compression=$pressureFactor*$compressibility*0.05;
+
+            $before=$layer->getCompression();
             $layer->addCompression($compression);
-            if($layer->getCompression() !== $before){$changed = true;}
+
+            if($layer->getCompression()!==$before)$changed=true;
         }
+
         return $changed;
     }
 }

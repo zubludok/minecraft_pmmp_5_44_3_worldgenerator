@@ -79,7 +79,7 @@ final class MassGenerator{
 		/* Под водой водоносного слоя пока нет.
 		 * Вода появляется только внутри клеток суши.*/
 		if(!$land){
-			$cell->addLayer(new RockLayer($rock,(float)$amount));
+			$cell->addLayer(RockLayer::single($this->rockRegistry->get("WATER"),(float)$this->aquiferLevel));
 			return;
 		}
 
@@ -368,7 +368,7 @@ final class MassGenerator{
 		private function addMountainMaterial(MassCell $cell): void{
 			$rock=$this->getInitialRock();
 			$amount=$this->randomizer->getInt(20,50);
-			$cell->addSolidMass([new RockLayer($rock,(float)$amount)]);
+			$cell->addSolidMass([RockLayer::single($this->rockRegistry->get("WATER"),(float)$this->aquiferLevel)]);
 		}
 	
 	// Используется: generateStructures(). Задача: формирование бассейнов.
@@ -573,6 +573,6 @@ final class MassGenerator{
 			$amount=$this->randomizer->getInt(35,65);
 			$cell->removeEmptyLayers();
 			$cell->setDensity(MassCell::MEDIUM);
-			$cell->addSolidMass([new RockLayer($rock,(float)$amount)]);
+			$cell->addSolidMass([RockLayer::single($this->rockRegistry->get("WATER"),(float)$this->aquiferLevel)]);
 		}	
 }

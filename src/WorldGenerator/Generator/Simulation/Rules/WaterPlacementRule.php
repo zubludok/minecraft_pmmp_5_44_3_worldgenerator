@@ -30,7 +30,7 @@ final class WaterPlacementRule{
 		if($waterAmount>0.0){
 			$waterRock=$this->getWaterRock($transfer);
 			if($waterRock!==null){
-				$water=new RockLayer($waterRock,$waterAmount);
+				$water=RockLayer::single($waterRock,$amount)
 				$layers=$this->insertAtHeight($layers,$water,$transfer->getBottom());
 			}
 		}
@@ -59,7 +59,7 @@ final class WaterPlacementRule{
 			if($position["bottom"]>$waterTop){
 				continue;
 			}
-			$available=$layer->getAmount();
+			$available=$layer->getTotalMass();
 			if($available<=0.0){
 				continue;
 			}
@@ -108,13 +108,13 @@ final class WaterPlacementRule{
 			if($positions[$i]["bottom"]>$waterTop){
 				continue;
 			}
-			$take=min(1.0,$layer->getAmount(),$waterAmount);
+			$take=min(1.0,$layer->getTotalMass(),$waterAmount);
 			if($take<=0.0){
 				continue;
 			}
 			$saturated=$this->copyLayer($layer,$take);
 			$saturated->setWaterContent($take);
-			$remaining=$layer->getAmount()-$take;
+			$remaining=$layer->getTotalMass()-$take;
 			$new=[];
 			for($j=0;$j<count($layers);$j++){
 				if($j!==$i){
@@ -139,7 +139,7 @@ final class WaterPlacementRule{
 			$layer->isSolid() &&
 			!$layer->isWater() &&
 			!$layer->isEmpty() &&
-			$layer->getRock()->getCohesion()<0.5;
+			$layer->getWeightedProperty(static fn($rock):float=>$rock->getCohesion())<0.5;
 	}
 
 	/* @param RockLayer[] $layers
@@ -152,19 +152,19 @@ final class WaterPlacementRule{
 			if(!$layer instanceof RockLayer){
 				continue;
 			}
-			$next=$current+$layer->getAmount();
+			$next=$current+$layer->getTotalMass();
 			if(!$inserted && $height<=$next){
 				$offset=$height-$current;
 				if($offset<=0.0){
 					$result[]=$insert;
 					$result[]=$layer;
-				}elseif($offset>=$layer->getAmount()){
+				}elseif($offset>=$layer->getTotalMass()){
 					$result[]=$layer;
 					$result[]=$insert;
 				}else{
 					$result[]=$this->copyLayer($layer,$offset);
 					$result[]=$insert;
-					$result[]=$this->copyLayer($layer,$layer->getAmount()-$offset);
+					$result[]=$this->copyLayer($layer,$layer->getTotalMass()-$offset);
 				}
 				$inserted=true;
 			}else{
@@ -225,7 +225,7 @@ final class WaterPlacementRule{
 		$result=[];
 		$height=0.0;
 		foreach($layers as $index=>$layer){
-			$amount=$layer instanceof RockLayer ? $layer->getAmount() : 0.0;
+			$amount=$layer instanceof RockLayer ? $layer->getTotalMass() : 0.0;
 			$result[$index]=["bottom"=>$height,"top"=>$height+$amount];
 			$height+=$amount;
 		}
@@ -233,7 +233,7 @@ final class WaterPlacementRule{
 	}
 
 	private function copyLayer(RockLayer $source,float $amount): RockLayer{
-		$layer=new RockLayer($source->getRock(),$amount);
+		$layer=$source->copy();
 		$layer->setCompression($source->getCompression());
 		$layer->setStress($source->getStress());
 		$layer->setFraction($source->getFraction());

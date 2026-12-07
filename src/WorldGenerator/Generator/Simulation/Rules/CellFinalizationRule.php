@@ -8,60 +8,47 @@ use WorldGenerator\Generator\Mass\MassCell;
 use WorldGenerator\Generator\Geology\RockLayer;
 
 final class CellFinalizationRule{
+    public function apply(MassCell $cell): bool{
+        $layers=$cell->getLayers();
+        $result=[];
+        $changed=false;
 
-	public function apply(MassCell $cell): bool{
-		$layers=$cell->getLayers();
-		if($layers===[]){
-			return false;
-		}
-		$result=[];
-		$changed=false;
-		foreach($layers as $layer){
-			if(!$layer instanceof RockLayer){
-				continue;
-			}
-			if($layer->getAmount()<=0.0){
-				$changed=true;
-				continue;
-			}
-			$previous=$result[count($result)-1]??null;
-			if($previous instanceof RockLayer && $this->canMerge($previous,$layer)){
-				$previous->addAmount($layer->getAmount());
-				$changed=true;
-				continue;
-			}
-			$result[]=$layer;
-		}
+        foreach($layers as $layer){
+            if(!$layer instanceof RockLayer || $layer->getTotalMass()<=0.000001){
+                $changed=true;
+                continue;
+            }
 
-		// Остаточный EMPTY постепенно исчезает.
-		foreach($result as $index=>$layer){
-			if(!$layer instanceof RockLayer || !$layer->isEmpty()){
-				continue;
-			}
-			if($layer->getAmount()>1.0){
-				$layer->setAmount($layer->getAmount()-1.0);
-				$changed=true;
-				continue;
-			}
-			if($layer->getAmount()<=1.0){
-				unset($result[$index]);
-				$changed=true;
-			}
-		}
-		$result=array_values($result);
-		if($changed){
-			$cell->setLayers($result);
-		}
-		return $changed;
-	}
+            $previous=$result[count($result)-1]??null;
 
-	private function canMerge(RockLayer $a,RockLayer $b): bool{
-		if($a->isEmpty() && $b->isEmpty()){
-			return true;
-		}
-		if($a->isWater() && $b->isWater()){
-			return true;
-		}
-		return false;
-	}
+            if(
+                $previous instanceof RockLayer &&
+                (
+                    ($previous->isEmpty() && $layer->isEmpty()) ||
+                    ($previous->isWater() && $layer->isWater())
+                )
+            ){
+                $previous->mergeFrom($layer);
+                $changed=true;
+                continue;
+            }
+
+            $result[]=$layer;
+        }
+
+        foreach($result as $index=>$layer){
+            if(!$layer->isEmpty())continue;
+
+            if($layer->getTotalMass()>1.0){
+                $part=$layer->extractEmptyMass(1.0);
+                $changed=$part!==null || $changed;
+            }else{
+                unset($result[$index]);
+                $changed=true;
+            }
+        }
+
+        if($changed)$cell->setLayers(array_values($result));
+        return $changed;
+    }
 }

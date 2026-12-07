@@ -52,7 +52,7 @@ final class GeologicalEngine{
 
 			$actualAmount=0.0;
 			foreach($solidLayers as $layer){
-				$actualAmount+=$layer->getAmount();
+				$actualAmount+=$layer->getSolidMass();
 			}
 
 			$transfer["solidLayers"]=$solidLayers;

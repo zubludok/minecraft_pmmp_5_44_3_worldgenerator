@@ -180,7 +180,7 @@ final class IslandSimulation{
 			}
 			$actualAmount=0.0;
 			foreach($solidLayers as $layer){
-				$actualAmount+=$layer->getAmount();
+				$actualAmount+=$layer->getSolidMass();
 			}
 			if($solidLayers===[] && $waterLayers===[]){
 				continue;

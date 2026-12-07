@@ -34,10 +34,11 @@ use WorldGenerator\Generator\Objects\ObjectLayout;
 use WorldGenerator\Generator\Objects\ObjectPlacement;
 use WorldGenerator\Generator\Structure\Structure;
 use WorldGenerator\Generator\Geology\RockType;
+use WorldGenerator\Generator\Geology\RockComponent;
 
 final class SimulationSerializer{
 
-	private const FORMAT_VERSION = 1;
+	private const FORMAT_VERSION = 2;
 
 	public function __construct(private RockRegistry $rockRegistry){}
 
@@ -198,22 +199,34 @@ final class SimulationSerializer{
 		return $cell;
 	}
 
-	// @return array<string,mixed>
+
 	private function layerToArray(RockLayer $layer): array{
+		$components=[];
+		foreach($layer->getComponents() as $component){
+			$components[]=[
+				"rock"=>$component->getRock()->getId(),
+				"mass"=>$component->getMass()
+			];
+		}
 		return [
-			"rock" => $layer->getRock()->getId(),
-			"amount" => $layer->getAmount(),
-			"compression" => $layer->getCompression(),
-			"stress" => $layer->getStress(),
-			"fraction" => $layer->getFraction(),
-			"waterImpact" => $layer->getWaterImpact(),
-			"waterContent" => $layer->getWaterContent(),
+			"components"=>$components,
+			"compression"=>$layer->getCompression(),
+			"stress"=>$layer->getStress(),
+			"fraction"=>$layer->getFraction(),
+			"waterImpact"=>$layer->getWaterImpact(),
+			"waterContent"=>$layer->getWaterContent()
 		];
 	}
 
-	// @param array<string,mixed> $data
 	private function layerFromArray(array $data): RockLayer{
-		$layer = new RockLayer($this->rockRegistry->get((string)$data["rock"]), (float)$data["amount"]);
+		$components=[];
+		foreach($data["components"] as $componentData){
+			$components[]=new RockComponent(
+				$this->rockRegistry->get((string)$componentData["rock"]),
+				(float)$componentData["mass"]
+			);
+		}
+		$layer=new RockLayer($components);
 		$layer->setCompression((float)$data["compression"]);
 		$layer->setStress((float)$data["stress"]);
 		$layer->setFraction((float)$data["fraction"]);

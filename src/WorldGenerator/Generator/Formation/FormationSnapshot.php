@@ -20,20 +20,28 @@ final class FormationSnapshot{
     }
 
     // Создаёт независимый снимок текущего материала клетки
-    public static function fromCell(MassCell $cell): self{
-        $layers=[];
-        foreach($cell->getLayers() as $layer){
-            $layers[]=[
-                "rock"=>$layer->getRock()->getId(),
-                "amount"=>$layer->getAmount(),
-                "compression"=>$layer->getCompression()
-            ];
-        }
-        return new self(
-            $cell->getDensity(),
-            $layers
-        );
-    }
+	public static function fromCell(MassCell $cell): self{
+		$layers=[];
+
+		foreach($cell->getLayers() as $layer){
+			$components=[];
+
+			foreach($layer->getComponents() as $component){
+				$components[]=[
+					"rock"=>$component->getRock()->getId(),
+					"mass"=>$component->getMass()
+				];
+			}
+
+			$layers[]=[
+				"components"=>$components,
+				"mass"=>$layer->getTotalMass(),
+				"compression"=>$layer->getCompression()
+			];
+		}
+
+		return new self($cell->getDensity(),$layers);
+	}
 
     public function getDensity(): int{return $this->density;}	// Возвращает плотность клетки на момент снимка.
     /** @return array<int,array{rock:string,amount:float,compression:float}> */
