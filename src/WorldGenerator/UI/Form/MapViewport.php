@@ -235,15 +235,15 @@ final class MapViewport{
     }
 	
 	private function getSurfaceHeight(MassCell $cell): float{
-        $height = 0.0;
-        foreach($cell->getLayers() as $layer){
-            if($layer->isEmpty() || $layer->isWater()){
-                continue;
-            }
-            $height += $layer->getAmount();
-        }
-        return $height;
-    }
+		$height=0.0;
+		foreach($cell->getLayers() as $layer){
+			if($layer->isEmpty() || $layer->isWater()){
+				continue;
+			}
+			$height+=$layer->getTotalMass()-$layer->getEmptyMass();
+		}
+		return $height;
+	}
 	
 	// Метод получения выбранной ячейки
 	private function getSelectedDayNightCell(int $x,int $z): ?ClimateDayNightCell{
