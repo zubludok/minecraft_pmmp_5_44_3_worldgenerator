@@ -247,16 +247,23 @@ final class DebugExporter{
 	private function exportLayers(MassCell $cell): array{
 		$layers=[];
 		foreach($cell->getLayers() as $layer){
+			$components=[];
+			foreach($layer->getComponents() as $component){
+				$components[]=[
+					"rock"=>$component->getRock()->getId(),
+					"amount"=>round($component->getMass(),2)
+				];
+			}
 			$layers[]=[
-				"rock"=>$layer->getRock()->getId(),
-				"amount"=>round($layer->getAmount(),2),
+				"components"=>$components,
+				"amount"=>round($layer->getTotalMass(),2),
 				"weight"=>round($layer->getWeight(),2),
 				"compression"=>round($layer->getCompression(),2)
 			];
 		}
 		return $layers;
 	}
-	
+
 	// Экспортирует снимок состояния материала до или после события
 	private function exportSnapshot(FormationSnapshot $snapshot): array{
 		$layers=[];
