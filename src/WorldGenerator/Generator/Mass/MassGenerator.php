@@ -92,17 +92,16 @@ final class MassGenerator{
 		$waterStart=min($waterStart,$amount-$this->aquiferLevel);
 		// Порода ниже воды.
 		if($waterStart>0){
-			$cell->addLayer(new RockLayer($rock,(float)$waterStart));
+			$cell->addLayer(RockLayer::single($rock,(float)$waterStart));
 		}
 
 		// Водоносный слой.
-		$cell->addLayer(new RockLayer($this->rockRegistry->get("WATER"),(float)$this->aquiferLevel)
-		);
+		$cell->addLayer(RockLayer::single($this->rockRegistry->get("WATER"),(float)$this->aquiferLevel));
 
 		//Порода выше воды.
 		$upperAmount=$amount-$waterStart-$this->aquiferLevel;
 		if($upperAmount>0){
-			$cell->addLayer(new RockLayer($rock,(float)$upperAmount));
+			$cell->addLayer(RockLayer::single($rock,(float)$upperAmount));
 		}
 	}
 			
@@ -367,8 +366,8 @@ final class MassGenerator{
 		// Используется: generateMountainRange(). Задача: добавление горной массы.
 		private function addMountainMaterial(MassCell $cell): void{
 			$rock=$this->getInitialRock();
-			$amount=$this->randomizer->getInt(20,50);
-			$cell->addSolidMass([RockLayer::single($this->rockRegistry->get("WATER"),(float)$this->aquiferLevel)]);
+			$amount=$this->randomizer->getInt(10,40);
+			$cell->addSolidMass([RockLayer::single($rock,(float)$amount)]);
 		}
 	
 	// Используется: generateStructures(). Задача: формирование бассейнов.
@@ -573,6 +572,6 @@ final class MassGenerator{
 			$amount=$this->randomizer->getInt(35,65);
 			$cell->removeEmptyLayers();
 			$cell->setDensity(MassCell::MEDIUM);
-			$cell->addSolidMass([RockLayer::single($this->rockRegistry->get("WATER"),(float)$this->aquiferLevel)]);
-		}	
+			$cell->addSolidMass([RockLayer::single($rock,(float)$amount)]);
+		}
 }
