@@ -6,6 +6,7 @@ namespace WorldGenerator\Generator\Climate;
 
 use WorldGenerator\Generator\Mass\MassCell;
 use WorldGenerator\Generator\Mass\MassMap;
+use WorldGenerator\Generator\Geology\RockType;
 
 final class ClimateLandscapeAnalyzer{
 
@@ -85,22 +86,33 @@ final class ClimateLandscapeAnalyzer{
 			if($layer->isEmpty()){
 				continue;
 			}
-			$height += $layer->getAmount();
+			$height += $layer->getTotalMass()-$layer->getEmptyMass();
 		}
 		return $height;
 	}
 
-	private function getSurfaceRock(MassCell $cell){
+	private function getSurfaceRock(MassCell $cell): ?RockType{
 		$layers=$cell->getLayers();
 		for($i=count($layers)-1;$i>=0;$i--){
 			$layer=$layers[$i];
-			if($layer->isEmpty()){
-				continue;
+			$dominant=null;
+			$maxMass=0.0;
+
+			foreach($layer->getComponents() as $component){
+				$rock=$component->getRock();
+				$mass=$component->getMass();
+
+				if(!$rock->isSolid() || $mass<=$maxMass){
+					continue;
+				}
+
+				$dominant=$rock;
+				$maxMass=$mass;
 			}
-			if($layer->isWater()){
-				continue;
+
+			if($dominant!==null){
+				return $dominant;
 			}
-			return $layer->getRock();
 		}
 		return null;
 	}

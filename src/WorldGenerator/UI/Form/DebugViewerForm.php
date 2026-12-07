@@ -567,17 +567,26 @@ final class DebugViewerForm{
 		$content .= "Перераспределения: ".$format($formation->getRedistributionCount())."\n";
 
 		// Слои
-		$content .= "\n§l§6Слои§r\n";
-		$layers = $cell->getLayers();
-		if($layers === []){
-			$content .= $missing."\n";
+		$content.="\n§l§6Слои§r\n";
+		$layers=$cell->getLayers();
+
+		if($layers===[]){
+			$content.=$missing."\n";
 		}else{
-			foreach($layers as $index => $layer){
-				$content .= "\n§eСлой ".($index + 1)."§r\n";
-				$content .= "Порода: ".$format($layer->getRock()?->getId())."\n";
-				$content .= "Количество: ".$format($layer->getAmount())."\n";
-				$content .= "Вес: ".$format($layer->getWeight())."\n";
-				$content .= "Сжатие: ".$format($layer->getCompression())."\n";
+			foreach($layers as $index=>$layer){
+				$content.="\n§eСлой ".($index+1)."§r\n";
+				$content.="Общая масса: ".$format($layer->getTotalMass())."\n";
+				$content.="Твёрдая масса: ".$format($layer->getSolidMass())."\n";
+				$content.="Масса воды: ".$format($layer->getWaterMass())."\n";
+				$content.="Масса пустоты: ".$format($layer->getEmptyMass())."\n";
+				$content.="Вес: ".$format($layer->getWeight())."\n";
+				$content.="Сжатие: ".$format($layer->getCompression())."\n";
+				$content.="Компоненты:\n";
+
+				foreach($layer->getComponents() as $component){
+					$content.="  ".$component->getRock()->getId().": ".$format($component->getMass())."\n";
+					$content.="  Доля: ".$format($layer->getComponentShare($component->getRock()->getId())*100)."%\n";
+				}
 			}
 		}
 

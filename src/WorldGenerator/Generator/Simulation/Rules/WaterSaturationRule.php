@@ -19,7 +19,7 @@ final class WaterSaturationRule{
 				continue;
 			}
 			// Один насыщенный слой = один объём материала.
-			$waterContent=min($layer->getAmount(),$layer->getWaterContent());
+			$waterContent=min($layer->getSolidMass(),$layer->getWaterContent());
 			if($waterContent<=0.0){
 				$layer->setWaterContent(0.0);
 				continue;
