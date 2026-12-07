@@ -418,30 +418,33 @@ final class MassGenerator{
 		// Используется: generateBasins(). Задача: уменьшение массы клетки до размера бассейна.
 		private function setBasinMass(MassCell $cell,int $targetMass): void{
 			$targetMass=max(self::MIN_BASIN_MASS,min(self::MAX_BASIN_MASS,$targetMass));
-			$currentMass=$cell->getMaterialAmount();
-			if($currentMass<=$targetMass){
+			$layers=$cell->getLayers();
+
+			$currentSolidMass=0.0;
+			foreach($layers as $layer){
+				$currentSolidMass+=$layer->getSolidMass();
+			}
+
+			if($currentSolidMass<=$targetMass){
 				return;
 			}
-			$removeAmount=$currentMass-$targetMass;
-			$layers=$cell->getLayers();
-			// Убираем массу сверху вниз. Воду не трогаем: Basin изменяет именно сформированную твёрдую массу.
+
+			$removeAmount=$currentSolidMass-$targetMass;
+
+			// Убираем твёрдую массу сверху вниз, не затрагивая воду и пустоту.
 			for($i=count($layers)-1;$i>=0 && $removeAmount>0.0;$i--){
 				$layer=$layers[$i];
-				if($layer->isEmpty()){ // Было if($cell===null || !$layer->isEmpty()){
-					continue;
-				}
-				$available=$layer->getAmount();
+				$available=$layer->getSolidMass();
+
 				if($available<=0.0){
 					continue;
 				}
+
 				$take=min($available,$removeAmount);
-				// Удаляем часть слоя пропорционально,чтобы его физическое состояние оставшейся массы не менялось.
-				$ratio=$available>0.0 ? $take/$available : 0.0;
-				$layer->setAmount($available-$take);
-				$layer->setStress($layer->getStress()*(1.0-$ratio));
-				$layer->setWaterContent($layer->getWaterContent()*(1.0-$ratio));
+				$layer->extractSolidMass($take);
 				$removeAmount-=$take;
 			}
+
 			$cell->setLayers($layers);
 		}
 		
