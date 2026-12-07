@@ -11,6 +11,13 @@ use WorldGenerator\Generator\Simulation\Rules\WaterExtractionRule;
 use WorldGenerator\Generator\Simulation\Rules\CellFinalizationRule;
 use WorldGenerator\Generator\Simulation\Rules\RockTransformationRule;
 use WorldGenerator\Generator\Simulation\Rules\CompactionRule;
+use WorldGenerator\Generator\Simulation\Rules\FractureRule;
+use WorldGenerator\Generator\Simulation\Rules\MaterialSeparationRule;
+use WorldGenerator\Generator\Simulation\Rules\MixingRule;
+use WorldGenerator\Generator\Simulation\Rules\CementationRule;
+use WorldGenerator\Generator\Simulation\Rules\WaterRule;
+use WorldGenerator\Generator\Simulation\Rules\LayeringRule;
+use WorldGenerator\Generator\Simulation\Rules\RockConversionRule;
 
 final class GeologicalEngine{
 	private WaterExtractionRule $waterExtractionRule;
@@ -21,7 +28,14 @@ final class GeologicalEngine{
 		$this->waterExtractionRule=new WaterExtractionRule();
 
 		$this->rockTransformationRule=new RockTransformationRule([
-			new CompactionRule()
+			new CompactionRule(),
+			new WaterRule(),
+			new FractureRule(),
+			new MaterialSeparationRule(),
+			new CementationRule(),
+			new RockConversionRule(),
+			new MixingRule(),
+			new LayeringRule()
 		]);
 
 		$this->cellFinalizationRule=new CellFinalizationRule();
