@@ -268,11 +268,25 @@ final class DebugExporter{
 	private function exportSnapshot(FormationSnapshot $snapshot): array{
 		$layers=[];
 		foreach($snapshot->getLayers() as $layer){
-			$layers[]=["rock"=>$layer["rock"],"amount"=>round($layer["amount"],2)];
+			$components=[];
+			foreach($layer["components"] as $component){
+				$components[]=[
+					"rock"=>$component["rock"],
+					"amount"=>round($component["mass"],2)
+				];
+			}
+			$layers[]=[
+				"components"=>$components,
+				"amount"=>round($layer["mass"],2),
+				"compression"=>round($layer["compression"],2)
+			];
 		}
-		return["density"=>$snapshot->getDensity(),"layers"=>$layers];
+		return[
+			"density"=>$snapshot->getDensity(),
+			"layers"=>$layers
+		];
 	}
-	
+
 	// Экспортирует компактную карту количества материи
 	private function exportMassAmount(MassMap $map): array{
 		$mass=[];
