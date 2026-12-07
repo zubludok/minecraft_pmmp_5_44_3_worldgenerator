@@ -18,6 +18,7 @@ use WorldGenerator\Generator\Climate\ClimateDayNightMap;
 use WorldGenerator\Generator\Climate\ClimateDayNightGenerator;
 use WorldGenerator\Generator\Climate\ClimateHumidityMap;
 use WorldGenerator\Generator\Climate\ClimateHumidityCalculator;
+use WorldGenerator\Generator\Geology\OrganicLayerRule;
 
 use WorldGenerator\Generator\Objects\ObjectLayout;
 use WorldGenerator\Generator\Formation\Force;
@@ -33,7 +34,10 @@ final class SimulationState{
     public const STAGE_SEASONS = 4;
 	public const STAGE_DAY_NIGHT = 5;
 	public const STAGE_PHENOMENA = 6;
-
+	
+	private OrganicLayerRule $organicLayerRule;
+	private int $organicPhase=0;
+	
     // @var array<string, ClimateBaseMap>
     private array $climateBaseMaps = [];
 	
@@ -90,6 +94,7 @@ final class SimulationState{
         $this->cycleAxisSize = $map->getSizeX();
         $this->formation=new FormationSimulation($map,$seed);
         $this->islands = new IslandSimulation($map,$seed);
+		$this->organicLayerRule=new OrganicLayerRule($map->getRockRegistry());
     }
 
 
@@ -186,7 +191,16 @@ final class SimulationState{
         return true;
     }
 
-    public function stepIslands(): bool{return $this->islands->step($this->totalSteps);}
+    public function stepIslands(): bool{
+		$result=$this->islands->step($this->totalSteps);
+		if($result && $this->islands->isCycleCompleted()){
+			$this->organicPhase=($this->organicPhase+1)%4;
+			$this->organicLayerRule->advance($this->map,$this->organicPhase);
+		}
+		return $result;
+	}
+	public function getOrganicPhase(): int{return $this->organicPhase;}
+	public function setOrganicPhase(int $phase): void{$this->organicPhase=(($phase%4)+4)%4;}
 	
 	// Запускает пошаговое формирование фрагментов.
 	public function startFormationStage(int $fragmentCount): bool{
@@ -476,6 +490,8 @@ final class SimulationState{
 		$sim->targetAdditionalCycles = (int)$data["targetAdditionalCycles"];
 		$sim->running = (bool)$data["running"];
 		$sim->finished = (bool)$data["finished"];
+		$sim->organicPhase=(int)($data["organicPhase"]??0);
+		$sim->organicPhase=(($sim->organicPhase%4)+4)%4;
 		return $sim;
 	}
 }

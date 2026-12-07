@@ -164,9 +164,14 @@ final class RockLayer{
     }
 
     // Извлекает только твёрдые компоненты, сохраняя их пропорции.
-    public function extractSolidMass(float $mass): ?self{
-        return $this->extractMatchingMass($mass,static fn(RockType $rock):bool=>$rock->isSolid());
-    }
+	public function extractSolidMass(float $mass): ?self{
+		return $this->extractMatchingMass(	// Это не позволяет обычному извлечению твёрдой массы случайно поглощать органику. Как?
+			$mass,
+			static fn(RockType $rock):bool=>
+				$rock->isSolid() &&
+				!in_array($rock->getId(),["LIQORGANIC","SOLORGANIC"],true)
+		);
+	}
 
     public function extractWaterMass(): ?self{
         return $this->extractComponentMass("WATER",$this->getWaterMass());

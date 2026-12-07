@@ -38,7 +38,7 @@ use WorldGenerator\Generator\Geology\RockComponent;
 
 final class SimulationSerializer{
 
-	private const FORMAT_VERSION = 2;
+	private const FORMAT_VERSION = 3;
 
 	public function __construct(private RockRegistry $rockRegistry){}
 
@@ -52,6 +52,7 @@ final class SimulationSerializer{
 			"step" => $sim->getStep(),
 			"stepsInCycle" => $sim->getStepsInCycle(),
 			"totalSteps" => $sim->getTotalSteps(),
+			"organicPhase"=>$sim->getOrganicPhase(),
 			"cycleAxisMovement" => $sim->getCycleAxisMovement(),
 			"cycleAxisSize" => $sim->getCycleAxisSize(),
 			"seed" => $sim->getSeed(),

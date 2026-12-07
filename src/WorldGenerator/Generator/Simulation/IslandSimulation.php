@@ -175,6 +175,7 @@ final class IslandSimulation{
 			$solidLayers=$source->extractSolidMass($amount);
 			$waterTransfer=WaterTransfer::create($source->getLayers());
 			$waterLayers=$source->extractWater();
+			$organicLayers=$source->extractOrganicLayers();
 			if(!$waterTransfer->isEmpty()){
 				$this->waterExtractionRule->apply($source,$waterTransfer);
 			}
@@ -182,7 +183,7 @@ final class IslandSimulation{
 			foreach($solidLayers as $layer){
 				$actualAmount+=$layer->getSolidMass();
 			}
-			if($solidLayers===[] && $waterLayers===[]){
+			if($solidLayers===[] && $waterLayers===[] && $organicLayers===[]){
 				continue;
 			}
 			$transfers[]=[
@@ -191,7 +192,8 @@ final class IslandSimulation{
 				"solidLayers"=>$solidLayers,
 				"waterLayers"=>$waterLayers,
 				"waterTransfer"=>$waterTransfer,
-				"amount"=>$actualAmount
+				"amount"=>$actualAmount,
+				"organicLayers"=>$organicLayers
 			];
 		}
 		if($transfers===[]){
@@ -224,6 +226,9 @@ final class IslandSimulation{
                 );
             }
         }
+		if($transfer["organicLayers"]!==[]){
+			$target->addOrganicLayers($transfer["organicLayers"]);
+		}
         // Переносим структуры после размещения всей массы.
         $finalized=[];
         foreach($transfers as $transfer){

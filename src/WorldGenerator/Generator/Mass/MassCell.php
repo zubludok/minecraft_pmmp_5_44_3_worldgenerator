@@ -85,20 +85,15 @@ final class MassCell{
 	public function extractSolidMass(float $amount): array{
 		$amount=max(0.0,$amount);
 		$extracted=[];
-
 		foreach($this->layers as $layer){
 			if($amount<=0.0)break;
-
 			$part=$layer->extractSolidMass($amount);
 			if($part===null)continue;
-
 			$taken=$part->getTotalMass();
 			if($taken<=0.0)continue;
-
 			$extracted[]=$part;
 			$amount-=$taken;
 		}
-
 		$this->removeEmptyLayers();
 		$this->updateDensity();
 		return $extracted;
@@ -106,14 +101,12 @@ final class MassCell{
 	
 	public function extractWater(): array{
 		$water=[];
-
 		foreach($this->layers as $layer){
 			$part=$layer->extractWaterMass();
 			if($part!==null && $part->getTotalMass()>0.0){
 				$water[]=$part;
 			}
 		}
-
 		$this->removeEmptyLayers();
 		$this->updateDensity();
 		return $water;
@@ -131,22 +124,14 @@ final class MassCell{
 			if(!$layer instanceof RockLayer || $layer->getSolidMass()<=0.0){
 				continue;
 			}
-
 			$topIndex=count($this->layers)-1;
 			$top=$topIndex>=0?$this->layers[$topIndex]:null;
-
-			if(
-				$top instanceof RockLayer &&
-				$top->hasSameComposition($layer) &&
-				!$top->isWater() &&
-				!$top->isEmpty()
-			){
+			if($top instanceof RockLayer && $top->hasSameComposition($layer) && !$top->isWater() && !$top->isEmpty()){
 				$top->mergeFrom($layer);
 			}else{
 				$this->layers[]=$layer->copy();
 			}
 		}
-
 		$this->updateDensity();
 	}
 
@@ -159,21 +144,17 @@ final class MassCell{
 			if(!$layer instanceof RockLayer || $layer->getWaterMass()<=0.0){
 				continue;
 			}
-
 			$this->layers[]=$layer->copy();
 		}
-
 		$this->updateDensity();
 	}
 
     // Возвращает общее количество материи, включая воду, но без EMPTY.
 	public function getMaterialAmount(): float{
 		$amount=0.0;
-
 		foreach($this->layers as $layer){
 			$amount+=$layer->getTotalMass()-$layer->getEmptyMass();
 		}
-
 		return $amount;
 	}
 
@@ -274,7 +255,6 @@ final class MassCell{
 		foreach($this->layers as $layer){
 			if($layer->hasComponent($rockId))return true;
 		}
-
 		return false;
 	}
 
@@ -299,13 +279,15 @@ final class MassCell{
 	private function updateDensity(): void{
 		$hasSolid=false;
 		$hasWater=false;
-
+		$hasOrganic=false;
 		foreach($this->layers as $layer){
 			if($layer->getSolidMass()>0.0)$hasSolid=true;
 			if($layer->getWaterMass()>0.0)$hasWater=true;
+			if($layer->hasComponent("LIQORGANIC") || $layer->hasComponent("SOLORGANIC")){
+				$hasOrganic=true;
+			}
 		}
-
-		if($hasSolid || $hasWater){
+		if($hasSolid || $hasWater || $hasOrganic){
 			if($this->density===self::EMPTY)$this->density=self::LOOSE;
 		}else{
 			$this->density=self::EMPTY;
@@ -324,4 +306,32 @@ final class MassCell{
 	
 	// @param FormationEvent[] $events
 	public function setFormationHistory(array $events): void{$this->formationHistory=$events;}
+	
+	// Извлекает органику отдельно от обычной твёрдой массы.
+	public function extractOrganicLayers(): array{
+		$organic=[];
+		foreach($this->layers as $layer){
+			foreach(["LIQORGANIC","SOLORGANIC"] as $id){
+				$mass=$layer->getComponentMass($id);
+				if($mass<=0.0)continue;
+				$part=$layer->extractComponentMass($id,$mass);
+				if($part!==null)$organic[]=$part;
+			}
+		}
+		$this->removeEmptyLayers();
+		$this->updateDensity();
+		return $organic;
+	}
+
+	// Принимает перенесённые органические слои отдельно.
+	public function addOrganicLayers(array $layers): void{
+		foreach($layers as $layer){
+			if(!$layer instanceof RockLayer)continue;
+			if(!$layer->hasComponent("LIQORGANIC") && !$layer->hasComponent("SOLORGANIC")){
+				continue;
+			}
+			$this->layers[]=$layer->copy();
+		}
+		$this->updateDensity();
+	}
 }

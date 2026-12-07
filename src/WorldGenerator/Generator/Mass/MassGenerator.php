@@ -9,6 +9,7 @@ use Random\Randomizer;
 use WorldGenerator\Generator\Geology\RockLayer;
 use WorldGenerator\Generator\Geology\RockRegistry;
 use WorldGenerator\Generator\Geology\RockType;
+use WorldGenerator\Generator\Geology\OrganicLayerRule;
 use WorldGenerator\Generator\Structure\Structure;
 use WorldGenerator\Generator\Structure\StructureType;
 
@@ -65,6 +66,7 @@ final class MassGenerator{
 		}
 		$this->fillLandArea();
 		$this->generateStructures();
+		(new OrganicLayerRule($this->rockRegistry))->seed($this->map);
 		return $this->map;
 	}
 
