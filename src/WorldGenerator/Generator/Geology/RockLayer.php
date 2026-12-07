@@ -67,9 +67,10 @@ final class RockLayer{
         return array_values($this->components);
     }
 
-    public function getComponentMass(string $id): float{
-        return $this->components[$id]?->getMass()??0.0;
-    }
+	public function getComponentMass(string $id): float{
+		$component=$this->components[$id]??null;
+		return $component?->getMass()??0.0;
+	}
 
     public function getComponentShare(string $id): float{
         $total=$this->getTotalMass();
