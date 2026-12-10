@@ -15,26 +15,37 @@ final class Fragment{
 
     public function __construct(int $id){$this->id=$id;}
     public function getId(): int{return $this->id;}
-    public function addCell(MassCell $cell): void{$this->cells[]=$cell; $cell->setFragmentId($this->id);}
     /** @return MassCell[] */
     public function getCells(): array{return $this->cells;}
-	public function setCells(array $cells): void{
-		$this->cells=array_values($cells);
-		foreach($this->cells as $cell){
-			$cell->setFragmentId($this->id);
-		}
-	}
     public function getSize(): int{return count($this->cells);}
     public function setDirection(int $x,int $z): void{$this->directionX=$x;$this->directionZ=$z;}
     public function getDirectionX(): int{return $this->directionX;}
     public function getDirectionZ(): int{return $this->directionZ;}
+	public function addCell(MassCell $cell): void{
+		foreach($this->cells as $existing){
+			if($existing===$cell)return;
+		}
+		$this->cells[]=$cell;
+		$cell->addFragmentId($this->id);
+	}
+	/** @return MassCell[] */
+	public function getCells(): array{return $this->cells;}
+	public function setCells(array $cells): void{
+		foreach($this->cells as $cell){
+			$cell->removeFragmentId($this->id);
+		}
+		$this->cells=[];
+		foreach($cells as $cell){
+			if(!$cell instanceof MassCell)continue;
+			$this->addCell($cell);
+		}
+	}
 	public function removeCell(MassCell $cell): void{
 		foreach($this->cells as $index=>$fragmentCell){
-			if($fragmentCell!==$cell){
-				continue;
-			}
+			if($fragmentCell!==$cell)continue;
 			unset($this->cells[$index]);
 			$this->cells=array_values($this->cells);
+			$cell->removeFragmentId($this->id);
 			break;
 		}
 	}

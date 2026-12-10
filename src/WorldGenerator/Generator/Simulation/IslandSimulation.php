@@ -117,47 +117,59 @@ final class IslandSimulation{
         $sizeX=$this->map->getSizeX();
         $sizeZ=$this->map->getSizeZ();
         $moves=[];
-        $sourcePositions=[];
+		
+		// Фаза 1. Рассчитываем все перемещения.
+		foreach($cells as $cell){
+			$sourceX=$cell->getX();
+			$sourceZ=$cell->getZ();
+			$targetX=($sourceX+$directionX)%$sizeX;
+			$targetX=($targetX+$sizeX)%$sizeX;
+			$targetZ=$sourceZ+$directionZ;
+			if($targetZ<0 || $targetZ>=$sizeZ){
+				$fragment->setDirection($directionX,-$directionZ);
+				return true;
+			}
+			$moves[]=[
+				"cell"=>$cell,
+				"sourceX"=>$sourceX,
+				"sourceZ"=>$sourceZ,
+				"targetX"=>$targetX,
+				"targetZ"=>$targetZ
+			];
+		}
 
-        // Фаза 1. Рассчитываем все перемещения.
-        foreach($cells as $cell){
-            $sourceX=$cell->getX();
-            $sourceZ=$cell->getZ();
-            $targetX=($sourceX+$directionX)%$sizeX;
-            $targetX=($targetX+$sizeX)%$sizeX;
-            $targetZ=$sourceZ+$directionZ;
-            if($targetZ<0 || $targetZ>=$sizeZ){
-                $fragment->setDirection($directionX,-$directionZ);
-                return true;
-            }
-            $sourceKey=$sourceX.":".$sourceZ;
-            $targetKey=$targetX.":".$targetZ;
-            $sourcePositions[$sourceKey]=true;
-            $moves[]=[
-                "cell"=>$cell,
-                "sourceX"=>$sourceX,
-                "sourceZ"=>$sourceZ,
-                "targetX"=>$targetX,
-                "targetZ"=>$targetZ
-            ];
-        }
+		// Фаза 2. Проверяем столкновения и накапливаем деформацию.
+		$blocked=false;
+		$overlapped=false;
+		foreach($moves as $move){
+			$targetCell=$this->map->get($move["targetX"],$move["targetZ"]);
+			if($targetCell===null){
+				$blocked=true;
+				continue;
+			}
+			$foreignIds=array_filter(
+				$targetCell->getFragmentIds(),
+				static fn(int $id):bool=>$id!==$fragment->getId()
+			);
+			if($foreignIds===[])continue;
+			$state=$targetCell->getFormationState();
+			$deformation=min(1.0,$state->getDeformation()+0.1);
+			$state->setDeformation($deformation);
+			echo "[Islands] Fragment #".$fragment->getId().
+				" COLLISION: ".$move["sourceX"].":".$move["sourceZ"].
+				" -> ".$move["targetX"].":".$move["targetZ"].
+				" deformation=".$deformation.PHP_EOL;
+			if($deformation<0.5){
+				$blocked=true;
+			}else{
+				$overlapped=true;
+			}
+		}
 
-        // Фаза 2. Проверяем столкновения.
-        foreach($moves as $move){
-            $targetX=$move["targetX"];
-            $targetZ=$move["targetZ"];
-            $targetCell=$this->map->get($targetX,$targetZ);
-            if($targetCell===null){
-                $fragment->setDirection(-$directionX,-$directionZ);
-                return true;
-            }
-            $targetFragmentId=$targetCell->getFragmentId();
-            if($targetFragmentId>=0 && $targetFragmentId!==$fragment->getId() && !isset($sourcePositions[$targetX.":".$targetZ])){
-                echo "[Islands] Fragment #".$fragment->getId()." COLLISION: ".$move["sourceX"].":".$move["sourceZ"]." -> ".$targetX.":".$targetZ." occupied by Fragment #".$targetFragmentId.PHP_EOL;
-                $fragment->setDirection(-$directionX,-$directionZ);
-                return true;
-            }
-        }
+		if($blocked){
+			$fragment->setDirection(-$directionX,-$directionZ);
+			return true;
+		}
 
         // Фаза 3. Готовим случайный объём переноса.
         $randomizer=new Randomizer( new Mt19937($this->seed+$totalSteps+($fragment->getId()*100000)));
@@ -201,33 +213,34 @@ final class IslandSimulation{
 		}
 
         // Фаза 5. Кладём всю снятую массу в цели.
-        foreach($transfers as $transfer){
-            // @var MassCell $target
-            $target=$transfer["target"];
-            if($transfer["solidLayers"]!==[]){
-                $target->addSolidMass($transfer["solidLayers"]);
-            }
-            if($transfer["waterTransfer"] instanceof WaterTransfer){
-                $waterTransfer=$transfer["waterTransfer"];
-                if(!$waterTransfer->isEmpty()){
-                    $this->waterPlacementRule->apply($target,$waterTransfer);
-                    $this->waterSaturationRule->apply($target);
-                    $this->waterErosionRule->apply($target);
-                }
-            }
-            $this->cellFinalizationRule->apply($transfer["source"]);
-            $this->cellFinalizationRule->apply($target);
-            $amount=$transfer["amount"];
-            if($amount>0.0){
-                $target->getFormationState()->addRedistribution();
-                $target->getFormationState()->addStress($amount);
-                $target->recordMovement(
-                    new MovementVector($directionX,$directionZ)
-                );
-            }
-        }
-		if($transfer["organicLayers"]!==[]){
-			$target->addOrganicLayers($transfer["organicLayers"]);
+		foreach($transfers as $transfer){
+			// @var MassCell $target
+			$target=$transfer["target"];
+			if($transfer["solidLayers"]!==[]){
+				$target->addSolidMass($transfer["solidLayers"]);
+			}
+			if($transfer["waterTransfer"] instanceof WaterTransfer){
+				$waterTransfer=$transfer["waterTransfer"];
+				if(!$waterTransfer->isEmpty()){
+					$this->waterPlacementRule->apply($target,$waterTransfer);
+					$this->waterSaturationRule->apply($target);
+					$this->waterErosionRule->apply($target);
+				}
+			}
+			// Переносим органику каждой исходной клетки.
+			if($transfer["organicLayers"]!==[]){
+				$target->addOrganicLayers($transfer["organicLayers"]);
+			}
+			$this->cellFinalizationRule->apply($transfer["source"]);
+			$this->cellFinalizationRule->apply($target);
+			$amount=$transfer["amount"];
+			if($amount>0.0){
+				$target->getFormationState()->addRedistribution();
+				$target->getFormationState()->addStress($amount);
+				$target->recordMovement(
+					new MovementVector($directionX,$directionZ)
+				);
+			}
 		}
         // Переносим структуры после размещения всей массы.
         $finalized=[];
@@ -242,24 +255,30 @@ final class IslandSimulation{
             $this->cellFinalizationRule->apply($cell);
         }
 		
-        // Фаза 6. Обновляем принадлежность клеток.
-        $newCells=[];
-        foreach($moves as $move){
-            // @var MassCell $source
-            $source=$move["cell"];
-            $target=$this->map->get($move["targetX"],$move["targetZ"]);
-            if($target===null){
-                continue;
-            }
-            $source->setFragmentId(-1);
-            $target->setFragmentId($fragment->getId());
-            $newCells[]=$target;
-        }
+		// Фаза 6. Обновляем принадлежность клеток.
+		$newCells=[];
+		foreach($moves as $move){
+			$source=$move["cell"];
+			$target=$this->map->get($move["targetX"],$move["targetZ"]);
+			if($target===null)continue;
+			// Убираем только принадлежность текущему острову.
+			$source->removeFragmentId($fragment->getId());
+			// Добавляем принадлежность, сохраняя остальные ID.
+			$target->addFragmentId($fragment->getId());
+			$newCells[]=$target;
+		}
 
-        // Фаза 7. Обновляем Fragment.
-        $fragment->setCells($newCells);
-        echo "[Islands] Fragment #".$fragment->getId()." MOVED: cells=".count($newCells)." direction=".$directionX.",".$directionZ.PHP_EOL;
-        return true;
+		// Фаза 7. Обновляем Fragment.
+		$fragment->setCells($newCells);
+		// Если остров прошёл через деформированные сектора,
+		// следующее движение будет в противоположную сторону.
+		if($overlapped){
+			$fragment->setDirection(-$directionX,-$directionZ);
+		}
+		echo "[Islands] Fragment #".$fragment->getId().
+			" MOVED: cells=".count($newCells).
+			" direction=".$directionX.",".$directionZ.PHP_EOL;
+		return true;
     }
 
 	public function isCycleCompleted(): bool{return $this->cycleCompleted;}

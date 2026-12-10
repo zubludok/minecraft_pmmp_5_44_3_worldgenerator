@@ -18,7 +18,8 @@ final class MassCell{
     private int $z;
 
     private int $density=self::EMPTY;
-    private int $fragmentId=-1;
+    /** @var int[] */
+	private array $fragmentIds=[];
     private int $originObjectId=-1;
 
     private RockRegistry $rockRegistry;
@@ -61,8 +62,24 @@ final class MassCell{
     public function getZ(): int{return $this->z;}
     public function getDensity(): int{return $this->density;}
     public function setDensity(int $density): void{$this->density=$density;}
-    public function getFragmentId(): int{return $this->fragmentId;}
-    public function setFragmentId(int $fragmentId): void{$this->fragmentId=$fragmentId;}
+    public function getFragmentIds(): array{return $this->fragmentIds;}
+    public function setFragmentIds(array $fragmentIds): void{
+		$this->fragmentIds=array_values(array_unique(array_filter(
+			array_map("intval",$fragmentIds),
+			static fn(int $id):bool=>$id>=0
+		)));
+	}
+	public function addFragmentId(int $fragmentId): void{
+		if($fragmentId<0 || in_array($fragmentId,$this->fragmentIds,true))return;
+		$this->fragmentIds[]=$fragmentId;
+	}
+
+	public function removeFragmentId(int $fragmentId): void{
+		$this->fragmentIds=array_values(array_filter(
+			$this->fragmentIds,
+			static fn(int $id):bool=>$id!==$fragmentId
+		));
+	}
     public function getOriginObjectId(): int{return $this->originObjectId;}
     public function setOriginObjectId(int $objectId): void{$this->originObjectId=$objectId;}
     public function getRockRegistry(): RockRegistry{return $this->rockRegistry;}

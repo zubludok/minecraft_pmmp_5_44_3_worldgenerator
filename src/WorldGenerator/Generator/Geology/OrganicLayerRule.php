@@ -8,6 +8,22 @@ use WorldGenerator\Generator\Mass\MassCell;
 use WorldGenerator\Generator\Mass\MassMap;
 
 final class OrganicLayerRule{
+/* 	SOLORGANIC - "сухопутная" органика, хотя это больше растительность, то что потом станет углём,
+	LIQORGANIC - водная живность, то что потом станет нефтью.
+	
+	Органика появляется в секторах с чередованием за шаг:
+	В нейтральный шаг - везде где поверхность без органики
+	В жаркий шаг - на полярных территориях (1/4 от высоты карты сверху и снизу)
+	В холодный шаг - в экваториальной зоне - 2/4 по центру.
+	
+	SOLORGANIC: растёт только тогда, когда над ним пустота (отсутствующий слой тоже считается пустотой). 
+		При контакте с водой или вулканической породой снизу получает прибавку массы.
+	LIQORGANIC: растёт только тогда, когда непосредственно над ним вода. При контакте с водой сверху или 
+		вулканической породой снизу получает прибавку массы.
+	Если условие сверху не выполнено, контактные реакции не изменяют массу органики. 
+	
+	*/
+	
     private RockRegistry $rockRegistry;
 
     public function __construct(RockRegistry $rockRegistry){
@@ -50,12 +66,46 @@ final class OrganicLayerRule{
                     $mass=$layer->getComponentMass("LIQORGANIC")
                         +$layer->getComponentMass("SOLORGANIC");
                     if($mass<=0.0)continue;
-                    // При изменении положения меняется тип органики.
-                    $targetId=$this->getOrganicIdAt($layers,$index);
-                    $layer->removeComponentMass("LIQORGANIC",$layer->getComponentMass("LIQORGANIC"));
-                    $layer->removeComponentMass("SOLORGANIC",$layer->getComponentMass("SOLORGANIC"));
-                    $layer->addComponent($this->rockRegistry->get($targetId),$mass);
-                    $change=0.0;
+					// Сохраняем исходный тип органики.
+					// LIQORGANIC остаётся LIQORGANIC, SOLORGANIC остаётся SOLORGANIC.
+					$organicId=$layer->getComponentMass("LIQORGANIC")>0.0
+						?"LIQORGANIC"
+						:"SOLORGANIC";
+
+					$change=0.0;
+					// Слой снизу.
+					// Проверяем условие роста по типу органики.
+					$above=$layers[$index+1]??null;
+
+					$canGrow=match($organicId){
+						"SOLORGANIC"=>$above===null || $above->isEmpty(),
+						"LIQORGANIC"=>$above!==null && $above->getWaterMass()>0.0,
+						default=>false
+					};
+
+					$change=0.0;
+
+					if($canGrow){
+						// Слой снизу.
+						if($index>0){
+							$below=$layers[$index-1];
+
+							if($below->getWaterMass()>0.0)$change+=1.0;
+							if($this->hasVolcanicRock($below))$change+=1.0;
+						}
+
+						// Слой сверху.
+						if($above!==null){
+							if($above->getWaterMass()>0.0)$change+=1.0;
+							if($this->hasVolcanicRock($above))$change-=1.0;
+						}
+					}
+
+					if($change>0.0){
+						$layer->addComponent($this->rockRegistry->get($organicId),$change);
+					}elseif($change<0.0){
+						$layer->removeComponentMass($organicId,abs($change));
+					}
                     // Слой снизу.
                     if($index>0){
                         $below=$layers[$index-1];

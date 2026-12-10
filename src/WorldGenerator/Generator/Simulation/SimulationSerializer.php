@@ -153,6 +153,7 @@ final class SimulationSerializer{
 			"z" => $cell->getZ(),
 			"density" => $cell->getDensity(),
 			"fragmentId" => $cell->getFragmentId(),
+			"fragmentIds" => $cell->getFragmentIds(),
 			"originObjectId" => $cell->getOriginObjectId(),
 			"land" => $cell->isLand(),
 			"layers" => $layers,
@@ -168,7 +169,11 @@ final class SimulationSerializer{
 	private function cellFromArray(array $data): MassCell{
 		$cell = new MassCell((int)$data["x"], (int)$data["z"], $this->rockRegistry);
 		$cell->setDensity((int)$data["density"]);
-		$cell->setFragmentId((int)$data["fragmentId"]);
+		if(isset($data["fragmentIds"])){
+			$cell->setFragmentIds($data["fragmentIds"]);
+		}else{
+			$cell->setFragmentId((int)$data["fragmentId"]);
+		}
 		$cell->setOriginObjectId((int)($data["originObjectId"] ?? -1));
 		$cell->setLand((bool)($data["land"] ?? false));
 		$layers = [];
