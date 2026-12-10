@@ -20,12 +20,9 @@ final class OrganicLayerRule{
             for($z=0;$z<$map->getSizeZ();$z++){
                 $cell=$map->get($x,$z);
                 if($cell===null)continue;
-
                 $layers=$cell->getLayers();
                 $top=$layers[count($layers)-1]??null;
-
                 if($top instanceof RockLayer && $this->isOrganicLayer($top))continue;
-
                 $id=$this->getOrganicIdAt($layers,count($layers));
                 $cell->addLayer(RockLayer::single($this->rockRegistry->get($id),1.0));
             }
@@ -39,36 +36,26 @@ final class OrganicLayerRule{
             for($z=0;$z<$map->getSizeZ();$z++){
                 $cell=$map->get($x,$z);
                 if($cell===null)continue;
-
                 $layers=$cell->getLayers();
                 if($layers===[])continue;
-
                 // Органика опускается максимум на один слой.
                 for($i=count($layers)-1;$i>0;$i--){
                     if(!$this->isOrganicLayer($layers[$i]))continue;
                     if($this->isOrganicLayer($layers[$i-1]))continue;
-
                     [$layers[$i-1],$layers[$i]]=[$layers[$i],$layers[$i-1]];
                 }
-
                 // Контактные реакции.
                 foreach($layers as $index=>$layer){
                     if(!$this->isOrganicLayer($layer))continue;
-
                     $mass=$layer->getComponentMass("LIQORGANIC")
                         +$layer->getComponentMass("SOLORGANIC");
-
                     if($mass<=0.0)continue;
-
                     // При изменении положения меняется тип органики.
                     $targetId=$this->getOrganicIdAt($layers,$index);
-
                     $layer->removeComponentMass("LIQORGANIC",$layer->getComponentMass("LIQORGANIC"));
                     $layer->removeComponentMass("SOLORGANIC",$layer->getComponentMass("SOLORGANIC"));
                     $layer->addComponent($this->rockRegistry->get($targetId),$mass);
-
                     $change=0.0;
-
                     // Слой снизу.
                     if($index>0){
                         $below=$layers[$index-1];
@@ -76,28 +63,23 @@ final class OrganicLayerRule{
                         if($below->getWaterMass()>0.0)$change+=1.0;
                         if($this->hasVolcanicRock($below))$change+=1.0;
                     }
-
                     // Слой сверху.
                     if(isset($layers[$index+1])){
                         $above=$layers[$index+1];
-
                         if($above->getWaterMass()>0.0)$change+=1.0;
                         if($this->hasVolcanicRock($above))$change-=1.0;
                     }
-
                     if($change>0.0){
                         $layer->addComponent($this->rockRegistry->get($targetId),$change);
                     }elseif($change<0.0){
                         $layer->removeComponentMass($targetId,abs($change));
                     }
                 }
-
                 // Удаляем опустевшие слои.
                 $layers=array_values(array_filter(
                     $layers,
                     static fn(RockLayer $layer):bool=>$layer->getTotalMass()>0.000001
                 ));
-
                 // Климатическое восполнение поверхности.
                 if($this->shouldSpawn($z,$map->getSizeZ(),$phase)){
                     $top=$layers[count($layers)-1]??null;
@@ -107,29 +89,25 @@ final class OrganicLayerRule{
                         $layers[]=RockLayer::single($this->rockRegistry->get($id),1.0);
                     }
                 }
-
                 $cell->setLayers($layers);
             }
         }
     }
 
     private function isOrganicLayer(RockLayer $layer): bool{
-        return $layer->hasComponent("LIQORGANIC")
-            || $layer->hasComponent("SOLORGANIC");
+        return $layer->hasComponent("LIQORGANIC") || $layer->hasComponent("SOLORGANIC");
     }
 
     // Определяет тип органики относительно воды.
     private function getOrganicIdAt(array $layers,int $index): string{
         foreach($layers as $i=>$layer){
             if($layer->getWaterMass()<=0.0)continue;
-
             // Органика находится на уровне воды, ниже неё
             // или непосредственно над водным слоем.
             if($i>=$index || $i===$index-1){
                 return "LIQORGANIC";
             }
         }
-
         return "SOLORGANIC";
     }
 
@@ -139,14 +117,12 @@ final class OrganicLayerRule{
                 return true;
             }
         }
-
         return false;
     }
 
     private function shouldSpawn(int $z,int $sizeZ,int $phase): bool{
         $northEnd=intdiv($sizeZ,4);
         $southStart=$sizeZ-intdiv($sizeZ,4);
-
         return match($phase){
             1=>$z>=$northEnd && $z<$southStart,
             3=>$z<$northEnd || $z>=$southStart,

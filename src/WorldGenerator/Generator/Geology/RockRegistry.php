@@ -36,7 +36,7 @@ final class RockRegistry{
         $this->register("GABBRO",		"IGNEOUS",			3.0,		0.96,		0.95,		0.07,		0.82,		0.91,	true,	false);
         $this->register("BASALT",		"VOLCANIC",			3.1,		0.98,		0.98,		0.07,		0.90,		0.92,	true,	true);
         $this->register("TUFF",			"VOLCANIC",			2.2,		0.60,		0.55,		0.35,		0.55,		0.55,	true,	true);
-        $this->register("CALCITE",		"SEDIMENTARY",		2.0,		0.43,		0.40,		0.30,		0.45,		0.60,	true,	true);
+        $this->register("CALCITE",		"SEDIMENTARY",		2.0,		0.43,		0.40,		0.30,		0.45,		0.60,	true,	true);	// 
         $this->register("SAND",			"SEDIMENT",			1.0,		0.17,		0.10,		0.80,		0.15,		0.10,	true,	true);
         $this->register("GRAVEL",		"SEDIMENT",			1.4,		0.27,		0.20,		0.65,		0.25,		0.20,	true,	true);
         $this->register("CLAY",			"SEDIMENT",			1.2,		0.23,		0.13,		0.75,		0.20,		0.70,	true,	true);
