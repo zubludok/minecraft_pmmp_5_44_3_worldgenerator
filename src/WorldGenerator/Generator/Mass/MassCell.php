@@ -62,6 +62,8 @@ final class MassCell{
     public function getZ(): int{return $this->z;}
     public function getDensity(): int{return $this->density;}
     public function setDensity(int $density): void{$this->density=$density;}
+    public function getFragmentId(): int{return $this->fragmentIds[0]??-1;}
+    public function setFragmentId(int $fragmentId): void{$this->fragmentId=$fragmentId;}
     public function getFragmentIds(): array{return $this->fragmentIds;}
     public function setFragmentIds(array $fragmentIds): void{
 		$this->fragmentIds=array_values(array_unique(array_filter(

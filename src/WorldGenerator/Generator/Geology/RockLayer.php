@@ -165,7 +165,7 @@ final class RockLayer{
 
     // Извлекает только твёрдые компоненты, сохраняя их пропорции.
 	public function extractSolidMass(float $mass): ?self{
-		return $this->extractMatchingMass(	// Это не позволяет обычному извлечению твёрдой массы случайно поглощать органику. Как?
+		return $this->extractMatchingMass(	// Это не позволяет обычному извлечению твёрдой массы случайно поглощать органику. Как? Органика переносится отдельно. Фиг знает что лучше.
 			$mass,
 			static fn(RockType $rock):bool=>
 				$rock->isSolid() &&
