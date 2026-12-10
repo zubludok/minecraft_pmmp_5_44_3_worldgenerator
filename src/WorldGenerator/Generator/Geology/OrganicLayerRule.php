@@ -68,62 +68,35 @@ final class OrganicLayerRule{
                     if($mass<=0.0)continue;
 					// Сохраняем исходный тип органики.
 					// LIQORGANIC остаётся LIQORGANIC, SOLORGANIC остаётся SOLORGANIC.
-					$organicId=$layer->getComponentMass("LIQORGANIC")>0.0
-						?"LIQORGANIC"
-						:"SOLORGANIC";
-
+					$organicId=$layer->getComponentMass("LIQORGANIC")>0.0 ? "LIQORGANIC" : "SOLORGANIC";
 					$change=0.0;
 					// Слой снизу.
 					// Проверяем условие роста по типу органики.
 					$above=$layers[$index+1]??null;
-
 					$canGrow=match($organicId){
 						"SOLORGANIC"=>$above===null || $above->isEmpty(),
 						"LIQORGANIC"=>$above!==null && $above->getWaterMass()>0.0,
 						default=>false
 					};
-
 					$change=0.0;
-
 					if($canGrow){
 						// Слой снизу.
 						if($index>0){
 							$below=$layers[$index-1];
-
 							if($below->getWaterMass()>0.0)$change+=1.0;
 							if($this->hasVolcanicRock($below))$change+=1.0;
 						}
-
 						// Слой сверху.
 						if($above!==null){
 							if($above->getWaterMass()>0.0)$change+=1.0;
 							if($this->hasVolcanicRock($above))$change-=1.0;
 						}
 					}
-
 					if($change>0.0){
 						$layer->addComponent($this->rockRegistry->get($organicId),$change);
 					}elseif($change<0.0){
 						$layer->removeComponentMass($organicId,abs($change));
 					}
-                    // Слой снизу.
-                    if($index>0){
-                        $below=$layers[$index-1];
-
-                        if($below->getWaterMass()>0.0)$change+=1.0;
-                        if($this->hasVolcanicRock($below))$change+=1.0;
-                    }
-                    // Слой сверху.
-                    if(isset($layers[$index+1])){
-                        $above=$layers[$index+1];
-                        if($above->getWaterMass()>0.0)$change+=1.0;
-                        if($this->hasVolcanicRock($above))$change-=1.0;
-                    }
-                    if($change>0.0){
-                        $layer->addComponent($this->rockRegistry->get($targetId),$change);
-                    }elseif($change<0.0){
-                        $layer->removeComponentMass($targetId,abs($change));
-                    }
                 }
                 // Удаляем опустевшие слои.
                 $layers=array_values(array_filter(
@@ -133,7 +106,6 @@ final class OrganicLayerRule{
                 // Климатическое восполнение поверхности.
                 if($this->shouldSpawn($z,$map->getSizeZ(),$phase)){
                     $top=$layers[count($layers)-1]??null;
-
                     if(!$top instanceof RockLayer || !$this->isOrganicLayer($top)){
                         $id=$this->getOrganicIdAt($layers,count($layers));
                         $layers[]=RockLayer::single($this->rockRegistry->get($id),1.0);
