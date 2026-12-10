@@ -72,16 +72,21 @@ final class MapCellTextureResolver{
 		};
 	}
 	
-    private function resolveIsland(mixed $fragmentId, bool $water): string{
-        if($fragmentId === null || !is_numeric($fragmentId)){
-            return $water ? 'textures/map/w' : 'textures/map/l';
-        }
-        $id = (int)$fragmentId;
-        if($id < 1 || $id > 20){
-            return $water ? 'textures/map/w' : 'textures/map/l';
-        }
-        return 'textures/map/' . ($water ? 'wi' : 'li') . $id;
-    }
+
+	private function resolveIsland(mixed $fragmentId,bool $water): string{
+		if($fragmentId===null || !is_numeric($fragmentId)){
+			return $water?'textures/map/w':'textures/map/l';
+		}
+		$id=(int)$fragmentId;
+		if($id<0 || $id>=20){
+			return $water?'textures/map/w':'textures/map/l';
+		}
+		// Внутренние ID: 0–19.
+		// Номера текстур: 1–20.
+		$textureId=$id+1;
+		return 'textures/map/'.($water?'wi':'li').$textureId;
+	}
+
 
     private function resolveWind(float $wind, string $prefix): string{
         $wind = max(0.0, min(1.0, $wind));
