@@ -13,8 +13,6 @@ use WorldGenerator\Generator\Simulation\IncrementalProcess;
 
 final class Fragmenter implements IncrementalProcess{
 	// Fragmenter — формирователь фрагментов. Это алгоритм, который превращает отдельные ячейки массы в группы Fragment.
-    private const TRANSFER_PASSES = 1;
-
     private const PHASE_COLLECT = 0;
     private const PHASE_SEEDS = 1;
     private const PHASE_ASSIGN = 2;
@@ -142,23 +140,26 @@ final class Fragmenter implements IncrementalProcess{
         $this->phase = self::PHASE_ASSIGN;
         $this->status = 'Распределение клеток';
         yield from $this->assignCells();
-        $this->logFragmentSizes('INITIAL');
-        $this->phase = self::PHASE_BALANCE;
-        $this->status = 'Балансировка размеров фрагментов';
-        yield from $this->balanceFragments();
-        $this->logFragmentSizes('BALANCED');
-        $this->phase = self::PHASE_TRANSFER;
-        $this->status = 'Передача клеток между фрагментами';
-        yield from $this->transferCells();
-        $this->phase = self::PHASE_CLEANUP;
-        $this->status = 'Очистка пустых фрагментов';
-        foreach($this->fragments as $id => $fragment){
-            if($fragment->getSize() <= 0){
-                unset($this->fragments[$id]);
-            }
-            yield null;
-        }
-        return array_values($this->fragments);
+		$this->logFragmentSizes('INITIAL');
+		$this->phase=self::PHASE_BALANCE;
+		$this->status='Балансировка размеров фрагментов';
+		yield from $this->balanceFragments();
+		$this->logFragmentSizes('BALANCED');
+		$this->phase=self::PHASE_TRANSFER;
+		$this->status='Проверка передачи клеток';
+		echo "[Fragmenter][TRANSFER] Случайное перераспределение отключено.".PHP_EOL;
+		$this->logFragmentSizes('TRANSFERRED');
+		$this->phase=self::PHASE_CLEANUP;
+		$this->status='Очистка пустых фрагментов';
+		foreach($this->fragments as $id=>$fragment){
+			if($fragment->getSize()<=0){
+				echo "[Fragmenter][CLEANUP] Удалён пустой остров #".$id.PHP_EOL;
+				unset($this->fragments[$id]);
+			}
+			yield null;
+		}
+		$this->logFragmentSizes('FINAL');
+		return array_values($this->fragments);
     }
 
     // @return Generator<int, null, mixed, MassCell[]>
@@ -238,14 +239,15 @@ final class Fragmenter implements IncrementalProcess{
             ++$this->processedCells;
             yield null;
         }
-        foreach($this->cells as $cell){
-            $key = $cell->getX() . ':' . $cell->getZ();
-            if(isset($this->assigned[$key])){
-                $id = $this->assigned[$key];
-                $this->fragments[$id]->addCell($cell);
-            }
-            yield null;
-        }
+		foreach($this->cells as $cell){
+			$key=$cell->getX().':'.$cell->getZ();
+			if(isset($this->assigned[$key])){
+				$id=$this->assigned[$key];
+				$this->fragments[$id]->addCell($cell);
+				echo "[Fragmenter][ASSIGN] ".$cell->getX().":".$cell->getZ(). " -> Fragment #".$id.PHP_EOL;
+			}
+			yield null;
+		}
     }
 
     // @return Generator<int, null, mixed, null>
@@ -340,22 +342,47 @@ final class Fragmenter implements IncrementalProcess{
 
     /* Поиск кандидата разбит на отдельные операции.
      * @return Generator<int, null, mixed, ?MassCell> */
-    private function findTransferCell(int $donorId, int $receiverId): Generator{
-        if(!isset($this->fragments[$donorId])){return null;}
-        $candidates = [];
-        foreach($this->fragments[$donorId]->getCells() as $cell){
-            if(!$this->isBoundaryCell($cell, $receiverId)){
-                yield null;
-                continue;
-            }
-            if(yield from $this->canRemoveCell($cell, $donorId)){
-                $candidates[] = $cell;
-            }
-            yield null;
-        }
-        if($candidates === []){return null;}
-        return $candidates[$this->randomizer->getInt(0, count($candidates) - 1)];
-    }
+	private function findTransferCell(int $donorId,int $receiverId): Generator{
+		if(!isset($this->fragments[$donorId],$this->fragments[$receiverId])){
+			return null;
+		}
+		$bestCell=null;
+		$bestScore=PHP_INT_MIN;
+		foreach($this->fragments[$donorId]->getCells() as $cell){
+			if(!$this->isBoundaryCell($cell,$receiverId)){
+				yield null;
+				continue;
+			}
+			if(!(yield from $this->canRemoveCell($cell,$donorId))){
+				yield null;
+				continue;
+			}
+			$receiverNeighbors=0;
+			$donorNeighbors=0;
+			foreach($this->getNeighbors($cell) as $neighbor){
+				$neighborId=$neighbor->getFragmentId();
+				if($neighborId===$receiverId){
+					++$receiverNeighbors;
+				}elseif($neighborId===$donorId){
+					++$donorNeighbors;
+				}
+			}
+			// Предпочитаем клетки с хорошим контактом
+			// с получателем и минимальным контактом с донором.
+			$score=$receiverNeighbors*100-$donorNeighbors;
+			if($score>$bestScore){
+				$bestScore=$score;
+				$bestCell=$cell;
+			}
+			yield null;
+		}
+		if($bestCell===null){
+			echo "[Fragmenter][BALANCE] Нет допустимой клетки: "."#".$donorId." -> #".$receiverId.PHP_EOL;
+			return null;
+		}
+		echo "[Fragmenter][BALANCE] Кандидат ".$bestCell->getX().":".$bestCell->getZ()." #".$donorId." -> #".$receiverId." score=".$bestScore.PHP_EOL;
+		return $bestCell;
+	}
 
     private function isBoundaryCell(MassCell $cell, int $receiverId): bool{
         foreach($this->getNeighbors($cell) as $neighbor){
@@ -443,13 +470,16 @@ final class Fragmenter implements IncrementalProcess{
 		return $neighbors;
 	}
 
-    private function logFragmentSizes(string $stage): void{
-        echo '[Fragmenter][' . $stage . '] ';
-        foreach($this->fragments as $id => $fragment){
-            echo '#' . $id . '=' . $fragment->getSize() . ' ';
-        }
-        echo PHP_EOL;
-    }
+	private function logFragmentSizes(string $stage): void{
+		$total=0;
+		echo "[Fragmenter][".$stage."] ";
+		foreach($this->fragments as $id=>$fragment){
+			$size=$fragment->getSize();
+			$total+=$size;
+			echo "#".$id."=".$size." ";
+		}
+		echo "| total=".$total.PHP_EOL;
+	}
 
     /* Результат доступен после завершения advance().
      * @return Fragment[] */

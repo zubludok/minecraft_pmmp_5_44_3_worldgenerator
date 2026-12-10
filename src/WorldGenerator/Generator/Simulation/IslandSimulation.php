@@ -55,10 +55,18 @@ final class IslandSimulation{
     public function getMap(): MassMap{return $this->map;}
 
     /** @param Fragment[] $fragments */
-    public function setFragments(array $fragments): void{
-        $this->fragments=$fragments;
-        $this->fragmentIndex=0;
-    }
+	public function setFragments(array $fragments): void{
+		$this->fragments=$fragments;
+		$this->fragmentIndex=0;
+		$total=0;
+		echo "[Islands][INITIAL] ";
+		foreach($this->fragments as $fragment){
+			$size=$fragment->getSize();
+			$total+=$size;
+			echo "#".$fragment->getId()."=".$size." ";
+		}
+		echo "| total=".$total.PHP_EOL;
+	}
 
     /** @return Fragment[] */
     public function getFragments(): array{return $this->fragments;}
@@ -114,6 +122,7 @@ final class IslandSimulation{
         if($cells===[]){
             return false;
         }
+		echo "[Islands][STEP ".$totalSteps."] Fragment #".$fragment->getId()." direction=".$directionX.",".$directionZ." cells=".count($cells).PHP_EOL;
         $sizeX=$this->map->getSizeX();
         $sizeZ=$this->map->getSizeZ();
         $moves=[];
@@ -126,7 +135,16 @@ final class IslandSimulation{
 			$targetX=($targetX+$sizeX)%$sizeX;
 			$targetZ=$sourceZ+$directionZ;
 			if($targetZ<0 || $targetZ>=$sizeZ){
+				echo "[Islands][STEP ".$totalSteps."] ".
+					"MEET_BOUNDARY Fragment #".$fragment->getId().
+					" cell=".$sourceX.":".$sourceZ.
+					" direction=".$directionX.",".$directionZ.
+					" target=".$targetX.":".$targetZ.PHP_EOL;
 				$fragment->setDirection($directionX,-$directionZ);
+				echo "[Islands][STEP ".$totalSteps."] ".
+					"MOVEMENT_STOPPED Fragment #".$fragment->getId().
+					" newDirection=".$directionX.",".(-$directionZ).
+					PHP_EOL;
 				return true;
 			}
 			$moves[]=[
@@ -136,6 +154,10 @@ final class IslandSimulation{
 				"targetX"=>$targetX,
 				"targetZ"=>$targetZ
 			];
+			echo "[Islands][STEP ".$totalSteps."] MOVE Fragment #".
+				$fragment->getId().
+				" ".$sourceX.":".$sourceZ.
+				" -> ".$targetX.":".$targetZ.PHP_EOL;
 		}
 
 		// Фаза 2. Проверяем столкновения и накапливаем деформацию.
