@@ -81,29 +81,34 @@ final class LandscapeAnalyzer{
             if(!is_array($layers)){
                 continue;
             }
-
-            $column=[];
-
-            foreach($layers as $layer){
-                if(!is_array($layer)){
-                    continue;
-                }
-
-                $amount=(float)($layer["amount"]??0);
-
-                if(!is_finite($amount) || $amount<=0){
-                    continue;
-                }
-
-                $rock=strtoupper(trim((string)($layer["rock"]??"GRANITE")));
-
-                $column[]=[
-                    "rock"=>$rock,
-                    "height"=>(int)ceil($amount)
-                ];
-            }
-
-            $this->columns[$x.":".$z]=$column;
+			$column=[];
+			foreach($layers as $layer){
+				if(!is_array($layer)){
+					continue;
+				}
+				$components=$layer["components"]??[];
+				if(!is_array($components)){
+					continue;
+				}
+				foreach($components as $component){
+					if(!is_array($component)){
+						continue;
+					}
+					$amount=(float)($component["amount"]??0);
+					if(!is_finite($amount) || $amount<=0){
+						continue;
+					}
+					$rock=strtoupper(trim((string)($component["rock"]??"")));
+					if($rock===""){
+						continue;
+					}
+					$column[]=[
+						"rock"=>$rock,
+						"height"=>(int)ceil($amount)
+					];
+				}
+			}
+			$this->columns[$x.":".$z]=$column;
         }
     }
 
@@ -118,41 +123,28 @@ final class LandscapeAnalyzer{
     public function generateChunk(ChunkManager $world,int $chunkX,int $chunkZ): void{
         $startX=$chunkX*16;
         $startZ=$chunkZ*16;
-
         $airTypeId=VanillaBlocks::AIR()->getTypeId();
         $water=VanillaBlocks::WATER();
-
         for($localX=0;$localX<16;++$localX){
             $worldX=$startX+$localX;
-
             if($worldX<0 || $worldX>=$this->blockSizeX){
                 continue;
             }
-
             $sectorX=intdiv($worldX,48);
-
             for($localZ=0;$localZ<16;++$localZ){
                 $worldZ=$startZ+$localZ;
-
                 if($worldZ<0 || $worldZ>=$this->blockSizeZ){
                     continue;
                 }
-
                 $sectorZ=intdiv($worldZ,48);
-
                 $column=$this->columns[$sectorX.":".$sectorZ]??[];
-
                 $y=0;
-
                 foreach($column as $layer){
                     $height=$layer["height"];
                     $endY=min($y+$height,$this->worldHeight);
-
                     if($layer["rock"]!=="EMPTY"){
                         $rock=$layer["rock"];
-
                         $sequenceLength=$this->blockMapper->getSequenceLength($rock);
-
                         for($blockY=$y;$blockY<$endY;++$blockY){
                             // Последовательность зависит от координат,
                             // поэтому не зависит от порядка генерации чанков.
@@ -161,12 +153,10 @@ final class LandscapeAnalyzer{
                                 $worldZ*$this->blockSizeX+
                                 $blockY*$this->blockSizeX*$this->blockSizeZ
                             )%$sequenceLength;
-
                             $block=$this->blockMapper->getBlock(
                                 $rock,
                                 $sequenceIndex
                             );
-
                             $world->setBlockAt(
                                 $worldX,
                                 $blockY,
@@ -175,14 +165,11 @@ final class LandscapeAnalyzer{
                             );
                         }
                     }
-
                     $y+=$height;
-
                     if($y>=$this->worldHeight){
                         break;
                     }
                 }
-
                 // Вода заполняет только воздух.
                 for($waterY=0;$waterY<=$this->waterLevel;++$waterY){
                     if($world->getBlockAt(
