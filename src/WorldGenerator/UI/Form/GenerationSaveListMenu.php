@@ -50,7 +50,7 @@ final class GenerationSaveListMenu{
                 }
                 $selected = $worldPaths[$data];
                 $manager = $this->plugin->getWorldGeneratorManager();
-			$player->sendMessage("§l§eВосстановление предгенерации: «§r".$selected["name"]."»");
+			$player->sendMessage("§l§eВосстановление предгенерации:§r «".$selected["name"]."»");
                 if(!$manager->loadGeneration($selected["path"])){
                     $error = $manager->getWorldCreationError();
                     $player->sendMessage("§l§cНе удалось загрузить предгенерацию: §r".$error);
