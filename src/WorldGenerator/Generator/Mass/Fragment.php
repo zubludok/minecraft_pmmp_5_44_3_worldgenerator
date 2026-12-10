@@ -16,7 +16,6 @@ final class Fragment{
     public function __construct(int $id){$this->id=$id;}
     public function getId(): int{return $this->id;}
     /** @return MassCell[] */
-    public function getCells(): array{return $this->cells;}
     public function getSize(): int{return count($this->cells);}
     public function setDirection(int $x,int $z): void{$this->directionX=$x;$this->directionZ=$z;}
     public function getDirectionX(): int{return $this->directionX;}
