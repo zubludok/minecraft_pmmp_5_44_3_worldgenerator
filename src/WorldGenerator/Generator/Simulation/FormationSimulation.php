@@ -43,9 +43,9 @@ final class FormationSimulation{
         return $cell?->getFormationEventCount()??0;
     }
 
-    public function stepForce(int $step,int $totalSteps): bool{
-        return $this->force->step($this->map,$step);
-    }
+	public function stepForce(int $step,int $totalSteps): bool{
+		return $this->force->step($this->map,$step,$totalSteps);
+	}
 
     public function getLastMovement(): MovementVector{
         return $this->force->getLastMovement();

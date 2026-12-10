@@ -63,27 +63,30 @@ final class GeologicalEngine{
 		// Фаза 1: извлекаем массу из всех источников.
 		foreach($transfers as &$transfer){
 			$beforeWaterLayers=$transfer["source"]->getLayers();
-
 			$solidLayers=$transfer["source"]->extractSolidMass($transfer["amount"]);
-
 			$waterTransfer=WaterTransfer::create($transfer["source"]->getLayers());
 			$waterLayers=$transfer["source"]->extractWater();
-
 			if(!$waterTransfer->isEmpty()){
 				$this->waterExtractionRule->apply($transfer["source"],$waterTransfer);
 			}
-
 			$actualAmount=0.0;
 			foreach($solidLayers as $layer){
 				$actualAmount+=$layer->getSolidMass();
 			}
-
 			$transfer["solidLayers"]=$solidLayers;
 			$transfer["waterTransfer"]=$waterTransfer;
 			$transfer["waterLayers"]=$waterLayers;
 			$transfer["beforeWaterLayers"]=$beforeWaterLayers;
 			$transfer["actualAmount"]=$actualAmount;
-
+			echo "[GeologicalEngine][STEP ".$step."] ".
+				"TRANSFER ".
+				$transfer["sourceKey"].
+				" -> ".
+				$transfer["targetKey"].
+				" requested=".$transfer["amount"].
+				" actual=".$actualAmount.
+				" water=".count($waterLayers).
+				PHP_EOL;
 			$affected[$transfer["sourceKey"]]["amount"]+=$actualAmount;
 			$affected[$transfer["targetKey"]]["amount"]+=$actualAmount;
 		}

@@ -51,13 +51,29 @@ final class Force{
 	}
 
 	// Выполняет один шаг силы с переносом массы всех клеток формы.
-	public function step(MassMap $map,int $step): bool{
+	public function step(MassMap $map,int $step,int $totalSteps=0): bool{
 		$this->lastAffectedCells=[];
-		$movement=$this->movement->next($map->getSizeX(),$map->getSizeZ(),$this->randomizer);
-		$movement=$this->getMovementForNextStep($map,$movement);
+		$requestedMovement=$this->movement->next(
+			$map->getSizeX(),
+			$map->getSizeZ(),
+			$this->randomizer
+		);
+		$movement=$this->getMovementForNextStep($map,$requestedMovement);
+		$boundaryChanged=$movement->getX()!==$requestedMovement->getX() || $movement->getZ()!==$requestedMovement->getZ();
 		$this->lastMovement=$movement;
 		$nextX=$this->wrapX($this->x+$movement->getX(),$map->getSizeX());
 		$nextZ=$this->z+$movement->getZ();
+		echo "[Formation][STEP ".$step."][TOTAL ".$totalSteps."] ".
+			"START center=".$this->x.":".$this->z.
+			" direction=".$movement->getX().",".$movement->getZ().
+			PHP_EOL;
+		if($boundaryChanged){
+			echo "[Formation][STEP ".$step."][TOTAL ".$totalSteps."] ".
+				"BOUNDARY: направление изменено ".
+				$requestedMovement->getX().",".$requestedMovement->getZ().
+				" -> ".$movement->getX().",".$movement->getZ().
+				PHP_EOL;
+		}
 		$transfers=[];
 		$affected=[];
 		foreach($this->shape->getCells() as $cell){
@@ -70,15 +86,28 @@ final class Force{
 			$source=$map->get($sourceX,$sourceZ);
 			$target=$map->get($targetX,$targetZ);
 			if($source===null || $target===null){
+				echo "[Formation][STEP ".$step."][TOTAL ".$totalSteps."] ".
+					"MOVEMENT_STOPPED: BOUNDARY ".
+					"source=".$sourceX.":".$sourceZ.
+					" target=".$targetX.":".$targetZ.
+					PHP_EOL;
 				return false;
 			}
 			$sourceKey=$sourceX.":".$sourceZ;
 			$targetKey=$targetX.":".$targetZ;
 			if(!isset($affected[$sourceKey])){
-				$affected[$sourceKey]=["cell"=>$source,"before"=>FormationSnapshot::fromCell($source),"amount"=>0.0];
+				$affected[$sourceKey]=[
+					"cell"=>$source,
+					"before"=>FormationSnapshot::fromCell($source),
+					"amount"=>0.0
+				];
 			}
 			if(!isset($affected[$targetKey])){
-				$affected[$targetKey]=["cell"=>$target,"before"=>FormationSnapshot::fromCell($target),"amount"=>0.0];
+				$affected[$targetKey]=[
+					"cell"=>$target,
+					"before"=>FormationSnapshot::fromCell($target),
+					"amount"=>0.0
+				];
 			}
 			$amount=$this->randomizer->getInt((int)round($this->minAmount*100),(int)round($this->maxAmount*100))/100;
 			$transfers[]=[
@@ -92,9 +121,13 @@ final class Force{
 				"targetX"=>$targetX,
 				"targetZ"=>$targetZ
 			];
+			echo "[Formation][STEP ".$step."][TOTAL ".$totalSteps."] ".
+				"MOVE ".
+				$sourceX.":".$sourceZ.
+				" -> ".$targetX.":".$targetZ.
+				" requested=".$amount.
+				PHP_EOL;
 		}
-
-		// Фаза 1: Сначала полностью извлекаем массу из всех источников. Никакого размещения здесь нет.
 		$this->geologicalEngine->process(
 			$transfers,
 			$affected,
@@ -102,11 +135,18 @@ final class Force{
 			$step
 		);
 		$this->movement=$movement;
+		$oldX=$this->x;
+		$oldZ=$this->z;
 		$this->x=$nextX;
 		$this->z=$nextZ;
 		foreach($affected as $data){
 			$this->lastAffectedCells[]=$data["cell"];
 		}
+		echo "[Formation][STEP ".$step."][TOTAL ".$totalSteps."] ".
+			"FINISHED center=".$oldX.":".$oldZ.
+			" -> ".$this->x.":".$this->z.
+			" affected=".count($affected).
+			PHP_EOL;
 		return true;
 	}
 
