@@ -64,7 +64,7 @@ final class VolcanoProcess{
 				$layers=$cell->getLayers();
 				$bottom=$layers[0]??null;
 				// Стратовулкан имеет приоритет над щитовидным.
-				if($bottom!==null && $bottom->getStress()>200.0){
+				if($bottom!==null && $bottom->getStress()>300.0){
 					$candidates[]=[
 						"x"=>$x,
 						"z"=>$z,
