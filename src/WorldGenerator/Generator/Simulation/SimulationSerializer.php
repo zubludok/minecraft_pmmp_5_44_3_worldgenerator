@@ -29,6 +29,7 @@ use WorldGenerator\Generator\Geology\RockRegistry;
 use WorldGenerator\Generator\Mass\Fragment;
 use WorldGenerator\Generator\Mass\MassCell;
 use WorldGenerator\Generator\Mass\MassMap;
+use WorldGenerator\Generator\Mass\TechnicalLayer;
 use WorldGenerator\Generator\Movement\MovementVector;
 use WorldGenerator\Generator\Objects\ObjectLayout;
 use WorldGenerator\Generator\Objects\ObjectPlacement;
@@ -162,6 +163,7 @@ final class SimulationSerializer{
 			"previousMovement" => $cell->getPreviousMovement() === null ? null : [$cell->getPreviousMovement()->getX(), $cell->getPreviousMovement()->getZ()],
 			"currentMovement" => $cell->getCurrentMovement() === null ? null : [$cell->getCurrentMovement()->getX(), $cell->getCurrentMovement()->getZ()],
 			"formationHistory" => $events,
+			"technicalLayer"=>$cell->getTechnicalLayer()->getPhenomena(),
 		];
 	}
 
@@ -202,6 +204,9 @@ final class SimulationSerializer{
 			$events[] = $this->eventFromArray($eventData);
 		}
 		$cell->setFormationHistory($events);
+		$cell->setTechnicalLayer(
+			new TechnicalLayer($data["technicalLayer"]??[])
+		);
 		return $cell;
 	}
 

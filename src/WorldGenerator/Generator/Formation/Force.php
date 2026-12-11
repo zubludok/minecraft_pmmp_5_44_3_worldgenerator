@@ -128,12 +128,28 @@ final class Force{
 				" requested=".$amount.
 				PHP_EOL;
 		}
+		// Сначала выполняем геологическое перемещение.
 		$this->geologicalEngine->process(
 			$transfers,
 			$affected,
 			$movement,
 			$step
 		);
+		// Отдельно извлекаем технические слои.
+		// Сначала извлекаем все, чтобы исключить каскадный перенос.
+		$technicalTransfers=[];
+		foreach($transfers as $transfer){
+			$technicalTransfers[]=[
+				"target"=>$transfer["target"],
+				"layer"=>$transfer["source"]->extractTechnicalLayer()
+			];
+		}
+		// Затем размещаем их в целевых клетках.
+		foreach($technicalTransfers as $transfer){
+			$transfer["target"]->addTechnicalLayer(
+				$transfer["layer"]
+			);
+		}
 		$this->movement=$movement;
 		$oldX=$this->x;
 		$oldZ=$this->z;

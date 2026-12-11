@@ -88,6 +88,7 @@ $filesToAdd = [
     'src/WorldGenerator/Generator/Mass/MassCell.php',
     'src/WorldGenerator/Generator/Mass/MassMap.php',
     'src/WorldGenerator/Generator/Mass/MassGenerator.php',
+    'src/WorldGenerator/Generator/Mass/TechnicalLayer.php',
     'src/WorldGenerator/Generator/Movement/MovementVector.php',
     'src/WorldGenerator/Generator/Objects/ObjectLayout.php',
     'src/WorldGenerator/Generator/Objects/ObjectLayoutGenerator.php',

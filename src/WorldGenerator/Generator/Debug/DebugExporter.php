@@ -227,6 +227,7 @@ final class DebugExporter{
 		return[
 			"x"=>$cell->getX(),
 			"z"=>$cell->getZ(),
+			"technicalLayer"=>$cell->getTechnicalLayer()->getPhenomena(),
 			"state"=>[
 				"density"=>$cell->getDensity(),
 				"weight"=>round($cell->getWeight(),2),

@@ -46,6 +46,7 @@ final class MassCell{
     private ?MovementVector $currentMovement=null;
 	
 	private bool $land=false;
+	private TechnicalLayer $technicalLayer;
 
     public function __construct(
         int $x,
@@ -56,6 +57,7 @@ final class MassCell{
         $this->z=$z;
         $this->rockRegistry=$rockRegistry;
         $this->formationState=new FormationState();
+		$this->technicalLayer=new TechnicalLayer();
     }
 	
     public function getX(): int{return $this->x;}
@@ -353,4 +355,18 @@ final class MassCell{
 		}
 		$this->updateDensity();
 	}
+	
+	// Для технического слоя
+	public function getTechnicalLayer(): TechnicalLayer{return $this->technicalLayer;}
+	public function setTechnicalLayer(TechnicalLayer $layer): void{$this->technicalLayer=$layer;}
+
+	// Извлекает технический слой для переноса.
+	public function extractTechnicalLayer(): TechnicalLayer{
+		$layer=$this->technicalLayer;
+		$this->technicalLayer=new TechnicalLayer();
+		return $layer;
+	}
+
+	// Принимает технический слой.
+	public function addTechnicalLayer(TechnicalLayer $layer): void{$this->technicalLayer->addLayer($layer);}
 }
