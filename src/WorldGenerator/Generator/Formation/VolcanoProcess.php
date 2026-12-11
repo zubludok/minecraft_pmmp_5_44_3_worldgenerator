@@ -210,8 +210,16 @@ final class VolcanoProcess{
 	}
 
 	private function getDepositCount(int $total,int $distance,int $scale): int{
-		if($distance===1){return $this->randomizer->getInt(2*$scale,min($total,3*$scale));}
-		if($distance===2){return $this->randomizer->getInt($scale,min($total,2*$scale));}
+		if($distance===1){
+			$min=2*$scale;
+			$max=min($total,3*$scale);
+			return $this->randomizer->getInt(min($min,$max),$max);
+		}
+		if($distance===2){
+			$min=$scale;
+			$max=min($total,2*$scale);
+			return $this->randomizer->getInt(min($min,$max),$max);
+		}
 		return $this->randomizer->getInt(0,100)<35?$scale:0;
 	}
 
