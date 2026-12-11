@@ -33,6 +33,7 @@ final class MassGenerator{
 	private array $structures=[];
 	private int $nextStructureId=1;
     private int $aquiferLevel;
+	private int $waterLevel;
 
 	private const MIN_BASIN_MASS=20;
 	private const MAX_BASIN_MASS=30;
@@ -43,6 +44,7 @@ final class MassGenerator{
 		MassMap $map,
 		int $landPercent,
 		int $aquiferLevel,
+		int $waterLevel,
 		int $seed,
 		RockRegistry $rockRegistry,
 		array $structurePercents=[]
@@ -50,6 +52,7 @@ final class MassGenerator{
 		$this->map=$map;
 		$this->landPercent=max(0,min(100,$landPercent));
 		$this->aquiferLevel=max(1,min(10,$aquiferLevel));
+		$this->waterLevel=max(1,$waterLevel);
 		$this->rockRegistry=$rockRegistry;
 		$this->structurePercents=$structurePercents;
 		$this->randomizer=new Randomizer(new Mt19937($seed));
@@ -73,55 +76,36 @@ final class MassGenerator{
 	// Используется: generate(), fillLandArea(). Задача: создание исходного содержимого клетки.
 	private function fillCell(MassCell $cell,bool $land=true): void{
 		$cell->setLand($land);
-		$cell->removeEmptyLayers();
+		$cell->setLayers([]);
 		$density=$this->getDensityFromRandom();
-		$amount=$land ? $this->randomizer->getInt(70,80) : $this->randomizer->getInt(10,20);
-		$rock=$this->getInitialRock();
 		$cell->setDensity($density);
-		/* Под водой водоносного слоя пока нет.
-		 * Вода появляется только внутри клеток суши.*/
+		$rock=$this->getInitialRock();
+		// Океанское дно: только базальт толщиной 1–3 блока.
+		// Вода на этом этапе существует только как виртуальный уровень.
 		if(!$land){
-			$cell->addLayer(RockLayer::single($this->rockRegistry->get("WATER"),(float)$this->aquiferLevel));
+			$amount=$this->randomizer->getInt(1,3);
+			$cell->addLayer(RockLayer::single($rock,(float)$amount));
 			return;
 		}
-
-		/* Случайная глубина нижней границы
-		 * водоносного слоя.*/
+		// Высота суши: уровень воды + 10% и небольшой разброс.
+		$baseAmount=$this->waterLevel+(int)ceil($this->waterLevel*0.1);
+		$amount=max($this->aquiferLevel+1,$baseAmount+$this->randomizer->getInt(-2,2));
+		// Нижняя граница водоносного слоя.
 		$waterStart=$this->randomizer->getInt(5,15);
-
-		/* Гарантируем, что вода полностью
-		 * помещается внутрь исходной массы. */
 		$waterStart=min($waterStart,$amount-$this->aquiferLevel);
-		// Порода ниже воды.
-		if($waterStart>0){
-			$cell->addLayer(RockLayer::single($rock,(float)$waterStart));
-		}
-
-		// Водоносный слой.
-		$cell->addLayer(RockLayer::single($this->rockRegistry->get("WATER"),(float)$this->aquiferLevel));
-
-		//Порода выше воды.
+		// Базальт ниже водоносного слоя.
+		if($waterStart>0){$cell->addLayer(RockLayer::single($rock,(float)$waterStart));}
+		// Водоносный слой согласно настройкам.
+		$cell->addLayer(
+			RockLayer::single($this->rockRegistry->get("WATER"),(float)$this->aquiferLevel)
+		);
+		// Базальт выше водоносного слоя.
 		$upperAmount=$amount-$waterStart-$this->aquiferLevel;
-		if($upperAmount>0){
-			$cell->addLayer(RockLayer::single($rock,(float)$upperAmount));
-		}
+		if($upperAmount>0){$cell->addLayer(RockLayer::single($rock,(float)$upperAmount));}
 	}
 			
     // Используется: fillCell(), addMountainMaterial(), addCapeMaterial(). Задача: выбор начальной породы.
-    private function getInitialRock(): RockType{
-        $rocks=[];
-        foreach($this->rockRegistry->getAll() as $rock){
-            if(!$rock->isInitial()){
-                continue;
-            }
-            $rocks[]=$rock;
-        }
-
-        if($rocks===[]){
-            throw new \RuntimeException("RockRegistry does not contain initial rocks");
-        }
-        return $rocks[$this->randomizer->getInt(0,count($rocks)-1)];
-    }
+	private function getInitialRock(): RockType{return $this->rockRegistry->get("BASALT");}
 
 	// Используется: fillCell(). Задача: случайное определение плотности.
     private function getDensityFromRandom(): int{

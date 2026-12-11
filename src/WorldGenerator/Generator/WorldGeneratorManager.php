@@ -106,7 +106,7 @@ final class WorldGeneratorManager{
 			StructureType::CAPE => $generatorData->getCapesPercent(),
 			StructureType::BASIN => $generatorData->getBasinsPercent()
 		];
-		$massGenerator = new MassGenerator($massMap,$context->getLandPercent(),$context->getAquiferLevel(),$context->getSeed(),$this->rockRegistry,$structurePercents);
+		$massGenerator = new MassGenerator($massMap,$context->getLandPercent(),$context->getAquiferLevel(),$context->getWaterLevel(),$context->getSeed(),$this->rockRegistry,$structurePercents);		
 		$massGenerator->generate();
 		$this->debugMassMap=$massMap;
 		// Сохраняем путь к папке мира для последующего экспорта погоды.
