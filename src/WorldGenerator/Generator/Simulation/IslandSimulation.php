@@ -206,8 +206,9 @@ final class IslandSimulation{
 				continue;
 			}
 			$amount=$randomizer->getInt((int)round($this->minTransfer*100),(int)round($this->maxTransfer*100))/100;
-			$solidLayers=$source->extractSolidMass($amount);
+			// Сохраняем исходную высоту воды до изменения слоёв.
 			$waterTransfer=WaterTransfer::create($source->getLayers());
+			$solidLayers=$source->extractSolidMass($amount);
 			$waterLayers=$source->extractWater();
 			$organicLayers=$source->extractOrganicLayers();
 			if(!$waterTransfer->isEmpty()){

@@ -18,12 +18,15 @@ use WorldGenerator\Generator\Simulation\Rules\CementationRule;
 use WorldGenerator\Generator\Simulation\Rules\WaterRule;
 use WorldGenerator\Generator\Simulation\Rules\LayeringRule;
 use WorldGenerator\Generator\Simulation\Rules\RockConversionRule;
+use WorldGenerator\Generator\Simulation\Rules\VerticalDiffusionRule;
+use WorldGenerator\Generator\Simulation\Rules\WaterPlacementRule;
 
 final class GeologicalEngine{
 	private WaterExtractionRule $waterExtractionRule;
 	private RockTransformationRule $rockTransformationRule;
 	private CellFinalizationRule $cellFinalizationRule;
-
+	private WaterPlacementRule $waterPlacementRule;
+	
 	public function __construct(){
 		$this->waterExtractionRule=new WaterExtractionRule();
 
@@ -35,10 +38,12 @@ final class GeologicalEngine{
 			new CementationRule(),
 			new RockConversionRule(),
 			new MixingRule(),
-			new LayeringRule()
+			new LayeringRule(),
+			new VerticalDiffusionRule()
 		]);
 
 		$this->cellFinalizationRule=new CellFinalizationRule();
+		$this->waterPlacementRule=new WaterPlacementRule();
 	}
 
 	/**
@@ -60,24 +65,28 @@ final class GeologicalEngine{
 		MovementVector $movement,
 		int $step
 	): void{
-		// Фаза 1: извлекаем массу из всех источников.
+		// Фаза 1: сначала фиксируем исходное положение воды,
+		// затем извлекаем твёрдую массу и саму воду.
 		foreach($transfers as &$transfer){
-			$beforeWaterLayers=$transfer["source"]->getLayers();
-			$solidLayers=$transfer["source"]->extractSolidMass($transfer["amount"]);
 			$waterTransfer=WaterTransfer::create($transfer["source"]->getLayers());
+
+			$solidLayers=$transfer["source"]->extractSolidMass($transfer["amount"]);
 			$waterLayers=$transfer["source"]->extractWater();
+
 			if(!$waterTransfer->isEmpty()){
 				$this->waterExtractionRule->apply($transfer["source"],$waterTransfer);
 			}
+
 			$actualAmount=0.0;
 			foreach($solidLayers as $layer){
 				$actualAmount+=$layer->getSolidMass();
 			}
+
 			$transfer["solidLayers"]=$solidLayers;
 			$transfer["waterTransfer"]=$waterTransfer;
 			$transfer["waterLayers"]=$waterLayers;
-			$transfer["beforeWaterLayers"]=$beforeWaterLayers;
 			$transfer["actualAmount"]=$actualAmount;
+
 			echo "[GeologicalEngine][STEP ".$step."] ".
 				"TRANSFER ".
 				$transfer["sourceKey"].
@@ -87,6 +96,7 @@ final class GeologicalEngine{
 				" actual=".$actualAmount.
 				" water=".count($waterLayers).
 				PHP_EOL;
+
 			$affected[$transfer["sourceKey"]]["amount"]+=$actualAmount;
 			$affected[$transfer["targetKey"]]["amount"]+=$actualAmount;
 		}
@@ -101,7 +111,12 @@ final class GeologicalEngine{
 				$target->addSolidMass($transfer["solidLayers"]);
 			}
 
-			$target->addWater($transfer["waterLayers"]);
+			if(!$transfer["waterTransfer"]->isEmpty()){
+				$this->waterPlacementRule->apply(
+					$target,
+					$transfer["waterTransfer"]
+				);
+			}
 			$source->transferStructuresTo($target);
 		}
 
