@@ -332,6 +332,7 @@ final class MassCell{
 	public function extractOrganicLayers(): array{
 		$organic=[];
 		foreach($this->layers as $layer){
+			if($layer->getDevelopment()>10.0)continue;
 			foreach(["LIQORGANIC","SOLORGANIC"] as $id){
 				$mass=$layer->getComponentMass($id);
 				if($mass<=0.0)continue;
