@@ -34,6 +34,11 @@ final class VolcanoProcess{
 		// Изменение высоты соседних секторов не отменяет их извержение.
 		$candidates=$this->findCandidates();
 		foreach($candidates as $candidate){
+			$type=$candidate["type"]===self::STRATO?"стратовулкан":"щитовой";
+			echo "[Volcano] Извержение: type=".$type.
+				" position=".$candidate["x"].":".$candidate["z"].
+				($candidate["type"]===self::STRATO?" stress=".$candidate["stress"]:"").
+				PHP_EOL;
 			if($candidate["type"]===self::STRATO){
 				$this->eruptStratovolcano(
 					$candidate["x"],
@@ -70,7 +75,7 @@ final class VolcanoProcess{
 				}
 				// Высота — сумма твёрдой массы.
 				// Вода и органика не учитываются.
-				if($cell->getSolidMass()<=10.0){
+				if($cell->getSolidMass()<=3.0){
 					$candidates[]=[
 						"x"=>$x,
 						"z"=>$z,
