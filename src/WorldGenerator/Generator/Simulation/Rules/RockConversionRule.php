@@ -18,30 +18,30 @@ final class RockConversionRule implements RockTransformationProcess{
 		foreach($cell->getLayers() as $layer){
 			if(!$layer instanceof RockLayer)continue;
 			if(!$layer->isSolid() || $layer->isEmpty() || $layer->isWater())continue;
-
-			foreach($rules as $rule){
-				$sourceId=$rule["from"];
-				$targetId=$rule["to"];
-
-				$mass=$layer->getComponentMass($sourceId);
+			// Условия преобразования общие для всего слоя.
+			// Список компонентов фиксируем до начала преобразований,
+			// чтобы новые породы не превращались повторно за этот проход.
+			$components=$layer->getComponents();
+			foreach($components as $component){
+				$sourceId=$component->getRock()->getId();
+				$mass=$component->getMass();
 				if($mass<=0.000001)continue;
-
-				$target=$cell->getRock($targetId);
-				if(!$target instanceof RockType)continue;
-
-				if(!$this->checkConditions($layer,$rule["conditions"]))continue;
-
-				$removed=$layer->removeComponentMass($sourceId,$mass);
-				if($removed<=0.0)continue;
-
-				$layer->addComponent($target,$removed);
-				$changed=true;
-
-				// За один проход — не более одного превращения слоя.
-				break;
+				foreach($rules as $rule){
+					if($rule["from"]!==$sourceId)continue;
+					if(!$this->checkConditions($layer,$rule["conditions"])){
+						continue;
+					}
+					$target=$cell->getRock($rule["to"]);
+					if(!$target instanceof RockType)break;
+					$removed=$layer->removeComponentMass($sourceId,$mass);
+					if($removed<=0.0)break;
+					$layer->addComponent($target,$removed);
+					$changed=true;
+					// Для этого компонента достаточно одного правила.
+					break;
+				}
 			}
 		}
-
 		return $changed;
 	}
 
@@ -53,21 +53,16 @@ final class RockConversionRule implements RockTransformationProcess{
 			"waterImpact"=>$layer->getWaterImpact(),
 			"waterContent"=>$layer->getWaterContent()
 		];
-
 		foreach($conditions as $property=>$limits){
 			if(!isset($values[$property]))return false;
-
 			$value=$values[$property];
-
 			if(isset($limits["min"]) && $value<(float)$limits["min"]){
 				return false;
 			}
-
 			if(isset($limits["max"]) && $value>(float)$limits["max"]){
 				return false;
 			}
 		}
-
 		return true;
 	}
 }
