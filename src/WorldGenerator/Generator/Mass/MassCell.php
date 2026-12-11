@@ -369,4 +369,36 @@ final class MassCell{
 
 	// Принимает технический слой.
 	public function addTechnicalLayer(TechnicalLayer $layer): void{$this->technicalLayer->addLayer($layer);}
+	
+	public function getSolidMass(): float{
+		$total=0.0;
+		foreach($this->layers as $layer){
+			$total+=$layer->getSolidMass();
+		}
+		return $total;
+	}
+
+/*	Извлекает твёрдые компоненты целыми слоями.
+	Последний слой забирается полностью, даже если
+	его масса превышает оставшийся запрошенный объём.
+	@return RockLayer[] */
+	public function extractSolidMassRoundedUp(float $amount): array{
+		$amount=max(0.0,$amount);
+		$extracted=[];
+		$taken=0.0;
+		foreach($this->layers as $layer){
+			if($taken>=$amount)break;
+			$solidMass=$layer->getSolidMass();
+			if($solidMass<=0.0)continue;
+			$part=$layer->extractSolidMass($solidMass);
+			if($part===null)continue;
+			$partMass=$part->getSolidMass();
+			if($partMass<=0.0)continue;
+			$extracted[]=$part;
+			$taken+=$partMass;
+		}
+		$this->removeEmptyLayers();
+		$this->updateDensity();
+		return $extracted;
+	}
 }

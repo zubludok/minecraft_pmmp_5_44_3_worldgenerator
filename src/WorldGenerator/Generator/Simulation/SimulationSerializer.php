@@ -324,6 +324,7 @@ final class SimulationSerializer{
 				"lastMovement"=>[$force->getLastMovement()->getX(),$force->getLastMovement()->getZ()],
 				"minAmount"=>$force->getMinAmount(),
 				"maxAmount"=>$force->getMaxAmount(),
+				"gradient"=>$force->getGradient(),
 				"randomizer"=>base64_encode(serialize($force->getRandomizer())),
 			],
 		];
@@ -349,7 +350,9 @@ final class SimulationSerializer{
 			new MovementVector((int)$forceData["movement"][0], (int)$forceData["movement"][1]),
 			(float)$forceData["minAmount"],
 			(float)$forceData["maxAmount"],
-			$randomizer
+			$randomizer,
+			(int)$sim->getSeed(),
+			$forceData["gradient"]??null
 		);
 		$formation->setForce($force);
 	}

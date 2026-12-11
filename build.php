@@ -75,6 +75,8 @@ $filesToAdd = [
     'src/WorldGenerator/Generator/Formation/ForceShapeGenerator.php',
     'src/WorldGenerator/Generator/Formation/FormationEvent.php',
     'src/WorldGenerator/Generator/Formation/FormationSnapshot.php',
+    'src/WorldGenerator/Generator/Formation/MeteoriteProcess.php',
+    'src/WorldGenerator/Generator/Formation/VolcanoProcess.php',
     'src/WorldGenerator/Generator/Generators/LandscapeGenerator.php',
     'src/WorldGenerator/Generator/Geology/FormationState.php',
     'src/WorldGenerator/Generator/Geology/OrganicLayerRule.php',

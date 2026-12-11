@@ -15,43 +15,28 @@ final class FormationSimulation{
 
     public function __construct(MassMap $map,int $seed){
         $this->map=$map;
-
-        $forceRandomizer=new \Random\Randomizer(
-            new \Random\Engine\Mt19937($seed)
-        );
-
+		(new VolcanoProcess())->apply($map,$seed);
+		(new MeteoriteProcess())->apply($map,$seed);
+        $forceRandomizer=new \Random\Randomizer(new \Random\Engine\Mt19937($seed));
         $shapeGenerator=new ForceShapeGenerator();
         $shape=$shapeGenerator->generate($map);
-
-        $this->force=new Force(
-            $shape->getCenterX(),
-            $shape->getCenterZ(),
-            $shape,
-            new MovementVector(1,0),
-            15.0,
-            30.0,
-            $forceRandomizer
-        );
+		$this->force=new Force(
+			$shape->getCenterX(),
+			$shape->getCenterZ(),
+			$shape,
+			new MovementVector(1,0),
+			15.0,
+			30.0,
+			$forceRandomizer,
+			$seed
+		);
     }
 
     public function setMap(MassMap $map): void{$this->map=$map;}
     public function getMap(): MassMap{return $this->map;}
     public function getForce(): Force{return $this->force;}
-
-    public function getFormationEventCount(int $x,int $z): int{
-        $cell=$this->map->get($x,$z);
-        return $cell?->getFormationEventCount()??0;
-    }
-
-	public function stepForce(int $step,int $totalSteps): bool{
-		return $this->force->step($this->map,$step,$totalSteps);
-	}
-
-    public function getLastMovement(): MovementVector{
-        return $this->force->getLastMovement();
-    }
-
-    public function setForce(Force $force): void{
-        $this->force=$force;
-    }
+    public function getFormationEventCount(int $x,int $z): int{$cell=$this->map->get($x,$z);return $cell?->getFormationEventCount()??0;}
+	public function stepForce(int $step,int $totalSteps): bool{return $this->force->step($this->map,$step,$totalSteps);}
+    public function getLastMovement(): MovementVector{return $this->force->getLastMovement();}
+    public function setForce(Force $force): void{$this->force=$force;}
 }

@@ -28,6 +28,9 @@ final class Force{
 	private ?string $mapCellIndexKey=null;
 	
 	private GeologicalEngine $geologicalEngine;
+	
+	/** @var array<string,float> Процент переноса для каждой локальной клетки */
+	private array $gradient=[];
 
 	public function __construct(
 		int $x,
@@ -36,7 +39,9 @@ final class Force{
 		MovementVector $movement,
 		float $minAmount,
 		float $maxAmount,
-		Randomizer $randomizer
+		Randomizer $randomizer,
+		int $seed=0,
+		?array $gradient=null
 	){
 		$this->x=$x;
 		$this->z=$z;
@@ -46,8 +51,8 @@ final class Force{
 		$this->minAmount=max(0.0,$minAmount);
 		$this->maxAmount=max($this->minAmount,$maxAmount);
 		$this->randomizer=$randomizer;
-
 		$this->geologicalEngine=new GeologicalEngine();
+		$this->gradient=$gradient??$this->generateGradient($seed);
 	}
 
 	// Выполняет один шаг силы с переносом массы всех клеток формы.
@@ -109,11 +114,13 @@ final class Force{
 					"amount"=>0.0
 				];
 			}
-			$amount=$this->randomizer->getInt((int)round($this->minAmount*100),(int)round($this->maxAmount*100))/100;
+			$percentage=$this->getTransferPercentage($localX,$localZ);
+			$amount=$source->getSolidMass()*$percentage/100.0;
 			$transfers[]=[
 				"source"=>$source,
 				"target"=>$target,
 				"amount"=>$amount,
+				"percentage"=>$percentage,
 				"sourceKey"=>$sourceKey,
 				"targetKey"=>$targetKey,
 				"sourceX"=>$sourceX,
@@ -125,6 +132,7 @@ final class Force{
 				"MOVE ".
 				$sourceX.":".$sourceZ.
 				" -> ".$targetX.":".$targetZ.
+				" percentage=".$percentage."%".
 				" requested=".$amount.
 				PHP_EOL;
 		}
@@ -194,7 +202,6 @@ final class Force{
     public function isInside(int $localX,int $localZ): bool{
         $shapeX=$localX+$this->getShapeCenterX();
         $shapeZ=$localZ+$this->getShapeCenterZ();
-
         return $this->shape->contains($shapeX,$shapeZ);
     }
 
@@ -244,17 +251,57 @@ final class Force{
 	private function rebuildMapCellIndex(MassMap $map): void{
 		$this->mapCellIndex=[];
 		$sizeX=$map->getSizeX();
-
 		foreach($this->shape->getCells() as $cell){
 			$localX=$cell[0]-$this->getShapeCenterX();
 			$localZ=$cell[1]-$this->getShapeCenterZ();
-
 			$forceX=$this->wrapX($this->x+$localX,$sizeX);
 			$forceZ=$this->z+$localZ;
-
 			$this->mapCellIndex[$forceX.":".$forceZ]=true;
 		}
-
 		$this->mapCellIndexKey=$this->x.":".$this->z.":".$sizeX.":".$map->getSizeZ();
 	}
+	
+/* 	Генерирует неизменяемую карту процентов переноса.
+	Центральные клетки: 30–100%.
+	Средние клетки: 5–40%.
+	Крайние клетки: 10–25%.
+	Случайные значения генерируются отдельным Randomizer,
+	поэтому движение Force не влияет на градиент.
+	@return array<string,float> */
+	private function generateGradient(int $seed): array{
+		$gradient=[];
+		$randomizer=new Randomizer(new \Random\Engine\Mt19937($seed^0x5F3759DF));
+		$maxDistance=0.0;
+		foreach($this->shape->getCells() as $cell){
+			$x=$cell[0]-$this->getShapeCenterX();
+			$z=$cell[1]-$this->getShapeCenterZ();
+			$maxDistance=max($maxDistance,sqrt($x*$x+$z*$z));
+		}
+		if($maxDistance<=0.0)$maxDistance=1.0;
+		foreach($this->shape->getCells() as $cell){
+			$x=$cell[0]-$this->getShapeCenterX();
+			$z=$cell[1]-$this->getShapeCenterZ();
+			$distance=sqrt($x*$x+$z*$z);
+			$ratio=$distance/$maxDistance;
+			if($ratio<=0.33){
+				$min=30;
+				$max=100;
+			}elseif($ratio<=0.66){
+				$min=5;
+				$max=40;
+			}else{
+				$min=10;
+				$max=25;
+			}
+			$gradient[$x.":".$z]=(float)$randomizer->getInt($min,$max);
+		}
+		return $gradient;
+	}
+
+	/* Возвращает процент переноса для локальной клетки Force. */
+	public function getTransferPercentage(int $localX,int $localZ): float{return $this->gradient[$localX.":".$localZ]??10.0;}
+
+	/*	Возвращает всю карту градиента для сериализации.
+	@return array<string,float> */
+	public function getGradient(): array{return $this->gradient;}
 }

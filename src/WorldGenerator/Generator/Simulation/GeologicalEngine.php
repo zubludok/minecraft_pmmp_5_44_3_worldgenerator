@@ -70,7 +70,7 @@ final class GeologicalEngine{
 		foreach($transfers as &$transfer){
 			$waterTransfer=WaterTransfer::create($transfer["source"]->getLayers());
 
-			$solidLayers=$transfer["source"]->extractSolidMass($transfer["amount"]);
+			$solidLayers=$transfer["source"]->extractSolidMassRoundedUp($transfer["amount"]);
 			$waterLayers=$transfer["source"]->extractWater();
 
 			if(!$waterTransfer->isEmpty()){
