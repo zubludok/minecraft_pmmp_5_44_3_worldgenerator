@@ -151,8 +151,11 @@ final class MassGenerator{
 		$startZ=intdiv($sizeZ,2);
 		/** @var array<string,bool> $land */
 		$land=[];
+		/** @var array<string,bool> $queued */
+		$queued=[];
 		/** @var array<int,array{0:int,1:int}> $frontier */
 		$frontier=[[$startX,$startZ]];
+		$queued[$startX.":".$startZ]=true;
 		while(count($land)<$target && $frontier!==[]){
 			/* Выбираем случайную клетку из фронтира.
 			 * Это не даёт форме превращаться в квадрат. */
@@ -185,20 +188,12 @@ final class MassGenerator{
 					continue;
 				}
 				$nextKey=$nextX.":".$nextZ;
-				if(isset($land[$nextKey])){
+				// Клетка уже добавлялась во фронтир — повторно не добавляем.
+				if(isset($queued[$nextKey])){
 					continue;
 				}
-				// Не добавляем одну и ту же клетку во фронтир повторно.
-				$alreadyQueued=false;
-				foreach($frontier as [$frontX,$frontZ]){
-					if($frontX===$nextX && $frontZ===$nextZ){
-						$alreadyQueued=true;
-						break;
-					}
-				}
-				if(!$alreadyQueued){
-					$frontier[]=[$nextX,$nextZ];
-				}
+				$queued[$nextKey]=true;
+				$frontier[]=[$nextX,$nextZ];
 			}
 		}
 	}

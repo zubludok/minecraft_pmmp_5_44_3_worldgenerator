@@ -12,7 +12,6 @@ final class VerticalDiffusionRule implements RockTransformationProcess{
     private float $baseRate=0.08;
     private float $pressureScale=100.0;
     private float $stressScale=100.0;
-
     public function apply(MassCell $cell): bool{
         $layers=$cell->getLayers();
         $count=count($layers);
@@ -25,12 +24,12 @@ final class VerticalDiffusionRule implements RockTransformationProcess{
                 $totalHeight+=$layer->getTotalMass();
             }
         }
-        // Давление и глубина каждого слоя рассчитываются один раз.
+        // Предварительно рассчитываем давление и глубину всех слоёв.
         $pressureByIndex=[];
         $depthByIndex=[];
         $pressure=0.0;
         $depth=0.0;
-        // Слои расположены снизу вверх, поэтому идём сверху вниз.
+        // Слои расположены снизу вверх.
         for($i=$count-1;$i>=0;$i--){
             $pressureByIndex[$i]=$pressure;
             $depthByIndex[$i]=$depth;
@@ -51,37 +50,21 @@ final class VerticalDiffusionRule implements RockTransformationProcess{
             if($lower->isEmpty() || $upper->isEmpty()){
                 continue;
             }
-            $changed=$this->diffusePair(
+            $changed=$this->diffuseDirection(
                 $lower,
                 $upper,
                 $pressureByIndex[$i],
                 $depthByIndex[$i],
                 $totalHeight
             ) || $changed;
+            $changed=$this->diffuseDirection(
+                $upper,
+                $lower,
+                $pressureByIndex[$i+1],
+                $depthByIndex[$i+1],
+                $totalHeight
+            ) || $changed;
         }
-        return $changed;
-    }
-
-    private function diffusePair(
-        RockLayer $lower,
-        RockLayer $upper,
-        float $lowerPressure,
-        float $lowerDepth,
-        float $totalHeight
-    ): bool{
-        $changed=false;
-        $changed=$this->diffuseDirection(
-            $lower,
-            $upper,
-            $lowerPressure,
-            $lowerDepth,
-            $totalHeight
-        ) || $changed;
-        // Для верхнего слоя давление и глубина отличаются.
-        $upperPressure=$lowerPressure-$upper->getWeight()+$upper->getWeight();
-        $upperDepth=$lowerDepth-$upper->getTotalMass()+$upper->getTotalMass();
-        // Используем заранее рассчитанные значения из массива слоёв.
-        // Они передаются отдельно через параметры apply().
         return $changed;
     }
 
@@ -111,6 +94,7 @@ final class VerticalDiffusionRule implements RockTransformationProcess{
             if($componentMass<=0.0 || !$rock->isSolid()){
                 continue;
             }
+            // Порог 5% считается от массы исходного слоя.
             $sourceShare=$componentMass/$sourceMass;
             if($sourceShare<$this->minimumShare){
                 continue;
@@ -133,6 +117,7 @@ final class VerticalDiffusionRule implements RockTransformationProcess{
                 *$mobility
                 *$concentrationGradient;
             $rate=max(0.0,min(0.5,$rate));
+            // Масса не может перейти больше, чем требуется для выравнивания концентраций.
             $equilibriumMass=($sourceShare-$targetShare)/((1.0/$sourceMass)+(1.0/$targetMass));
             $move=min($componentMass,$equilibriumMass*$rate);
             if($move<=0.000001){
@@ -144,6 +129,7 @@ final class VerticalDiffusionRule implements RockTransformationProcess{
             }
             $target->addComponent($rock,$removed);
             $changed=true;
+            // Учитываем изменение массы источника при следующих компонентах.
             $sourceMass=$source->getTotalMass();
             if($sourceMass<=0.0){
                 break;

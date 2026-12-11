@@ -121,30 +121,41 @@ final class GeologicalEngine{
 		}
 
 		// Фаза 3: применяем геологические процессы.
+		// Фаза 3: удаляем повторяющиеся ссылки на одни и те же клетки.
+		$uniqueAffected=[];
+		$processedCells=[];
 		foreach($affected as $data){
+			$cell=$data["cell"];
+			$cellId=spl_object_id($cell);
+			if(isset($processedCells[$cellId])){
+				$uniqueAffected[$processedCells[$cellId]]["amount"]+=$data["amount"];
+				continue;
+			}
+			$processedCells[$cellId]=count($uniqueAffected);
+			$uniqueAffected[]=$data;
+		}
+
+		// Фаза 4: геологические процессы — строго один раз на клетку.
+		foreach($uniqueAffected as $data){
 			$this->rockTransformationRule->apply($data["cell"]);
 		}
 
-		// Фаза 4: нормализуем клетки.
-		foreach($affected as $data){
+		// Фаза 5: нормализуем каждую клетку один раз.
+		foreach($uniqueAffected as $data){
 			$this->cellFinalizationRule->apply($data["cell"]);
 		}
 
-		// Фаза 5: записываем результаты формирования.
-		foreach($affected as $data){
+		// Фаза 6: записываем результаты формирования.
+		foreach($uniqueAffected as $data){
 			$cell=$data["cell"];
 			$amount=$data["amount"];
-
 			if($amount<=0.0){
 				continue;
 			}
-
 			$after=FormationSnapshot::fromCell($cell);
-
 			$cell->recordMovement($movement);
 			$cell->getFormationState()->addRedistribution();
 			$cell->getFormationState()->addStress($amount);
-
 			$event=new FormationEvent(
 				$step,
 				FormationEvent::REDISTRIBUTION,
@@ -159,7 +170,6 @@ final class GeologicalEngine{
 				$after,
 				0
 			);
-
 			$cell->addFormationEvent($event);
 		}
 	}

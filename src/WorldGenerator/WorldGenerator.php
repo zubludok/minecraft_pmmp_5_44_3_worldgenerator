@@ -22,6 +22,15 @@ use WorldGenerator\UI\UIManager;
 use WorldGenerator\Language\Translator;
 
 final class WorldGenerator extends PluginBase{
+		 
+/* 	TODO:
+	Формирование первоначальной массы базовая порода
+	При освобождении до пустоты - запуск вулканической активности в секторе
+	Вулканический процесс накидывает породы и материала
+	Добавить ручное управление движением на 1 этапе Пангеей
+	Добавить настройки переносимой за раз массы
+	Добавить ручное управление островами, выбор острова и выбор направления
+	Добавить настройки переносимой за раз массы */
 
     private ConfigManager $configManager;
     private WorldGeneratorManager $worldGeneratorManager;
