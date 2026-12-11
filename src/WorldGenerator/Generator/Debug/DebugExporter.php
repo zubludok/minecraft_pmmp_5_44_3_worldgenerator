@@ -258,7 +258,11 @@ final class DebugExporter{
 				"components"=>$components,
 				"amount"=>round($layer->getTotalMass(),2),
 				"weight"=>round($layer->getWeight(),2),
-				"compression"=>round($layer->getCompression(),2)
+				"compression"=>round($layer->getCompression(),2),
+				"stress"=>round($layer->getStress(),2),
+				"fraction"=>round($layer->getFraction(),2),
+				"waterImpact"=>round($layer->getWaterImpact(),2),
+				"waterContent"=>round($layer->getWaterContent(),2)
 			];
 		}
 		return $layers;
@@ -278,7 +282,11 @@ final class DebugExporter{
 			$layers[]=[
 				"components"=>$components,
 				"amount"=>round($layer["mass"],2),
-				"compression"=>round($layer["compression"],2)
+				"compression"=>round($layer["compression"],2),
+				"stress"=>round($layer["stress"],2),
+				"fraction"=>round($layer["fraction"],2),
+				"waterImpact"=>round($layer["waterImpact"],2),
+				"waterContent"=>round($layer["waterContent"],2)
 			];
 		}
 		return[

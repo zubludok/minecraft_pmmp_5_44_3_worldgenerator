@@ -75,7 +75,7 @@ final class MassGenerator{
 		$cell->setLand($land);
 		$cell->removeEmptyLayers();
 		$density=$this->getDensityFromRandom();
-		$amount=$land ? $this->randomizer->getInt(70,110) : $this->randomizer->getInt(20,30);
+		$amount=$land ? $this->randomizer->getInt(70,80) : $this->randomizer->getInt(10,20);
 		$rock=$this->getInitialRock();
 		$cell->setDensity($density);
 		/* Под водой водоносного слоя пока нет.
@@ -129,10 +129,10 @@ final class MassGenerator{
         if($value<=10){
             return MassCell::DENSE;
         }
-        if($value<=35){
+        if($value<=20){
             return MassCell::MEDIUM;
         }
-        if($value<=70){
+        if($value<=30){
             return MassCell::WEAK;
         }
         return MassCell::LOOSE;
@@ -368,7 +368,7 @@ final class MassGenerator{
 		// Используется: generateMountainRange(). Задача: добавление горной массы.
 		private function addMountainMaterial(MassCell $cell): void{
 			$rock=$this->getInitialRock();
-			$amount=$this->randomizer->getInt(10,40);
+			$amount=$this->randomizer->getInt(10,20);
 			$cell->addSolidMass([RockLayer::single($rock,(float)$amount)]);
 		}
 	

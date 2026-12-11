@@ -11,8 +11,8 @@ final class FormationSnapshot{
 	// TODO: Расширить до полного состояния слоя.
     private int $density;
 
-    /** @var array<int,array{rock:string,amount:float,compression:float}> */
-    private array $layers;
+	/** @var array<int,array{components:array,mass:float,compression:float,stress:float,fraction:float,waterImpact:float,waterContent:float}> */
+	private array $layers;
 
     public function __construct(int $density,array $layers){
         $this->density=$density;
@@ -22,28 +22,28 @@ final class FormationSnapshot{
     // Создаёт независимый снимок текущего материала клетки
 	public static function fromCell(MassCell $cell): self{
 		$layers=[];
-
 		foreach($cell->getLayers() as $layer){
 			$components=[];
-
 			foreach($layer->getComponents() as $component){
 				$components[]=[
 					"rock"=>$component->getRock()->getId(),
 					"mass"=>$component->getMass()
 				];
 			}
-
 			$layers[]=[
 				"components"=>$components,
 				"mass"=>$layer->getTotalMass(),
-				"compression"=>$layer->getCompression()
+				"compression"=>$layer->getCompression(),
+				"stress"=>$layer->getStress(),
+				"fraction"=>$layer->getFraction(),
+				"waterImpact"=>$layer->getWaterImpact(),
+				"waterContent"=>$layer->getWaterContent()
 			];
 		}
-
 		return new self($cell->getDensity(),$layers);
 	}
 
     public function getDensity(): int{return $this->density;}	// Возвращает плотность клетки на момент снимка.
-    /** @return array<int,array{rock:string,amount:float,compression:float}> */
-    public function getLayers(): array{return $this->layers;}	// Возвращает сохранённый состав слоёв клетки.
+	/** @return array<int,array{components:array,mass:float,compression:float,stress:float,fraction:float,waterImpact:float,waterContent:float}> */
+	public function getLayers(): array{return $this->layers;}
 }

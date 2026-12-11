@@ -48,6 +48,11 @@ final class WorldGeneratorManager{
  └─ SimulationState::__construct()
      └─ FormationSimulation::__construct()
          └─ использует ObjectLayout */
+		 
+/* 			Добавить ручное управление движением на 1 этапе пангеей
+			Добавить настройки переносимой за раз массы
+			Добавить ручное управление островами, выбор острова и выбор направления
+			Добавить настройки переносимой за раз массы */
 					 
     private WorldGenerator $plugin;
 	private ?MassMap $debugMassMap=null;
