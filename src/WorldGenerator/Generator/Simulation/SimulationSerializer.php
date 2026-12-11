@@ -84,7 +84,7 @@ final class SimulationSerializer{
 
 	// Импорт
 	// @param array<string,mixed> $data
-	public function stateFromArray(array $data): ?SimulationState{
+	public function stateFromArray(array $data,int $waterLevel=0): ?SimulationState{
 		if(($data["version"] ?? 0) !== self::FORMAT_VERSION){
 			return null;
 		}
@@ -95,7 +95,7 @@ final class SimulationSerializer{
 			(float)$data["climateSettings"]["equator"],
 			(int)$data["climateSettings"]["shift"]
 		);
-		$sim = SimulationState::fromArray($data, $map, $objectLayout, $climate);
+		$sim=SimulationState::fromArray($data,$map,$objectLayout,$climate,$waterLevel);
 		if($sim === null){
 			return null;
 		}

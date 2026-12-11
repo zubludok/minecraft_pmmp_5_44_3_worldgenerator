@@ -112,7 +112,7 @@ final class WorldGeneratorManager{
 		// Сохраняем путь к папке мира для последующего экспорта погоды.
 		$worldPath = rtrim($this->plugin->getDataFolder(),DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR."generations".DIRECTORY_SEPARATOR.$context->getWorldName();
 		$this->worldPath=$worldPath;
-		$this->simulationState = new SimulationState($massMap,$objectLayout,$context->getLandPercent(),$context->getSeed(),$climateSettings);
+		$this->simulationState=new SimulationState($massMap,$objectLayout,$context->getLandPercent(),$context->getSeed(),$climateSettings,$context->getWaterLevel());
 		$this->simulationExporter = new DebugExporter($worldPath,$context->getWaterLevel(),$context->getWorldHeight(),$context->getSeed());
 		$this->simulationExporter->exportMass($massMap);
 		$this->climateDebugExporter = new ClimateDebugExporter($worldPath);
@@ -372,7 +372,6 @@ final class WorldGeneratorManager{
 			return false;
 		}
 		try{
-			
 			$preset = \WorldGenerator\Config\Preset::fromArray($presetData);	// Восстанавливаем настройки мира и остальные параметры пресета.
 			$this->generationContext = new GenerationContext($preset);			// Preset содержит настройки WorldData, необходимые контексту.
 			$this->worldHeight = $this->generationContext->getWorldHeight();	// Основные параметры берём из восстановленного контекста.
@@ -383,7 +382,7 @@ final class WorldGeneratorManager{
 			$this->equatorTemperature = (float) ($meta["equatorTemperature"] ?? 10.0);
 			$this->polarShift = (int) ($meta["polarShift"] ?? $preset->getPolarShift());
 			// Читаем состояние симуляции.
-			$simulation = $this->getSimulationSerializer()->stateFromArray($state);
+			$simulation=$this->getSimulationSerializer()->stateFromArray($state,$this->waterLevel);
 			if($simulation === null){
 				$this->generationContext = null;
 				$this->worldCreationError = $t->get("menu.worldgeneratormanager.send4");

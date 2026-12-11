@@ -30,12 +30,12 @@ final class RockRegistry{
     public function __construct(){
 		//				id				category		  density	 strength   hardness compressibility brittleness cohesion initial generated solid
         // Первичные материалы
+        $this->register("BASALT",		"VOLCANIC",			3.1,		0.98,		0.98,		0.07,		0.90,		0.92,	true,	true);
+        $this->register("TUFF",			"VOLCANIC",			2.2,		0.60,		0.55,		0.35,		0.55,		0.55,	true,	true);
         $this->register("GRANIT",		"IGNEOUS",			3.0,		0.95,		0.95,		0.08,		0.80,		0.90,	true,	false);
         $this->register("DIORITE",		"IGNEOUS",			2.8,		0.90,		0.90,		0.10,		0.70,		0.88,	true,	false);
         $this->register("ANDESITE",		"IGNEOUS",			2.7,		0.87,		0.87,		0.12,		0.68,		0.86,	true,	false);
         $this->register("GABBRO",		"IGNEOUS",			3.0,		0.96,		0.95,		0.07,		0.82,		0.91,	true,	false);
-        $this->register("BASALT",		"VOLCANIC",			3.1,		0.98,		0.98,		0.07,		0.90,		0.92,	true,	true);
-        $this->register("TUFF",			"VOLCANIC",			2.2,		0.60,		0.55,		0.35,		0.55,		0.55,	true,	true);
         $this->register("CALCITE",		"SEDIMENTARY",		2.0,		0.43,		0.40,		0.30,		0.45,		0.60,	true,	true);	// 
         $this->register("SAND",			"SEDIMENT",			1.0,		0.17,		0.10,		0.80,		0.15,		0.10,	true,	true);
         $this->register("GRAVEL",		"SEDIMENT",			1.4,		0.27,		0.20,		0.65,		0.25,		0.20,	true,	true);

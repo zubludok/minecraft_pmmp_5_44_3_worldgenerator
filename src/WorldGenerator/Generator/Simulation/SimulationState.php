@@ -85,14 +85,14 @@ final class SimulationState{
 	
 	// Используется: WorldGeneratorManager::generate(), SimulationSerializer::stateFromArray().
 	// Задача: сохраняет параметры симуляции и создаёт её подсистемы.
-    public function __construct(MassMap $map,ObjectLayout $objectLayout,int $landPercent,int $seed,ClimateSettings $climateSettings){
+    public function __construct(MassMap $map,ObjectLayout $objectLayout,int $landPercent,int $seed,ClimateSettings $climateSettings,int $waterLevel=0){
         $this->map = $map;
         $this->objectLayout = $objectLayout;
         $this->seed = $seed;
 		$this->landPercent = $landPercent;
         $this->climateSettings = $climateSettings;
         $this->cycleAxisSize = $map->getSizeX();
-        $this->formation=new FormationSimulation($map,$seed);
+        $this->formation=new FormationSimulation($map,$seed,$waterLevel);
         $this->islands = new IslandSimulation($map,$seed);
 		$this->organicLayerRule=new OrganicLayerRule($map->getRockRegistry());
     }
@@ -475,11 +475,11 @@ final class SimulationState{
 	/* Восстанавливает SimulationState из массива.
 	 * Карты, объекты и климат заполняются через SimulationSerializer.
 	 * @param array<string,mixed> $data */
-	public static function fromArray(array $data,MassMap $map,ObjectLayout $objectLayout,ClimateSettings $climateSettings): ?self{
+	public static function fromArray(array $data,MassMap $map,ObjectLayout $objectLayout,ClimateSettings $climateSettings,int $waterLevel=0): ?self{
 		if(!isset($data["stage"], $data["cycle"], $data["step"], $data["seed"])){
 			return null;
 		}
-		$sim = new self($map,$objectLayout,(int)($data["landPercent"] ?? 10),(int)$data["seed"],$climateSettings);
+		$sim=new self($map,$objectLayout,(int)($data["landPercent"]??10),(int)$data["seed"],$climateSettings,$waterLevel);
 		$sim->stage = (int)$data["stage"];
 		$sim->cycle = (int)$data["cycle"];
 		$sim->step = (int)$data["step"];
