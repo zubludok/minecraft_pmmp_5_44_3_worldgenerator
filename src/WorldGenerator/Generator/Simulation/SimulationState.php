@@ -231,6 +231,8 @@ final class SimulationState{
 			$this->formationProcessSucceeded = false;
 			return false;
 		}
+		// После Force устанавливаем сформированную органику.
+		$this->organicLayerRule->afterForce($this->map,$this->seed);
 		$this->islands->setFragments($fragments);
 		$this->islands->setFragmentDirections();
 		$this->stage = self::STAGE_ISLANDS;

@@ -263,4 +263,159 @@ final class OrganicLayerRule{
         $middleEnd=$sizeZ*0.75;
         return match($phase){1=>$z>=$middleStart && $z<$middleEnd,3=>$z<$quarter || $z>=$sizeZ-$quarter,default=>true};
     }
+	
+	
+    public function afterForce(MassMap $map,int $seed): void{
+        $sizeX=$map->getSizeX();
+        $sizeZ=$map->getSizeZ();
+        for($x=0;$x<$sizeX;$x++){
+            for($z=0;$z<$sizeZ;$z++){
+                $cell=$map->get($x,$z);
+                if($cell===null)continue;
+                $layers=$cell->getLayers();
+                foreach($layers as $index=>$layer){
+                    foreach(["SOLORGANIC","LIQORGANIC"] as $id){
+                        $mass=$layer->getComponentMass($id);
+                        if($mass<=self::EPSILON)continue;
+                        $development=$layer->getDevelopment();
+                        if($development<=5.0)continue;
+                        // Сложная органика: случайное смещение на один слой.
+                        if($development<=10.0){
+                            $direction=$this->randomBit($seed,$x,$z,$id,$index,0)===0?-1:1;
+                            $targetIndex=max(0,min(count($layers)-1,$index+$direction));
+                            if($targetIndex===$index)continue;
+                            $this->moveOrganic(
+                                $cell,
+                                $cell,
+                                $id,
+                                $targetIndex
+                            );
+                            $layers=$cell->getLayers();
+                            break;
+                        }
+
+                        if($id==="SOLORGANIC"){
+                            if($this->hasAdjacentWater($map,$x,$z))continue;
+                            $targetIndex=$this->isWaterSector($layers)?0:count($layers);
+                            $this->moveOrganic(
+                                $cell,
+                                $cell,
+                                $id,
+                                $targetIndex
+                            );
+                            $layers=$cell->getLayers();
+                            break;
+                        }
+                        // LIQORGANIC: половина случаев остаётся на месте.
+                        if($this->randomBit(
+                            $seed,$x,$z,$id,$index,1
+                        )===0)continue;
+                        $waterPosition=$this->findNearestWater($map,$x,$z);
+                        if($waterPosition===null)continue;
+                        $target=$map->get(
+                            $waterPosition[0],
+                            $waterPosition[1]
+                        );
+                        if($target===null)continue;
+                        $targetLayers=$target->getLayers();
+                        $waterIndex=$this->findWaterLayerIndex($targetLayers);
+                        if($waterIndex===null)continue;
+                        // Размещаем органику непосредственно над водой.
+                        $this->moveOrganic(
+                            $cell,
+                            $target,
+                            $id,
+                            $waterIndex+1
+                        );
+                        $layers=$cell->getLayers();
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    private function moveOrganic(
+        MassCell $source,
+        MassCell $target,
+        string $id,
+        int $targetIndex
+    ): void{
+        $sourceLayers=$source->getLayers();
+        $organic=null;
+        foreach($sourceLayers as $layer){
+            $mass=$layer->getComponentMass($id);
+            if($mass<=self::EPSILON)continue;
+            $organic=$layer->extractComponentMass($id,$mass);
+            break;
+        }
+        if($organic===null)return;
+        $sourceLayers=array_values(array_filter($sourceLayers,static fn(RockLayer $layer):bool=>$layer->getTotalMass()>self::EPSILON));
+        $source->setLayers($sourceLayers);
+        $targetLayers=$target->getLayers();
+        $targetIndex=max(0,min(count($targetLayers),$targetIndex));
+        array_splice($targetLayers,$targetIndex,0,[$organic]);
+        $target->setLayers($targetLayers);
+    }
+
+    private function hasAdjacentWater(
+        MassMap $map,
+        int $x,
+        int $z
+    ): bool{
+        for($dx=-1;$dx<=1;$dx++){
+            for($dz=-1;$dz<=1;$dz++){
+                if($dx===0 && $dz===0)continue;
+
+                $cell=$map->get($x+$dx,$z+$dz);
+                if($cell===null)continue;
+
+                if($this->isWaterSector($cell->getLayers())){
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private function findNearestWater(
+        MassMap $map,
+        int $x,
+        int $z
+    ): ?array{
+        $nearest=null;
+        $nearestDistance=PHP_INT_MAX;
+        for($tx=0;$tx<$map->getSizeX();$tx++){
+            for($tz=0;$tz<$map->getSizeZ();$tz++){
+                $cell=$map->get($tx,$tz);
+                if($cell===null)continue;
+                $layers=$cell->getLayers();
+                if(!$this->isWaterSector($layers))continue;
+                $distance=abs($tx-$x)+abs($tz-$z);
+                if($distance<$nearestDistance){
+                    $nearestDistance=$distance;
+                    $nearest=[$tx,$tz];
+                }
+            }
+        }
+        return $nearest;
+    }
+
+    private function findWaterLayerIndex(array $layers): ?int{
+        for($i=count($layers)-1;$i>=0;$i--){
+            if($this->isWaterLayer($layers[$i]))return $i;
+        }
+        return null;
+    }
+
+    private function randomBit(
+        int $seed,
+        int $x,
+        int $z,
+        string $id,
+        int $index,
+        int $salt
+    ): int{
+        return (int)(sprintf("%u",crc32("$seed:$x:$z:$id:$index:$salt"))%2);
+    }
 }
