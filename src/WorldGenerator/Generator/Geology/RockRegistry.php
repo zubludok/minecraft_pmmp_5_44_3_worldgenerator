@@ -55,8 +55,10 @@ final class RockRegistry{
         $this->register("EMPTY",		"VOID",				0.0,		0.0,		0.0,		0.0,		0.0,		0.0,	false,	false,	false);
         $this->register("WATER",		"FLUID",			1.0,		0.0,		0.0,		0.0,		0.0,		0.0,	false,	false,	false);
 		// Флора и фауна
-        $this->register("LIQORGANIC",	"FLUID",			1.0,		0.9,		0.0,		0.2,		0.0,		0.7,	true,	false);	// Нефт, газ
-        $this->register("SOLORGANIC",	"FLUID",			1.0,		0.5,		0.1,		0.1,		0.0,		0.1,	true,	false);	// Серый уголь, каменный уголь, сера
+        $this->register("LIQORGANIC",	"FLUID",			1.0,		0.9,		0.0,		0.2,		0.0,		0.7,	true,	false);	
+		$this->register("DEADSOLORGANIC","SEDIMENTARY",		1.2,		0.25,		0.15,		0.75,		0.15,		0.65,	false,	true);	// Нефт, газ
+        $this->register("SOLORGANIC",	"FLUID",			1.0,		0.5,		0.1,		0.1,		0.0,		0.1,	true,	false);	
+		$this->register("DEADLIQORGANIC","SEDIMENTARY",		1.1,		0.20,		0.10,		0.80,		0.10,		0.55,	false,	true);	// Серый уголь, каменный уголь, сера
         // В первоначальной генерации не участвует (заглушка на случай отсутсвия материала).
         $this->register("STONE",		"LEGACY",			2.5,		0.83,		0.83,		0.15,		0.65,		0.85,	false,	false);
     }

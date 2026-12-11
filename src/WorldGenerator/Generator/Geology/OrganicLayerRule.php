@@ -45,133 +45,222 @@ final class OrganicLayerRule{
 	20+		Разумная ступень - не превращается в DEADSOLORGANIC или LIQORGANIC даже если оказывается в неподходящих условиях, продолжает расти.
 	То есть, сначало запускается force с переносом пород, если development выше 10 - слой игнорируется, если ниже, перемещается с остальными породами.
 	После force органика выше 10 перемещается своим правилом.
-	*/
+	*/	
 	
     private RockRegistry $rockRegistry;
+    private const EPSILON=0.000001;
+    private bool $spawningDisabled=false;
 
-    public function __construct(RockRegistry $rockRegistry){
-        $this->rockRegistry=$rockRegistry;
-    }
+    public function __construct(RockRegistry $rockRegistry){$this->rockRegistry=$rockRegistry;}
+    public function isSpawningDisabled(): bool{return $this->spawningDisabled;}
 
-    // Первоначальное покрытие всей карты.
-    public function seed(MassMap $map): void{
-        for($x=0;$x<$map->getSizeX();$x++){
-            for($z=0;$z<$map->getSizeZ();$z++){
+    public function advance(MassMap $map,int $phase): void{
+        $sizeX=$map->getSizeX();
+        $sizeZ=$map->getSizeZ();
+        $growthStep=1.0/max(1,$sizeX);
+        // Сначала обрабатываем уже существующую органику.
+        for($x=0;$x<$sizeX;$x++){
+            for($z=0;$z<$sizeZ;$z++){
                 $cell=$map->get($x,$z);
                 if($cell===null)continue;
                 $layers=$cell->getLayers();
-                $top=$layers[count($layers)-1]??null;
-                if($top instanceof RockLayer && $this->isOrganicLayer($top))continue;
-                $id=$this->getOrganicIdAt($layers,count($layers));
+                if($layers===[])continue;
+                $waterSector=$this->isWaterSector($layers);
+                // Наземная органика, попавшая в воду, опускается на дно.
+                if($waterSector){
+                    $layers=$this->sinkSoilOrganic($layers);
+                }
+                foreach($layers as $index=>$layer){
+                    $this->processOrganicLayer(
+                        $layers,
+                        $index,
+                        $waterSector,
+                        $growthStep
+                    );
+                }
+                $layers=array_values(array_filter($layers,static fn(RockLayer $layer):bool=>$layer->getTotalMass()>self::EPSILON));
+                $cell->setLayers($layers);
+            }
+        }
+
+        // Спавн прекращается сразу, как только любой живой слой достиг 10.
+        if(!$this->spawningDisabled){
+            $this->spawningDisabled=$this->hasDevelopedOrganic($map);
+        }
+
+        if($this->spawningDisabled)return;
+
+        // Затем создаём новую органику в разрешённых климатом секторах.
+        for($x=0;$x<$sizeX;$x++){
+            for($z=0;$z<$sizeZ;$z++){
+                if(!$this->shouldSpawn($z,$sizeZ,$phase))continue;
+                $cell=$map->get($x,$z);
+                if($cell===null)continue;
+                $layers=$cell->getLayers();
+                $waterSector=$this->isWaterSector($layers);
+                if($this->hasOrganicForSpawn($layers,$waterSector))continue;
+                $id=$waterSector?"LIQORGANIC":"SOLORGANIC";
                 $cell->addLayer(RockLayer::single($this->rockRegistry->get($id),1.0));
             }
         }
     }
 
-    // Обработка одного завершённого климатического хода.
-    // 0 — нейтральная, 1 — холодная, 2 — нейтральная, 3 — горячая.
-    public function advance(MassMap $map,int $phase): void{
+    private function processOrganicLayer(
+        array &$layers,
+        int $index,
+        bool $waterSector,
+        float $growthStep
+    ): void{
+        $layer=$layers[$index]??null;
+        if(!$layer instanceof RockLayer)return;
+        $above=$layers[$index+1]??null;
+        $below=$layers[$index-1]??null;
+        foreach(["SOLORGANIC","LIQORGANIC"] as $id){
+            $mass=$layer->getComponentMass($id);
+            if($mass<=self::EPSILON)continue;
+            $development=$this->getDevelopment($layer);
+            if($development<20.0){
+                if($id==="SOLORGANIC"){
+                    if($this->hasSolidRock($above)){
+                        $this->replaceOrganic($layer,$id,"DEADSOLORGANIC");
+                        continue;
+                    }
+                }else{
+                    $hasWater=$this->isWaterLayer($above) || $this->isWaterLayer($below);
+                    if(!$hasWater){
+                        $this->replaceOrganic($layer,$id,"DEADLIQORGANIC");
+                        continue;
+                    }
+                }
+            }
+            // Наземная органика в водном секторе не развивается.
+            if($id==="SOLORGANIC" && $waterSector)continue;
+            // Водная органика на сухой поверхности не развивается.
+            if($id==="LIQORGANIC" && !$waterSector){$isSurface=$this->isSurfaceLayer($layers,$index);if($isSurface)continue;}
+            $canGrow=match($id){
+                "SOLORGANIC"=>($above===null || $above->isEmpty()) && !$this->isWaterLayer($below),
+                "LIQORGANIC"=>$this->isWaterLayer($above) || $this->isWaterLayer($below),
+                default=>false
+            };
+            if(!$canGrow)continue;
+            $layer->addComponent($this->rockRegistry->get($id),$growthStep);
+            $this->addDevelopment($layer,$growthStep);
+        }
+    }
+
+    private function sinkSoilOrganic(array $layers): array{
+        $soil=[];
+        foreach($layers as $index=>$layer){
+            if(!$layer->hasComponent("SOLORGANIC"))continue;
+            $mass=$layer->getComponentMass("SOLORGANIC");
+            $part=$layer->extractComponentMass("SOLORGANIC",$mass);
+            if($part!==null){
+                $part->setDevelopment($this->getDevelopment($layer));
+                $soil[]=$part;
+            }
+        }
+        $layers=array_values(array_filter($layers,static fn(RockLayer $layer):bool=>$layer->getTotalMass()>self::EPSILON));
+        // Органика помещается под остальные слои.
+        return array_merge($soil,$layers);
+    }
+
+    private function hasDevelopedOrganic(MassMap $map): bool{
         for($x=0;$x<$map->getSizeX();$x++){
             for($z=0;$z<$map->getSizeZ();$z++){
                 $cell=$map->get($x,$z);
                 if($cell===null)continue;
-                $layers=$cell->getLayers();
-                if($layers===[])continue;
-                // Органика опускается максимум на один слой.
-                for($i=count($layers)-1;$i>0;$i--){
-                    if(!$this->isOrganicLayer($layers[$i]))continue;
-                    if($this->isOrganicLayer($layers[$i-1]))continue;
-                    [$layers[$i-1],$layers[$i]]=[$layers[$i],$layers[$i-1]];
-                }
-                // Контактные реакции.
-                foreach($layers as $index=>$layer){
-                    if(!$this->isOrganicLayer($layer))continue;
-                    $mass=$layer->getComponentMass("LIQORGANIC")
-                        +$layer->getComponentMass("SOLORGANIC");
-                    if($mass<=0.0)continue;
-					// Сохраняем исходный тип органики.
-					// LIQORGANIC остаётся LIQORGANIC, SOLORGANIC остаётся SOLORGANIC.
-					$organicId=$layer->getComponentMass("LIQORGANIC")>0.0 ? "LIQORGANIC" : "SOLORGANIC";
-					$change=0.0;
-					// Слой снизу.
-					// Проверяем условие роста по типу органики.
-					$above=$layers[$index+1]??null;
-					$canGrow=match($organicId){
-						"SOLORGANIC"=>$above===null || $above->isEmpty(),
-						"LIQORGANIC"=>$above!==null && $above->getWaterMass()>0.0,
-						default=>false
-					};
-					$change=0.0;
-					if($canGrow){
-						// Слой снизу.
-						if($index>0){
-							$below=$layers[$index-1];
-							if($below->getWaterMass()>0.0)$change+=1.0;
-							if($this->hasVolcanicRock($below))$change+=1.0;
-						}
-						// Слой сверху.
-						if($above!==null){
-							if($above->getWaterMass()>0.0)$change+=1.0;
-							if($this->hasVolcanicRock($above))$change-=1.0;
-						}
-					}
-					if($change>0.0){
-						$layer->addComponent($this->rockRegistry->get($organicId),$change);
-					}elseif($change<0.0){
-						$layer->removeComponentMass($organicId,abs($change));
-					}
-                }
-                // Удаляем опустевшие слои.
-                $layers=array_values(array_filter(
-                    $layers,
-                    static fn(RockLayer $layer):bool=>$layer->getTotalMass()>0.000001
-                ));
-                // Климатическое восполнение поверхности.
-                if($this->shouldSpawn($z,$map->getSizeZ(),$phase)){
-                    $top=$layers[count($layers)-1]??null;
-                    if(!$top instanceof RockLayer || !$this->isOrganicLayer($top)){
-                        $id=$this->getOrganicIdAt($layers,count($layers));
-                        $layers[]=RockLayer::single($this->rockRegistry->get($id),1.0);
+                foreach($cell->getLayers() as $layer){
+                    if(($layer->hasComponent("SOLORGANIC") || $layer->hasComponent("LIQORGANIC")) && $this->getDevelopment($layer)>=10.0){
+                        return true;
                     }
                 }
-                $cell->setLayers($layers);
-            }
-        }
-    }
-
-    private function isOrganicLayer(RockLayer $layer): bool{
-        return $layer->hasComponent("LIQORGANIC") || $layer->hasComponent("SOLORGANIC");
-    }
-
-    // Определяет тип органики относительно воды.
-    private function getOrganicIdAt(array $layers,int $index): string{
-        foreach($layers as $i=>$layer){
-            if($layer->getWaterMass()<=0.0)continue;
-            // Органика находится на уровне воды, ниже неё
-            // или непосредственно над водным слоем.
-            if($i>=$index || $i===$index-1){
-                return "LIQORGANIC";
-            }
-        }
-        return "SOLORGANIC";
-    }
-
-    private function hasVolcanicRock(RockLayer $layer): bool{
-        foreach($layer->getComponents() as $component){
-            if($component->getRock()->getCategory()==="VOLCANIC"){
-                return true;
             }
         }
         return false;
     }
 
+    private function hasOrganicForSpawn(
+        array $layers,
+        bool $waterSector
+    ): bool{
+        if($layers===[])return false;
+        $topIndex=count($layers)-1;
+        $top=$layers[$topIndex];
+        // Любая органика на поверхности блокирует спавн,
+        // кроме неподходящего для данного типа сектора вида.
+        if($this->hasAnyOrganic($top)){
+            if($waterSector && $top->hasComponent("SOLORGANIC")){
+                // SOLORGANIC на поверхности воды не блокирует спавн.
+            }elseif(!$waterSector && $top->hasComponent("LIQORGANIC")){
+                // LIQORGANIC на поверхности суши не блокирует спавн.
+            }else{
+                return true;
+            }
+        }
+        // SOLORGANIC под поверхностью воды считается присутствующей.
+        if($waterSector){
+            for($i=0;$i<$topIndex;$i++){
+                if($layers[$i]->hasComponent("SOLORGANIC"))return true;
+            }
+        }
+        return false;
+    }
+
+    private function hasAnyOrganic(RockLayer $layer): bool{
+        foreach([
+            "SOLORGANIC",
+            "LIQORGANIC",
+            "DEADSOLORGANIC",
+            "DEADLIQORGANIC"
+        ] as $id){
+            if($layer->hasComponent($id))return true;
+        }
+        return false;
+    }
+
+    private function isWaterSector(array $layers): bool{
+        for($i=count($layers)-1;$i>=0;$i--){
+            $layer=$layers[$i];
+            if($layer->isEmpty())continue;
+            return $this->isWaterLayer($layer);
+        }
+        return false;
+    }
+
+    private function isWaterLayer(?RockLayer $layer): bool{
+        return $layer!==null && ($layer->isWater() || $layer->getWaterMass()>0.0);
+    }
+
+    private function hasSolidRock(?RockLayer $layer): bool{
+        return $layer!==null
+            && !$layer->isEmpty()
+            && !$this->isWaterLayer($layer)
+            && $layer->getSolidMass()>self::EPSILON;
+    }
+
+    private function isSurfaceLayer(array $layers,int $index): bool{
+        for($i=count($layers)-1;$i>$index;$i--){
+            if(!$layers[$i]->isEmpty())return false;
+        }
+        return true;
+    }
+
+    private function replaceOrganic(
+        RockLayer $layer,
+        string $from,
+        string $to
+    ): void{
+        $mass=$layer->removeComponentMass($from,$layer->getComponentMass($from));
+        if($mass<=self::EPSILON)return;
+        $layer->addComponent($this->rockRegistry->get($to),$mass);
+    }
+
+    private function getDevelopment(RockLayer $layer): float{return $layer->getDevelopment();}
+    private function addDevelopment(RockLayer $layer,float $amount): void{$layer->addDevelopment($amount);}
     private function shouldSpawn(int $z,int $sizeZ,int $phase): bool{
-        $northEnd=intdiv($sizeZ,4);
-        $southStart=$sizeZ-intdiv($sizeZ,4);
-        return match($phase){
-            1=>$z>=$northEnd && $z<$southStart,
-            3=>$z<$northEnd || $z>=$southStart,
-            default=>true
-        };
+        $quarter=$sizeZ*0.25;
+        $middleStart=$sizeZ*0.25;
+        $middleEnd=$sizeZ*0.75;
+        return match($phase){1=>$z>=$middleStart && $z<$middleEnd,3=>$z<$quarter || $z>=$sizeZ-$quarter,default=>true};
     }
 }

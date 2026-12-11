@@ -14,7 +14,8 @@ final class RockLayer{
     private float $fraction=0.5;
     private float $waterImpact=0.0;
     private float $waterContent=0.0;
-
+	private float $development=0.0;
+	
     /** @param RockComponent[] $components */
     public function __construct(array $components){
         foreach($components as $component){
@@ -25,9 +26,7 @@ final class RockLayer{
         }
     }
 
-    public static function single(RockType $rock,float $mass): self{
-        return new self([new RockComponent($rock,$mass)]);
-    }
+    public static function single(RockType $rock,float $mass): self{return new self([new RockComponent($rock,$mass)]);}
 
     public function copy(): self{
         $copy=new self($this->getComponents());
@@ -36,6 +35,7 @@ final class RockLayer{
         $copy->setFraction($this->fraction);
         $copy->setWaterImpact($this->waterImpact);
         $copy->setWaterContent($this->waterContent);
+		$copy->setDevelopment($this->development);
         return $copy;
     }
 
@@ -58,15 +58,11 @@ final class RockLayer{
         return $removed;
     }
 
-    public function getComponent(string $id): ?RockComponent{
-        return $this->components[$id]??null;
-    }
+    public function getComponent(string $id): ?RockComponent{return $this->components[$id]??null;}
 
     /** @return RockComponent[] */
-    public function getComponents(): array{
-        return array_values($this->components);
-    }
-
+    public function getComponents(): array{return array_values($this->components);}
+	
 	public function getComponentMass(string $id): float{
 		$component=$this->components[$id]??null;
 		return $component?->getMass()??0.0;
@@ -91,13 +87,8 @@ final class RockLayer{
         return $total;
     }
 
-    public function getWaterMass(): float{
-        return $this->getComponentMass("WATER");
-    }
-
-    public function getEmptyMass(): float{
-        return $this->getComponentMass("EMPTY");
-    }
+    public function getWaterMass(): float{return $this->getComponentMass("WATER");}
+    public function getEmptyMass(): float{return $this->getComponentMass("EMPTY");}
 
     public function getWeight(): float{
         $weight=0.0;
@@ -117,31 +108,16 @@ final class RockLayer{
         return $value/$mass;
     }
 
-    public function isEmpty(): bool{
-        return $this->components!==[] && count($this->components)===1 && isset($this->components["EMPTY"]);
-    }
-
-    public function isWater(): bool{
-        return $this->components!==[] && count($this->components)===1 && isset($this->components["WATER"]);
-    }
-
-    public function isSolid(): bool{
-        return $this->getSolidMass()>0.0;
-    }
-
-    public function isWaterBearing(): bool{
-        return $this->waterContent>0.0;
-    }
-
-    public function hasComponent(string $id): bool{
-        return isset($this->components[$id]);
-    }
+    public function isEmpty(): bool{return $this->components!==[] && count($this->components)===1 && isset($this->components["EMPTY"]);}
+    public function isWater(): bool{return $this->components!==[] && count($this->components)===1 && isset($this->components["WATER"]);}
+    public function isSolid(): bool{return $this->getSolidMass()>0.0;}
+    public function isWaterBearing(): bool{return $this->waterContent>0.0;}
+    public function hasComponent(string $id): bool{return isset($this->components[$id]);}
 
     // Извлекает часть всех компонентов пропорционально их массе.
     public function extractPortion(float $mass): ?self{
         $total=$this->getTotalMass();
         if($total<=0.0 || $mass<=0.0)return null;
-
         $take=min($mass,$total);
         $ratio=$take/$total;
         $extracted=[];
@@ -151,7 +127,6 @@ final class RockLayer{
             $extracted[]=new RockComponent($component->getRock(),$part);
             $this->removeComponentMass($id,$part);
         }
-
         $result=new self($extracted);
         $result->setCompression($this->compression);
         $result->setStress($this->stress*$ratio);
@@ -160,36 +135,22 @@ final class RockLayer{
         $result->setWaterContent($this->waterContent*$ratio);
         $this->stress*=(1.0-$ratio);
         $this->waterContent*=(1.0-$ratio);
+		$result->setDevelopment($this->development);
         return $result;
     }
 
     // Извлекает только твёрдые компоненты, сохраняя их пропорции.
-	public function extractSolidMass(float $mass): ?self{
-		return $this->extractMatchingMass(	// Это не позволяет обычному извлечению твёрдой массы случайно поглощать органику. Как? Органика переносится отдельно. Фиг знает что лучше.
-			$mass,
-			static fn(RockType $rock):bool=>
-				$rock->isSolid() &&
-				!in_array($rock->getId(),["LIQORGANIC","SOLORGANIC"],true)
-		);
-	}
-
-    public function extractWaterMass(): ?self{
-        return $this->extractComponentMass("WATER",$this->getWaterMass());
-    }
-
-    public function extractEmptyMass(float $mass): ?self{
-        return $this->extractComponentMass("EMPTY",$mass);
-    }
+	public function extractSolidMass(float $mass): ?self{return $this->extractMatchingMass($mass,fn(RockType $rock):bool=>$rock->isSolid() && (!in_array($rock->getId(),["LIQORGANIC","SOLORGANIC"],true) || $this->development<=10.0));}
+    public function extractWaterMass(): ?self{return $this->extractComponentMass("WATER",$this->getWaterMass());}
+    public function extractEmptyMass(float $mass): ?self{return $this->extractComponentMass("EMPTY",$mass);}
 
     public function extractComponentMass(string $id,float $mass): ?self{
         $component=$this->components[$id]??null;
         if($component===null || $mass<=0.0)return null;
-
         $take=min($mass,$component->getMass());
         $ratio=$take/$this->getTotalMass();
         $rock=$component->getRock();
         $this->removeComponentMass($id,$take);
-
         $result=self::single($rock,$take);
         $result->setCompression($this->compression);
         $result->setStress($this->stress*$ratio);
@@ -198,6 +159,7 @@ final class RockLayer{
         $result->setWaterContent($this->waterContent*$ratio);
         $this->stress*=(1.0-$ratio);
         $this->waterContent*=(1.0-$ratio);
+		$result->setDevelopment($this->development);
         return $result;
     }
 
@@ -207,11 +169,9 @@ final class RockLayer{
             if($predicate($component->getRock()))$available+=$component->getMass();
         }
         if($available<=0.0 || $mass<=0.0)return null;
-
         $take=min($mass,$available);
         $ratio=$take/$available;
         $extracted=[];
-
         foreach($this->components as $id=>$component){
             if(!$predicate($component->getRock()))continue;
             $part=$component->getMass()*$ratio;
@@ -219,7 +179,6 @@ final class RockLayer{
             $extracted[]=new RockComponent($component->getRock(),$part);
             $this->removeComponentMass($id,$part);
         }
-
         $layerRatio=$take/max(0.000001,$this->getTotalMass()+$take);
         $result=new self($extracted);
         $result->setCompression($this->compression);
@@ -229,6 +188,7 @@ final class RockLayer{
         $result->setWaterContent($this->waterContent*$layerRatio);
         $this->stress*=(1.0-$layerRatio);
         $this->waterContent*=(1.0-$layerRatio);
+		$result->setDevelopment($this->development);
         return $result;
     }
 
@@ -236,14 +196,13 @@ final class RockLayer{
         $a=$this->getTotalMass();
         $b=$other->getTotalMass();
         $total=$a+$b;
+		$this->development=($this->development*$a+$other->development*$b)/$total;
         if($total<=0.0)return;
-
         $this->compression=($this->compression*$a+$other->compression*$b)/$total;
         $this->fraction=($this->fraction*$a+$other->fraction*$b)/$total;
         $this->waterImpact=($this->waterImpact*$a+$other->waterImpact*$b)/$total;
         $this->stress+=$other->stress;
         $this->waterContent=min($total,$this->waterContent+$other->waterContent);
-
         foreach($other->components as $component){
             $this->addComponent($component->getRock(),$component->getMass());
         }
@@ -253,12 +212,7 @@ final class RockLayer{
         $a=$this->getTotalMass();
         $b=$other->getTotalMass();
         if($a<=0.0 || $b<=0.0)return false;
-
-        $ids=array_unique(array_merge(
-            array_keys($this->components),
-            array_keys($other->components)
-        ));
-
+        $ids=array_unique(array_merge(array_keys($this->components),array_keys($other->components)));
         foreach($ids as $id){
             if(abs($this->getComponentShare($id)-$other->getComponentShare($id))>0.001){
                 return false;
@@ -270,23 +224,20 @@ final class RockLayer{
     public function getCompression(): float{return $this->compression;}
     public function setCompression(float $v): void{$this->compression=max(0.0,min(1.0,$v));}
     public function addCompression(float $v): void{$this->setCompression($this->compression+$v);}
-
     public function getStress(): float{return $this->stress;}
     public function setStress(float $v): void{$this->stress=max(0.0,$v);}
     public function addStress(float $v): void{$this->stress=max(0.0,$this->stress+$v);}
-
     public function getFraction(): float{return $this->fraction;}
     public function setFraction(float $v): void{$this->fraction=max(0.0,min(1.0,$v));}
-
     public function getWaterImpact(): float{return $this->waterImpact;}
     public function setWaterImpact(float $v): void{$this->waterImpact=max(0.0,$v);}
     public function addWaterImpact(float $v): void{$this->setWaterImpact($this->waterImpact+$v);}
-
     public function getWaterContent(): float{return $this->waterContent;}
-    public function setWaterContent(float $v): void{
-        $this->waterContent=max(0.0,min($this->getSolidMass(),$v));
-    }
-    public function addWaterContent(float $v): void{
-        $this->setWaterContent($this->waterContent+$v);
-    }
+    public function setWaterContent(float $v): void{$this->waterContent=max(0.0,min($this->getSolidMass(),$v));}
+    public function addWaterContent(float $v): void{$this->setWaterContent($this->waterContent+$v);}
+	public function getDevelopment(): float{return $this->development;}
+	public function setDevelopment(float $value): void{$this->development=max(0.0,$value);}
+	public function addDevelopment(float $value): void{$this->setDevelopment($this->development+$value);}
+	public function isOrganic(): bool{return $this->hasComponent("SOLORGANIC") || $this->hasComponent("LIQORGANIC");}
+	public function isDeadOrganic(): bool{return $this->hasComponent("DEADSOLORGANIC") || $this->hasComponent("DEADLIQORGANIC");}
 }

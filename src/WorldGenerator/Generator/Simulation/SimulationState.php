@@ -191,14 +191,15 @@ final class SimulationState{
         return true;
     }
 
-    public function stepIslands(): bool{
+	public function stepIslands(): bool{
 		$result=$this->islands->step($this->totalSteps);
 		if($result && $this->islands->isCycleCompleted()){
-			$this->organicPhase=($this->organicPhase+1)%4;
 			$this->organicLayerRule->advance($this->map,$this->organicPhase);
+			$this->organicPhase=($this->organicPhase+1)%4;
 		}
 		return $result;
 	}
+	
 	public function getOrganicPhase(): int{return $this->organicPhase;}
 	public function setOrganicPhase(int $phase): void{$this->organicPhase=(($phase%4)+4)%4;}
 	
@@ -281,42 +282,26 @@ final class SimulationState{
 		array $phenomenonSettings
 	): bool{
 		$previousStage = $this->stage;
-
 		switch($previousStage){
 			case self::STAGE_YEARS:
 				$this->stage = self::STAGE_ISLANDS;
-
-				$success = $this->completeYearMapsStage(
-					$baseMaps,
-					$landscapeMap
-				);
+				$success = $this->completeYearMapsStage($baseMaps,$landscapeMap);
 				break;
 
 			case self::STAGE_SEASONS:
 				$this->stage = self::STAGE_YEARS;
-
-				$success = $this->completeSeasonalStage(
-					$seasonalHumiditySettings,
-					$waterLevel
-				);
+				$success = $this->completeSeasonalStage($seasonalHumiditySettings,$waterLevel);
 				break;
 
 			case self::STAGE_DAY_NIGHT:
 				$this->stage = self::STAGE_SEASONS;
-
-				$success = $this->completeDayNightStage(
-					$dayNightSettings
-				);
+				$success = $this->completeDayNightStage($dayNightSettings);
 				break;
 
 			case self::STAGE_PHENOMENA:
 				$this->stage = self::STAGE_DAY_NIGHT;
-
-				$success = $this->completePhenomenaStage(
-					$phenomenonSettings
-				);
+				$success = $this->completePhenomenaStage($phenomenonSettings);
 				break;
-
 			default:
 				return false;
 		}
@@ -325,7 +310,6 @@ final class SimulationState{
 			$this->stage = $previousStage;
 			return false;
 		}
-
 		return true;
 	}
 
@@ -404,29 +388,22 @@ final class SimulationState{
 		){
 			return false;
 		}
-
 		$maps = (new ClimateDayNightGenerator())->generate(
 			$this->climateSeasonalMaps,
 			$this->climateLandscapeMap,
 			$settings
 		);
-
 		foreach(['normal', 'hot', 'cold'] as $year){
 			foreach(['spring', 'summer', 'autumn', 'winter'] as $season){
 				foreach(['day', 'night'] as $time){
-					if(
-						!isset($maps[$year][$season][$time])
-						|| !$maps[$year][$season][$time] instanceof ClimateDayNightMap
-					){
+					if(!isset($maps[$year][$season][$time]) || !$maps[$year][$season][$time] instanceof ClimateDayNightMap){
 						return false;
 					}
 				}
 			}
 		}
-
 		$this->climateDayNightMaps = $maps;
 		$this->stage = self::STAGE_DAY_NIGHT;
-
 		return true;
 	}
 	
@@ -439,9 +416,7 @@ final class SimulationState{
 		){
 			return false;
 		}
-
 		$generator = new \WorldGenerator\Generator\Climate\ClimatePhenomenonGenerator();
-
 		$regions = $generator->generate(
 			$this->climateSeasonalMaps,
 			$this->climateHumidityMaps,
@@ -449,10 +424,8 @@ final class SimulationState{
 			$this->seed,
 			$settings
 		);
-
 		$this->climatePhenomenonRegions = $regions;
 		$this->stage = self::STAGE_PHENOMENA;
-
 		return true;
 	}
 	

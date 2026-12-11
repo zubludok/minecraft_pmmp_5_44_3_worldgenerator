@@ -39,7 +39,7 @@ use WorldGenerator\Generator\Geology\RockComponent;
 
 final class SimulationSerializer{
 
-	private const FORMAT_VERSION = 3;
+	private const FORMAT_VERSION = 4;
 
 	public function __construct(private RockRegistry $rockRegistry){}
 
@@ -225,7 +225,8 @@ final class SimulationSerializer{
 			"stress"=>$layer->getStress(),
 			"fraction"=>$layer->getFraction(),
 			"waterImpact"=>$layer->getWaterImpact(),
-			"waterContent"=>$layer->getWaterContent()
+			"waterContent"=>$layer->getWaterContent(),
+			"development"=>$layer->getDevelopment()
 		];
 	}
 
@@ -243,6 +244,7 @@ final class SimulationSerializer{
 		$layer->setFraction((float)$data["fraction"]);
 		$layer->setWaterImpact((float)$data["waterImpact"]);
 		$layer->setWaterContent((float)$data["waterContent"]);
+		$layer->setDevelopment((float)$data["development"]);
 		return $layer;
 	}
 
