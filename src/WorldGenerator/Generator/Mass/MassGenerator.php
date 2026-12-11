@@ -69,7 +69,7 @@ final class MassGenerator{
 		}
 		$this->fillLandArea();
 		$this->generateStructures();
-		(new OrganicLayerRule($this->rockRegistry))->seed($this->map);
+		(new OrganicLayerRule($this->rockRegistry))->advance($this->map,0);
 		return $this->map;
 	}
 
