@@ -92,7 +92,7 @@ final class VolcanoProcess{
 		$cell=$this->map->get($x,$z);
 		if($cell===null)return;
 		$this->metamorphoseInitialLayers($cell);
-		$basaltMass=$this->randomizer->getInt(max(1,(int)floor($this->waterLevel*0.3)),max(1,(int)ceil($this->waterLevel*0.5)));	// Объём создаваемой массы при извержении
+		$basaltMass=$this->randomizer->getInt(max(1,(int)floor($this->waterLevel*0.5)),max(1,(int)ceil($this->waterLevel*0.5)));	// Объём создаваемой массы при извержении
 		$cell->addSolidMass([RockLayer::single($this->map->getRockRegistry()->get("BASALT"),(float)$basaltMass)]);
 		[$dx,$dz]=$this->getWindDirection($x,$z);
 		$this->recordEruption($cell,self::SHIELD,$dx,$dz,0);

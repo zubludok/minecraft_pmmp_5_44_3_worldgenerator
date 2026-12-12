@@ -89,7 +89,6 @@ final class MapViewport{
 		foreach($cell->getTechnicalLayer()->getPhenomena() as $phenomenon){
 			if(($phenomenon['type']??null)==='volcano_eruption'){
 				$volcanoType=$phenomenon['volcanoType']??null;
-				break;
 			}
 		}
 		$data = [

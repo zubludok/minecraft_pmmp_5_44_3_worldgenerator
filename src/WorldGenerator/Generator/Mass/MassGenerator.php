@@ -66,7 +66,7 @@ final class MassGenerator{
 		}
 		$this->fillLandArea();
 		$this->generateStructures();
-		(new OrganicLayerRule($this->rockRegistry))->advance($this->map,0);
+		(new OrganicLayerRule($this->rockRegistry))->spawnInitial($this->map,0);	// для постоянного респавна органики в пустых секторах (new OrganicLayerRule($this->rockRegistry))->advance($this->map,0);
 		return $this->map;
 	}
 

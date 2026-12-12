@@ -90,14 +90,14 @@ final class Force{
 			$targetZ=$nextZ+$localZ;
 			$source=$map->get($sourceX,$sourceZ);
 			$target=$map->get($targetX,$targetZ);
-			if($source===null || $target===null){
+/* 			if($source===null || $target===null){
 				echo "[Formation][STEP ".$step."][TOTAL ".$totalSteps."] ".
 					"MOVEMENT_STOPPED: BOUNDARY ".
 					"source=".$sourceX.":".$sourceZ.
 					" target=".$targetX.":".$targetZ.
 					PHP_EOL;
 				return false;
-			}
+			} */
 			$sourceKey=$sourceX.":".$sourceZ;
 			$targetKey=$targetX.":".$targetZ;
 			if(!isset($affected[$sourceKey])){
@@ -128,13 +128,13 @@ final class Force{
 				"targetX"=>$targetX,
 				"targetZ"=>$targetZ
 			];
-			echo "[Formation][STEP ".$step."][TOTAL ".$totalSteps."] ".
+/* 			echo "[Formation][STEP ".$step."][TOTAL ".$totalSteps."] ".
 				"MOVE ".
 				$sourceX.":".$sourceZ.
 				" -> ".$targetX.":".$targetZ.
 				" percentage=".$percentage."%".
 				" requested=".$amount.
-				PHP_EOL;
+				PHP_EOL; */
 		}
 		// Сначала выполняем геологическое перемещение.
 		$this->geologicalEngine->process(

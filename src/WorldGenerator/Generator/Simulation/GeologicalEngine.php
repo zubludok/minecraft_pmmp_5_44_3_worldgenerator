@@ -87,7 +87,7 @@ final class GeologicalEngine{
 			$transfer["waterLayers"]=$waterLayers;
 			$transfer["actualAmount"]=$actualAmount;
 
-			echo "[GeologicalEngine][STEP ".$step."] ".
+/* 			echo "[GeologicalEngine][STEP ".$step."] ".
 				"TRANSFER ".
 				$transfer["sourceKey"].
 				" -> ".
@@ -95,7 +95,7 @@ final class GeologicalEngine{
 				" requested=".$transfer["amount"].
 				" actual=".$actualAmount.
 				" water=".count($waterLayers).
-				PHP_EOL;
+				PHP_EOL; */
 
 			$affected[$transfer["sourceKey"]]["amount"]+=$actualAmount;
 			$affected[$transfer["targetKey"]]["amount"]+=$actualAmount;

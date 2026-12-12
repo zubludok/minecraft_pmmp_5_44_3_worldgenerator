@@ -83,7 +83,7 @@ final class OrganicLayerRule{
             }
         }
 
-        // Спавн прекращается сразу, как только любой живой слой достиг 10.
+/*         // Спавн прекращается сразу, как только любой живой слой достиг 10.
         if(!$this->spawningDisabled){
             $this->spawningDisabled=$this->hasDevelopedOrganic($map);
         }
@@ -102,8 +102,29 @@ final class OrganicLayerRule{
                 $id=$waterSector?"LIQORGANIC":"SOLORGANIC";
                 $cell->addLayer(RockLayer::single($this->rockRegistry->get($id),1.0));
             }
-        }
+        } */
     }
+
+	public function spawnInitial(MassMap $map,int $phase): void{
+		$sizeX=$map->getSizeX();
+		$sizeZ=$map->getSizeZ();
+
+		for($x=0;$x<$sizeX;$x++){
+			for($z=0;$z<$sizeZ;$z++){
+				if(!$this->shouldSpawn($z,$sizeZ,$phase))continue;
+				$cell=$map->get($x,$z);
+				if($cell===null)continue;
+
+				$layers=$cell->getLayers();
+				$waterSector=$this->isWaterSector($layers);
+
+				if($this->hasOrganicForSpawn($layers,$waterSector))continue;
+
+				$id=$waterSector?"LIQORGANIC":"SOLORGANIC";
+				$cell->addLayer(RockLayer::single($this->rockRegistry->get($id),1.0));
+			}
+		}
+	}
 
     private function processOrganicLayer(
         array &$layers,
