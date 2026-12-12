@@ -108,6 +108,9 @@ final class GeologicalEngine{
 			$target=$transfer["target"];
 
 			if($transfer["solidLayers"]!==[]){
+				foreach($transfer["solidLayers"] as $layer){
+					$layer->addStress($layer->getSolidMass());
+				}
 				$target->addSolidMass($transfer["solidLayers"]);
 			}
 
@@ -149,13 +152,13 @@ final class GeologicalEngine{
 		foreach($uniqueAffected as $data){
 			$cell=$data["cell"];
 			$amount=$data["amount"];
+			$cell->getFormationState()->addStress(1.0);
 			if($amount<=0.0){
 				continue;
 			}
 			$after=FormationSnapshot::fromCell($cell);
 			$cell->recordMovement($movement);
 			$cell->getFormationState()->addRedistribution();
-			$cell->getFormationState()->addStress($amount);
 			$event=new FormationEvent(
 				$step,
 				FormationEvent::REDISTRIBUTION,

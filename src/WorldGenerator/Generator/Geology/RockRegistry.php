@@ -41,7 +41,7 @@ final class RockRegistry{
         $this->register("QUARTZITES",	"METAMORPHIC",		3.1,		1.00,		1.00,		0.04,		0.85,		0.96,	false,	true);
         $this->register("LIMESTONE",	"SEDIMENTARY",		2.1,		0.53,		0.50,		0.30,		0.40,		0.75,	true,	true);
         $this->register("MARBLE",		"METAMORPHIC",		2.7,		0.90,		0.93,		0.10,		0.55,		0.90,	false,	true);
-        $this->register("SHALES",		"SEDIMENTARY",		2.0,		0.40,		0.33,		0.45,		0.70,		0.65,	false,	true);
+        $this->register("SHALE",		"SEDIMENTARY",		2.0,		0.40,		0.33,		0.45,		0.70,		0.65,	false,	true);
         $this->register("SAND",			"SEDIMENT",			1.0,		0.17,		0.10,		0.80,		0.15,		0.10,	true,	true);
         $this->register("SANDSTONE",	"SEDIMENTARY",		1.8,		0.50,		0.47,		0.35,		0.35,		0.70,	false,	true);
         $this->register("GRAVEL",		"SEDIMENT",			1.4,		0.27,		0.20,		0.65,		0.25,		0.20,	true,	true);
