@@ -85,6 +85,13 @@ final class MapViewport{
 			$structureType = $structure->getType();
 			break;
 		}
+		$volcanoType=null;
+		foreach($cell->getTechnicalLayer()->getPhenomena() as $phenomenon){
+			if(($phenomenon['type']??null)==='volcano_eruption'){
+				$volcanoType=$phenomenon['volcanoType']??null;
+				break;
+			}
+		}
 		$data = [
 			'exists' => true,
 			'mode' => $mode,
@@ -92,6 +99,7 @@ final class MapViewport{
 			'water' => $isWater,
 			'fragment_id' => $cell->getFragmentId(),
 			'terrain_objects' => $structureType,
+			'volcano_type'=>$volcanoType,
 		];
 		$key = $x . ':' . $z;
 		$phenomenon = null;

@@ -61,14 +61,23 @@ final class MapCellTextureResolver{
     }
 	
 	private function resolveTerrain(array $cell): string{
-		if($cell['water'] ?? false){
+		$water=(bool)($cell['water']??false);
+		$volcanoTexture=match($cell['volcano_type']??null){
+			'shield'=>$water?'vshw':'vshl',
+			'stratovolcano'=>$water?'vstw':'vstl',
+			default=>null,
+		};
+		if($volcanoTexture!==null){
+			return 'textures/map/'.$volcanoTexture;
+		}
+		if($water){
 			return 'textures/map/w';
 		}
-		return match($cell['terrain_objects'] ?? null){
-			StructureType::BASIN => 'textures/map/bas',
-			StructureType::CAPE => 'textures/map/cap',
-			StructureType::MOUNTAIN_RANGE => 'textures/map/mou',
-			default => 'textures/map/l',
+		return match($cell['terrain_objects']??null){
+			StructureType::BASIN=>'textures/map/bas',
+			StructureType::CAPE=>'textures/map/cap',
+			StructureType::MOUNTAIN_RANGE=>'textures/map/mou',
+			default=>'textures/map/l',
 		};
 	}
 	

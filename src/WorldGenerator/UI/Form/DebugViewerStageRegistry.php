@@ -17,17 +17,13 @@ final class DebugViewerStageRegistry{
     public const MODE_HUMIDITY = "humidity";
     public const MODE_PHENOMENA = "phenomena";
 
-    /**
-     * Конфигурация легенды для каждого режима отображения.
-     *
-     * У каждого режима есть описание и две примерные текстуры.
-     * Текстуры можно менять независимо для каждого режима.
-     *
-     * @return array{
-     *     description: string,
-     *     buttons: list<array{text: string, texture: string}>
-     * }
-     */
+/*	Конфигурация легенды для каждого режима отображения.
+    У каждого режима есть описание и две примерные текстуры.
+    Текстуры можно менять независимо для каждого режима.
+    @return array{
+		description: string,
+		buttons: list<array{text: string, texture: string}>
+	} */
     public static function getLegendConfig(string $mode): array{
         return match($mode){
             self::MODE_HEIGHT => [
@@ -54,7 +50,7 @@ final class DebugViewerStageRegistry{
             ],
 
             self::MODE_TERRAIN => [
-                "description" => "Рельеф и объекты\n            Земля = \n             Вода = \n          Бассейн = \n       Полуостров = \n             Гора = ",
+                "description" => "Рельеф и объекты\n            Земля = \n             Вода = \n          Бассейн = \n       Полуостров = \n             Гора = \n   Щитовой вулкан = \n   Щитовой вулкан = \n     Стратовулкан = \n     Стратовулкан = ",
                 "buttons" => [
                     ["text" => "❏10", "texture" => "textures/map/fon"],
                     ["text" => "❏10", "texture" => "textures/map/l"],
@@ -62,10 +58,10 @@ final class DebugViewerStageRegistry{
                     ["text" => "❏10", "texture" => "textures/map/bas"],
                     ["text" => "❏10", "texture" => "textures/map/cap"],
                     ["text" => "❏10", "texture" => "textures/map/mou"],
-                    ["text" => "❏10", "texture" => "textures/map/fon"],
-                    ["text" => "❏10", "texture" => "textures/map/fon"],
-                    ["text" => "❏10", "texture" => "textures/map/fon"],
-                    ["text" => "❏10", "texture" => "textures/map/fon"],
+                    ["text" => "❏10", "texture" => "textures/map/vshw"],
+                    ["text" => "❏10", "texture" => "textures/map/vshl"],
+                    ["text" => "❏10", "texture" => "textures/map/vstw"],
+                    ["text" => "❏10", "texture" => "textures/map/vstl"],
                     ["text" => "❏10", "texture" => "textures/map/fon"],
                     ["text" => "❏10", "texture" => "textures/map/fon"],
                     ["text" => "❏10", "texture" => "textures/map/fon"],

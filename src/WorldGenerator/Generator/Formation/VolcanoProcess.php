@@ -64,7 +64,7 @@ final class VolcanoProcess{
 				$layers=$cell->getLayers();
 				$bottom=$layers[0]??null;
 				// Стратовулкан имеет приоритет над щитовидным.
-				if($bottom!==null && $bottom->getStress()>200.0){
+				if($bottom!==null && $bottom->getStress()>50.0){
 					$candidates[]=[
 						"x"=>$x,
 						"z"=>$z,
@@ -92,7 +92,7 @@ final class VolcanoProcess{
 		$cell=$this->map->get($x,$z);
 		if($cell===null)return;
 		$this->metamorphoseInitialLayers($cell);
-		$basaltMass=$this->randomizer->getInt(max(1,(int)floor($this->waterLevel*0.50)),max(1,(int)ceil($this->waterLevel*1.15)));
+		$basaltMass=$this->randomizer->getInt(max(1,(int)floor($this->waterLevel*0.3)),max(1,(int)ceil($this->waterLevel*0.5)));	// Объём создаваемой массы при извержении
 		$cell->addSolidMass([RockLayer::single($this->map->getRockRegistry()->get("BASALT"),(float)$basaltMass)]);
 		[$dx,$dz]=$this->getWindDirection($x,$z);
 		$this->recordEruption($cell,self::SHIELD,$dx,$dz,0);
@@ -104,7 +104,7 @@ final class VolcanoProcess{
 		if($cell===null)return;
 		// Переносим существующие твёрдые слои на соседние сектора.
 		$this->redistributeExistingLayers($cell);
-		$extraMass=(int)floor(max(0.0,$stress-200.0));
+		$extraMass=(int)floor(max(0.0,$stress-70.0));	// Чем больше стресс, тем больше слоёв базальта добавляется
 		$basaltMass=150+$extraMass;
 		$cell->setLayers([]);
 		$cell->addSolidMass([RockLayer::single($this->map->getRockRegistry()->get("BASALT"),(float)$basaltMass)]);
