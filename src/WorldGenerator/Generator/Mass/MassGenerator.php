@@ -14,9 +14,6 @@ use WorldGenerator\Generator\Structure\Structure;
 use WorldGenerator\Generator\Structure\StructureType;
 
 final class MassGenerator{
-	/* TODO: заменить случайный выбор первичной породы на формирование исходных 
-	еологических областей. Случайность оставить только как фактор неоднородности 
-	внутри уже определённых областей. */
 /* 	layers[0]     = самый нижний слой
 	layers[1]     = выше него
 	...

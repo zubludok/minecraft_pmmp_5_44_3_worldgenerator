@@ -75,7 +75,7 @@ final class VolcanoProcess{
 				}
 				// Высота — сумма твёрдой массы.
 				// Вода и органика не учитываются.
-				if($cell->getSolidMass()<=0.5){
+				if($cell->getSolidMass()<=10){
 					$candidates[]=[
 						"x"=>$x,
 						"z"=>$z,
