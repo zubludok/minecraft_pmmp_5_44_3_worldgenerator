@@ -14,10 +14,13 @@ use WorldGenerator\Generator\Formation\MeteoriteProcess;
 final class FormationSimulation{
 	private MassMap $map;
 	private Force $force;
+	private int $seed;
+	private int $waterLevel;
 
 	public function __construct(MassMap $map,int $seed,int $waterLevel=0){
 		$this->map=$map;
-		(new VolcanoProcess())->apply($map,$seed,$waterLevel);
+		$this->seed=$seed;
+		$this->waterLevel=$waterLevel;
 		(new MeteoriteProcess())->apply($map,$seed);
 		$forceRandomizer=new \Random\Randomizer(new \Random\Engine\Mt19937($seed));
 		$shapeGenerator=new ForceShapeGenerator();
@@ -37,8 +40,18 @@ final class FormationSimulation{
 	public function setMap(MassMap $map): void{$this->map=$map;}
 	public function getMap(): MassMap{return $this->map;}
 	public function getForce(): Force{return $this->force;}
-	public function getFormationEventCount(int $x,int $z): int{$cell=$this->map->get($x,$z);return $cell?->getFormationEventCount()??0;}
-	public function stepForce(int $step,int $totalSteps): bool{return $this->force->step($this->map,$step,$totalSteps);}
+	public function getFormationEventCount(int $x,int $z): int{
+		$cell=$this->map->get($x,$z);
+		return $cell?->getFormationEventCount()??0;
+	}
+	public function stepForce(int $step,int $totalSteps): bool{
+		// Проверяем вулканическую активность перед каждым шагом Force.
+		$volcanoProcess=new VolcanoProcess();
+		$volcanoProcess->apply($this->map,$this->seed+$step,$this->waterLevel);
+		// Только после проверки вулканов запускаем Force.
+		return $this->force->step($this->map,$step,$totalSteps);
+	}
+
 	public function getLastMovement(): MovementVector{return $this->force->getLastMovement();}
 	public function setForce(Force $force): void{$this->force=$force;}
 }
