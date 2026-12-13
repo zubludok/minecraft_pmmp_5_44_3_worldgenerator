@@ -25,7 +25,12 @@ final class VolcanoProcess{
 	private MassMap $map;
 	private int $waterLevel;
 	private Randomizer $randomizer;
+	private FormationSettings $settings;
 
+	public function __construct(?FormationSettings $settings=null){
+		$this->settings=$settings??new FormationSettings();
+	}
+	
 	public function apply(MassMap $map,int $seed,int $waterLevel): void{
 		$this->map=$map;
 		$this->waterLevel=max(1,$waterLevel);
@@ -64,7 +69,7 @@ final class VolcanoProcess{
 				$layers=$cell->getLayers();
 				$bottom=$layers[0]??null;
 				// Стратовулкан имеет приоритет над щитовидным.
-				if($bottom!==null && $bottom->getStress()>50.0){
+				if($bottom!==null && $bottom->getStress()>$this->settings->getStratovolcanoStressThreshold()){
 					$candidates[]=[
 						"x"=>$x,
 						"z"=>$z,
@@ -75,7 +80,7 @@ final class VolcanoProcess{
 				}
 				// Высота — сумма твёрдой массы.
 				// Вода и органика не учитываются.
-				if($cell->getSolidMass()<=1){
+				if($cell->getSolidMass()<=$this->settings->getShieldMassThreshold()){
 					$candidates[]=[
 						"x"=>$x,
 						"z"=>$z,
@@ -92,7 +97,10 @@ final class VolcanoProcess{
 		$cell=$this->map->get($x,$z);
 		if($cell===null)return;
 		$this->metamorphoseInitialLayers($cell);
-		$basaltMass=$this->randomizer->getInt(max(1,(int)floor($this->waterLevel*0.5)),max(1,(int)ceil($this->waterLevel*0.5)));	// Объём создаваемой массы при извержении
+		$basaltMass=(int)round($this->waterLevel*0.5*($this->settings->getBasaltMass()/150));	// Объём создаваемой массы при извержении
+		if($basaltMass>0){
+			$cell->addSolidMass([RockLayer::single($this->map->getRockRegistry()->get("BASALT"),(float)$basaltMass)]);
+		}	
 		$cell->addSolidMass([RockLayer::single($this->map->getRockRegistry()->get("BASALT"),(float)$basaltMass)]);
 		[$dx,$dz]=$this->getWindDirection($x,$z);
 		$this->recordEruption($cell,self::SHIELD,$dx,$dz,0);
@@ -105,8 +113,11 @@ final class VolcanoProcess{
 		// Переносим существующие твёрдые слои на соседние сектора.
 		$this->redistributeExistingLayers($cell);
 		$extraMass=(int)floor(max(0.0,$stress-70.0));	// Чем больше стресс, тем больше слоёв базальта добавляется
-		$basaltMass=150+$extraMass;
+		$basaltMass=$this->settings->getBasaltMass()+$extraMass;
 		$cell->setLayers([]);
+		if($basaltMass>0){
+			$cell->addSolidMass([RockLayer::single($this->map->getRockRegistry()->get("BASALT"),(float)$basaltMass)]);
+		}
 		$cell->addSolidMass([RockLayer::single($this->map->getRockRegistry()->get("BASALT"),(float)$basaltMass)]);
 		[$dx,$dz]=$this->getWindDirection($x,$z);
 		$this->recordEruption($cell,self::STRATO,$dx,$dz,$stress);
@@ -179,9 +190,9 @@ final class VolcanoProcess{
 		int $scale
 	): void{
 		$registry=$this->map->getRockRegistry();
-		$mineralLayers=$this->randomizer->getInt(1,5)*$scale;
-		$ferrousLayers=$this->randomizer->getInt(1,3)*$scale;
-		$preciousLayers=$this->randomizer->getInt(1,2)*$scale;
+		$mineralLayers=$this->getDepositAmount($this->settings->getMineralsAmount(),2)*$scale;
+		$ferrousLayers=$this->getDepositAmount($this->settings->getFerrousAmount(),1)*$scale;
+		$preciousLayers=$this->getDepositAmount($this->settings->getPreciousAmount(),1)*$scale;
 		$deposits=[
 			["rock"=>"MINERALS","count"=>$mineralLayers],
 			["rock"=>"OREFERROUS","count"=>$ferrousLayers],
@@ -263,5 +274,13 @@ final class VolcanoProcess{
 	private function getWindDirection(int $x,int $z): array{
 		$random=new Randomizer(new Mt19937(crc32($x.":".$z.":".$this->waterLevel)));
 		return self::DIRECTIONS[$random->getInt(0,count(self::DIRECTIONS)-1)];
+	}
+	
+	private function getDepositAmount(int $amount,int $spread): int{
+		if($amount<=0)return 0;
+		return $this->randomizer->getInt(
+			max(1,$amount-$spread),
+			$amount+$spread
+		);
 	}
 }

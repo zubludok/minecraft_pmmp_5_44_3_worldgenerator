@@ -9,6 +9,7 @@ use FormAPI\SimpleForm;
 use pocketmine\player\Player;
 use WorldGenerator\UI\Navigator\FormNavigator;
 use WorldGenerator\UI\Form\Base\ClimateSettingsForm;
+use WorldGenerator\UI\Form\Base\FormationSettingsForm;
 use WorldGenerator\UI\Form\PreGenerationMenu;
 use WorldGenerator\Generator\Simulation\SimulationState;
 use WorldGenerator\WorldGenerator;
@@ -230,7 +231,14 @@ final class DebugViewerForm{
                         return;
 					
 					case 115: // Настройки климата
-						ClimateSettingsForm::send($plugin, $player);
+						if(in_array($stage,[
+							SimulationState::STAGE_FORMATION,
+							SimulationState::STAGE_ISLANDS
+						],true)){
+							FormationSettingsForm::send($plugin,$player);
+						}else{
+							ClimateSettingsForm::send($plugin,$player);
+						}
 						return;
 						
                     case 116: // Следующий режим отображения легенды.
@@ -410,6 +418,8 @@ final class DebugViewerForm{
         $form->addButton("☐", 0, "textures/ui/ew");				// Кнопка 113
         $form->addButton("☐", 0, "textures/ui/arrow_r");		// Кнопка 114
 		if(in_array($stage, [									// Кнопка 115
+			SimulationState::STAGE_FORMATION,
+			SimulationState::STAGE_ISLANDS,
 			SimulationState::STAGE_YEARS,
 			SimulationState::STAGE_SEASONS,
 			SimulationState::STAGE_DAY_NIGHT,

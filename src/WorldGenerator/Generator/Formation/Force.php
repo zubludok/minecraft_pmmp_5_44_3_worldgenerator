@@ -8,6 +8,7 @@ use Random\Randomizer;
 use WorldGenerator\Generator\Mass\MassMap;
 use WorldGenerator\Generator\Movement\MovementVector;
 use WorldGenerator\Generator\Simulation\GeologicalEngine;
+use WorldGenerator\Generator\Formation\FormationSettings;
 
 final class Force{
 /* 	Объект Force отвечает за перемещение геологической массы по карте. 
@@ -26,12 +27,13 @@ final class Force{
 	/** @var array<string,bool> */
 	private array $mapCellIndex=[];
 	private ?string $mapCellIndexKey=null;
-	
+	private FormationSettings $settings;
+	private int $gradientSeed=0;
 	private GeologicalEngine $geologicalEngine;
 	
 	/** @var array<string,float> Процент переноса для каждой локальной клетки */
 	private array $gradient=[];
-
+	
 	public function __construct(
 		int $x,
 		int $z,
@@ -41,7 +43,8 @@ final class Force{
 		float $maxAmount,
 		Randomizer $randomizer,
 		int $seed=0,
-		?array $gradient=null
+		?array $gradient=null,
+		?FormationSettings $settings=null
 	){
 		$this->x=$x;
 		$this->z=$z;
@@ -52,6 +55,8 @@ final class Force{
 		$this->maxAmount=max($this->minAmount,$maxAmount);
 		$this->randomizer=$randomizer;
 		$this->geologicalEngine=new GeologicalEngine();
+		$this->settings=$settings??new FormationSettings();
+		$this->gradientSeed=$seed;
 		$this->gradient=$gradient??$this->generateGradient($seed);
 	}
 
@@ -281,21 +286,27 @@ final class Force{
 		foreach($this->shape->getCells() as $cell){
 			$x=$cell[0]-$this->getShapeCenterX();
 			$z=$cell[1]-$this->getShapeCenterZ();
-			$distance=sqrt($x*$x+$z*$z);
-			$ratio=$distance/$maxDistance;
+			$ratio=sqrt($x*$x+$z*$z)/$maxDistance;
 			if($ratio<=0.33){
-				$min=30;
-				$max=100;
+				$base=$this->settings->getForceCenterPercent();
+				$spread=35;
 			}elseif($ratio<=0.66){
-				$min=5;
-				$max=40;
+				$base=$this->settings->getForceMiddlePercent();
+				$spread=18;
 			}else{
-				$min=10;
-				$max=25;
+				$base=$this->settings->getForceEdgePercent();
+				$spread=8;
 			}
+			$min=max(0,$base-$spread);
+			$max=min(100,$base+$spread);
 			$gradient[$x.":".$z]=(float)$randomizer->getInt($min,$max);
 		}
 		return $gradient;
+	}
+
+	public function setSettings(FormationSettings $settings): void{
+		$this->settings=$settings;
+		$this->gradient=$this->generateGradient($this->gradientSeed);
 	}
 
 	/* Возвращает процент переноса для локальной клетки Force. */

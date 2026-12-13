@@ -68,6 +68,7 @@ final class SimulationSerializer{
 			],
 			"map" => $this->massMapToArray($sim->getMap()),
 			"formation" => $this->formationToArray($sim),
+			"formationSettings"=>$sim->getFormationSettings()->toArray(),
 			"islands" => $this->islandsToArray($sim),
 			"objectLayout" => $this->objectLayoutToArray($sim->getObjectLayout()),
 			"climate" => [
@@ -354,7 +355,8 @@ final class SimulationSerializer{
 			(float)$forceData["maxAmount"],
 			$randomizer,
 			(int)$sim->getSeed(),
-			$forceData["gradient"]??null
+			$forceData["gradient"]??null,
+			$sim->getFormationSettings()
 		);
 		$formation->setForce($force);
 	}

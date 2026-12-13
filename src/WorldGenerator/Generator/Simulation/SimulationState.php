@@ -22,6 +22,7 @@ use WorldGenerator\Generator\Geology\OrganicLayerRule;
 
 use WorldGenerator\Generator\Objects\ObjectLayout;
 use WorldGenerator\Generator\Formation\Force;
+use WorldGenerator\Generator\Formation\FormationSettings;
 
 final class SimulationState{
 	/* Добавить проверку структуры сохранения до начала восстановления. 
@@ -82,6 +83,7 @@ final class SimulationState{
     private ClimateSettings $climateSettings;
 	
 	private int $landPercent;
+	private FormationSettings $formationSettings;
 	
 	// Используется: WorldGeneratorManager::generate(), SimulationSerializer::stateFromArray().
 	// Задача: сохраняет параметры симуляции и создаёт её подсистемы.
@@ -92,15 +94,16 @@ final class SimulationState{
 		$this->landPercent = $landPercent;
         $this->climateSettings = $climateSettings;
         $this->cycleAxisSize = $map->getSizeX();
-        $this->formation=new FormationSimulation($map,$seed,$waterLevel);
+		$this->formationSettings=new FormationSettings();
+		$this->formation=new FormationSimulation($map,$seed,$waterLevel,$this->formationSettings);
         $this->islands = new IslandSimulation($map,$seed);
 		$this->organicLayerRule=new OrganicLayerRule($map->getRockRegistry());
     }
 
-
+	public function getFormationSettings(): FormationSettings{return $this->formationSettings;}
+	public function setFormationSettings(FormationSettings $settings): void{$this->formationSettings=$settings;$this->formation->setSettings($settings);}
     public function setMap(MassMap $map): void{$this->map = $map;$this->formation->setMap($map);$this->islands->setMap($map);}
 	public function setTargetAdditionalCycles(int $cycles): void{$this->targetAdditionalCycles = max(0, $cycles);}
-	
     public function getMap(): MassMap{return $this->map;}
     public function getCycle(): int{return $this->cycle;}
     public function getStep(): int{return $this->step;}
@@ -467,6 +470,7 @@ final class SimulationState{
 		$sim->finished = (bool)$data["finished"];
 		$sim->organicPhase=(int)($data["organicPhase"]??0);
 		$sim->organicPhase=(($sim->organicPhase%4)+4)%4;
+		$sim->setFormationSettings(FormationSettings::fromArray($data["formationSettings"]??[]));
 		return $sim;
 	}
 }

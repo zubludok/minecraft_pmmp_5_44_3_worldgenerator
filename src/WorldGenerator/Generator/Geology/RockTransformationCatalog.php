@@ -17,10 +17,10 @@ final class RockTransformationCatalog{
 	public static function getRules(): array{
 		return [
 			["from"=>"TUFF",			"to"=>"BASALT",				"conditions"=>["stress"=>["min"=>10.0]]],
-			["from"=>"BASALT",			"to"=>"GABBRO",				"conditions"=>["stress"=>["min"=>10.0,"max"=>20.0],	"compression"=>["min"=>1.0]]],
-			["from"=>"BASALT",			"to"=>"ANDESITE",			"conditions"=>["stress"=>["min"=>20.0,"max"=>30.0],	"compression"=>["min"=>5.0]]],
-			["from"=>"BASALT",			"to"=>"DIORITE",			"conditions"=>["stress"=>["min"=>30.0,"max"=>50.0],	"compression"=>["min"=>10.0]]],
-			["from"=>"BASALT",			"to"=>"GRANITE",			"conditions"=>["stress"=>["min"=>50.0,"max"=>60.0],	"compression"=>["min"=>20.0]]],
+			["from"=>"BASALT",			"to"=>"GABBRO",				"conditions"=>["stress"=>["min"=>1.0,"max"=>2.0],	"compression"=>["min"=>1.0]]],
+			["from"=>"BASALT",			"to"=>"ANDESITE",			"conditions"=>["stress"=>["min"=>2.0,"max"=>3.0],	"compression"=>["min"=>5.0]]],
+			["from"=>"BASALT",			"to"=>"DIORITE",			"conditions"=>["stress"=>["min"=>3.0,"max"=>5.0],	"compression"=>["min"=>10.0]]],
+			["from"=>"BASALT",			"to"=>"GRANITE",			"conditions"=>["stress"=>["min"=>5.0,"max"=>6.0],	"compression"=>["min"=>20.0]]],
 			["from"=>"DIORITE",			"to"=>"SAND",				"conditions"=>["stress"=>["min"=>1.0],				"compression"=>["max"=>1.0]]],
 			["from"=>"DIORITE",			"to"=>"ANDESITE",			"conditions"=>["stress"=>["min"=>40.0,"max"=>60.0],	"compression"=>["min"=>5.0]]],
 			["from"=>"DIORITE",			"to"=>"GRANITE",			"conditions"=>["stress"=>["min"=>60.0,"max"=>80.0],	"compression"=>["min"=>10.0]]],

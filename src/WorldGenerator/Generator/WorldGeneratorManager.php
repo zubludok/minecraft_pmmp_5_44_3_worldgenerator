@@ -563,6 +563,21 @@ final class WorldGeneratorManager{
 		return true;
 	}
 	
+	public function updateFormationSettings(array $values): bool{
+		if($this->simulationState===null){
+			return false;
+		}
+		if(!in_array($this->simulationState->getStage(),[
+			SimulationState::STAGE_FORMATION,
+			SimulationState::STAGE_ISLANDS
+		],true)){
+			return false;
+		}
+		$settings=$this->simulationState->getFormationSettings();
+		$settings->setValues($values);
+		$this->simulationState->setFormationSettings($settings);
+		return $this->persistSimulationState();
+	}
 /*  FormationState::stress — общее напряжение всей клетки.
 	FormationState::deformation — общая реакция клетки на нагрузку.
 	RockLayer::compression — степень уплотнения конкретной породы.
