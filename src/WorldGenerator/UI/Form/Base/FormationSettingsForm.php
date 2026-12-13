@@ -60,26 +60,26 @@ final class FormationSettingsForm{
 
 		$form->setTitle("Настройки формирования");
 		$form->addLabel("§lОрганика");
-		$form->addToggle("Включить начальный спавн органики",$settings->isOrganicSpawnEnabled());
-		$form->addToggle("Включить респавн органики каждый ход",$settings->isOrganicRespawnEnabled());
-		$form->addLabel("§lЩитовой вулкан (shield)");
-		$form->addToggle("Включить щитовой вулкан",$settings->isShieldEnabled());
-		$form->addSlider("Порог срабатывания shield",0,10,1,$settings->getShieldMassThreshold());
-		$form->addSlider("Масса базальта shield",0,200,20,$settings->getShieldBasaltMass());
-		$form->addSlider("MINERALS shield",0,10,1,$settings->getShieldMineralsAmount());
-		$form->addSlider("OREFERROUS shield",0,10,1,$settings->getShieldFerrousAmount());
-		$form->addSlider("OREPRECIOUS shield",0,10,1,$settings->getShieldPreciousAmount());
-		$form->addLabel("§lСтратовулкан (stratovolcano)");
-		$form->addToggle("Включить стратовулкан",$settings->isStratovolcanoEnabled());
-		$form->addSlider("Порог стресса stratovolcano",100,500,50,$settings->getStratovolcanoStressThreshold());
-		$form->addSlider("Масса базальта stratovolcano",0,200,20,$settings->getStratoBasaltMass());
-		$form->addSlider("MINERALS stratovolcano",0,10,1,$settings->getStratoMineralsAmount());
-		$form->addSlider("OREFERROUS stratovolcano",0,10,1,$settings->getStratoFerrousAmount());
-		$form->addSlider("OREPRECIOUS stratovolcano",0,10,1,$settings->getStratoPreciousAmount());
+		$form->addToggle("§lВключить начальный спавн органики",$settings->isOrganicSpawnEnabled());
+		$form->addToggle("§lВключить респавн органики каждый ход",$settings->isOrganicRespawnEnabled());
+		$form->addLabel("§lЩитовой вулкан");
+		$form->addToggle("§lВключить щитовой вулкан",$settings->isShieldEnabled());
+		$form->addSlider("§lПорог срабатывания по высоте сектора",0,10,1,(int)$settings->getShieldMassThreshold());
+		$form->addSlider("§lМасса выбрасываемого базальта",0,200,20,(int)$settings->getShieldBasaltMass());
+		$form->addSlider("§lМинералы",0,10,1,(int)$settings->getShieldMineralsAmount());
+		$form->addSlider("§lЧерные металлы",0,10,1,(int)$settings->getShieldFerrousAmount());
+		$form->addSlider("§lБлагородные металлы",0,10,1,(int)$settings->getShieldPreciousAmount());
+		$form->addLabel("§lСтратовулкан");
+		$form->addToggle("§lВключить стратовулкан",$settings->isStratovolcanoEnabled());
+		$form->addSlider("§lПорог срабатывания по стрессу",100,500,50,(int)$settings->getStratovolcanoStressThreshold());
+		$form->addSlider("§lМасса выбрасываемого базальта",0,200,20,(int)$settings->getStratoBasaltMass());
+		$form->addSlider("§lМинералы",0,10,1,(int)$settings->getStratoMineralsAmount());
+		$form->addSlider("§lЧерные металлы",0,10,1,(int)$settings->getStratoFerrousAmount());
+		$form->addSlider("§lБлагородные металлы",0,10,1,(int)$settings->getStratoPreciousAmount());
 		$form->addLabel("§lПеренос массы Force");
-		$form->addSlider("Процент переноса по краям",0,100,1,$settings->getForceEdgePercent());
-		$form->addSlider("Процент переноса в средней части",0,100,1,$settings->getForceMiddlePercent());
-		$form->addSlider("Процент переноса в центре",0,100,1,$settings->getForceCenterPercent());
+		$form->addSlider("§lПроцент переноса по краям",0,100,1,(int)$settings->getForceEdgePercent());
+		$form->addSlider("§lПроцент переноса в средней части",0,100,1,(int)$settings->getForceMiddlePercent());
+		$form->addSlider("§lПроцент переноса в центре",0,100,1,(int)$settings->getForceCenterPercent());
 		$player->sendForm($form);
 	}
 }
