@@ -8,9 +8,9 @@ use WorldGenerator\Generator\Geology\RockLayer;
 use WorldGenerator\Generator\Mass\MassCell;
 
 final class FractureRule implements RockTransformationProcess{
-/* 	Используется: нет.
-	Задача: Разрушает материал при превышении прочности, 
-	снижает размер фракции и снимает часть напряжения. */
+    private float $fractureRate=0.05;
+    private float $maxFracture=0.25;
+
     public function apply(MassCell $cell): bool{
         $changed=false;
 
@@ -20,19 +20,33 @@ final class FractureRule implements RockTransformationProcess{
             $strength=$layer->getWeightedProperty(
                 static fn($rock):float=>$rock->getStrength()
             );
+
             $brittleness=$layer->getWeightedProperty(
                 static fn($rock):float=>$rock->getBrittleness()
             );
 
-            if($brittleness<=0.0 || $layer->getStress()<=$strength)continue;
+            $stress=$layer->getStress();
 
-            $excess=$layer->getStress()-$strength;
-            $fracture=min(1.0,$excess*$brittleness);
+            if($brittleness<=0.0 || $stress<=$strength)continue;
+
+            $excess=$stress-$strength;
+
+            // Относительное превышение прочности.
+            $fracture=min(
+                $this->maxFracture,
+                ($excess/max(0.01,$strength))*$brittleness*$this->fractureRate
+            );
 
             if($fracture<=0.0)continue;
 
-            $layer->setFraction($layer->getFraction()*(1.0-$fracture));
-            $layer->setStress($layer->getStress()*(1.0-$fracture));
+            $layer->setFraction(
+                $layer->getFraction()*(1.0-$fracture)
+            );
+
+            $layer->setStress(
+                $stress*(1.0-$fracture)
+            );
+
             $changed=true;
         }
 

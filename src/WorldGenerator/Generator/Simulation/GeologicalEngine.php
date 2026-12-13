@@ -109,8 +109,12 @@ final class GeologicalEngine{
 
 			if($transfer["solidLayers"]!==[]){
 				foreach($transfer["solidLayers"] as $layer){
-					$layer->addStress($layer->getSolidMass());
+					$layer->addStress(1.0);
 				}
+/* 				Сложный метод расчёта, который фигово работает
+				foreach($transfer["solidLayers"] as $layer){
+					$layer->addStress($layer->getSolidMass());
+				} */
 				$target->addSolidMass($transfer["solidLayers"]);
 			}
 

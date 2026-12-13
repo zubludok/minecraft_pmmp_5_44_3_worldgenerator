@@ -198,10 +198,10 @@ final class RockLayer{
         $total=$a+$b;
 		$this->development=($this->development*$a+$other->development*$b)/$total;
         if($total<=0.0)return;
-        $this->compression=($this->compression*$a+$other->compression*$b)/$total;
+        $this->compression=max($this->compression,$other->compression); // Для усреднения $this->compression=($this->compression*$a+$other->compression*$b)/$total;
         $this->fraction=($this->fraction*$a+$other->fraction*$b)/$total;
         $this->waterImpact=($this->waterImpact*$a+$other->waterImpact*$b)/$total;
-        $this->stress+=$other->stress;
+        $this->stress=($this->stress*$a+$other->stress*$b)/$total;
         $this->waterContent=min($total,$this->waterContent+$other->waterContent);
         foreach($other->components as $component){
             $this->addComponent($component->getRock(),$component->getMass());
@@ -222,7 +222,7 @@ final class RockLayer{
     }
 
     public function getCompression(): float{return $this->compression;}
-    public function setCompression(float $v): void{$this->compression=max(0.0,min(1.0,$v));}
+    public function setCompression(float $v): void{$this->compression=max(0.0,$v);}
     public function addCompression(float $v): void{$this->setCompression($this->compression+$v);}
     public function getStress(): float{return $this->stress;}
     public function setStress(float $v): void{$this->stress=max(0.0,$v);}
