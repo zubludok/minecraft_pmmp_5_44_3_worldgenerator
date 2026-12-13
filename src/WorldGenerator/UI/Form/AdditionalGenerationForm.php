@@ -30,25 +30,25 @@ final class AdditionalGenerationForm extends BaseForm{
 
 				$settings=$generator->getFormationSettings();
 				$settings->setValues([
-					"initialBasaltHeight"=>(int)($data[18]??$settings->getInitialBasaltHeight()),
-					"groundHeightOffset"=>(int)($data[19]??$settings->getGroundHeightOffset()),
-					
-					"organicSpawnEnabled"=>(bool)($data[4]??$settings->isOrganicSpawnEnabled()),
-					"organicRespawnEnabled"=>(bool)($data[5]??$settings->isOrganicRespawnEnabled()),
+					"initialBasaltHeight"=>(int)($data[4]??$settings->getInitialBasaltHeight()),
+					"groundHeightOffset"=>(int)($data[5]??$settings->getGroundHeightOffset()),
 
-					"shieldEnabled"=>(bool)($data[6]??$settings->isShieldEnabled()),
-					"shieldMassThreshold"=>(float)($data[7]??$settings->getShieldMassThreshold()),
-					"shieldBasaltMass"=>(int)($data[8]??$settings->getShieldBasaltMass()),
-					"shieldMineralsAmount"=>(int)($data[9]??$settings->getShieldMineralsAmount()),
-					"shieldFerrousAmount"=>(int)($data[10]??$settings->getShieldFerrousAmount()),
-					"shieldPreciousAmount"=>(int)($data[11]??$settings->getShieldPreciousAmount()),
+					"organicSpawnEnabled"=>(bool)($data[6]??$settings->isOrganicSpawnEnabled()),
+					"organicRespawnEnabled"=>(bool)($data[7]??$settings->isOrganicRespawnEnabled()),
 
-					"stratovolcanoEnabled"=>(bool)($data[12]??$settings->isStratovolcanoEnabled()),
-					"stratovolcanoStressThreshold"=>(float)($data[13]??$settings->getStratovolcanoStressThreshold()),
-					"stratoBasaltMass"=>(int)($data[14]??$settings->getStratoBasaltMass()),
-					"stratoMineralsAmount"=>(int)($data[15]??$settings->getStratoMineralsAmount()),
-					"stratoFerrousAmount"=>(int)($data[16]??$settings->getStratoFerrousAmount()),
-					"stratoPreciousAmount"=>(int)($data[17]??$settings->getStratoPreciousAmount())
+					"shieldEnabled"=>(bool)($data[8]??$settings->isShieldEnabled()),
+					"shieldMassThreshold"=>(float)($data[9]??$settings->getShieldMassThreshold()),
+					"shieldBasaltMass"=>(int)($data[10]??$settings->getShieldBasaltMass()),
+					"shieldMineralsAmount"=>(int)($data[11]??$settings->getShieldMineralsAmount()),
+					"shieldFerrousAmount"=>(int)($data[12]??$settings->getShieldFerrousAmount()),
+					"shieldPreciousAmount"=>(int)($data[13]??$settings->getShieldPreciousAmount()),
+
+					"stratovolcanoEnabled"=>(bool)($data[14]??$settings->isStratovolcanoEnabled()),
+					"stratovolcanoStressThreshold"=>(float)($data[15]??$settings->getStratovolcanoStressThreshold()),
+					"stratoBasaltMass"=>(int)($data[16]??$settings->getStratoBasaltMass()),
+					"stratoMineralsAmount"=>(int)($data[17]??$settings->getStratoMineralsAmount()),
+					"stratoFerrousAmount"=>(int)($data[18]??$settings->getStratoFerrousAmount()),
+					"stratoPreciousAmount"=>(int)($data[19]??$settings->getStratoPreciousAmount())
 				]);
 
 				$generator->setFormationSettings($settings);

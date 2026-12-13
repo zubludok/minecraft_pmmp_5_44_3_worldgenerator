@@ -586,9 +586,17 @@ final class WorldGeneratorManager{
 		],true)){
 			return false;
 		}
+
 		$settings=$this->simulationState->getFormationSettings();
 		$settings->setValues($values);
 		$this->simulationState->setFormationSettings($settings);
+
+		// Синхронизируем настройки текущей симуляции с пресетом.
+		$generatorData=$this->generationContext?->getPreset()->getGenerator();
+		if($generatorData!==null){
+			$generatorData->setFormationSettings($settings);
+		}
+
 		return $this->persistSimulationState();
 	}
 /*  FormationState::stress — общее напряжение всей клетки.

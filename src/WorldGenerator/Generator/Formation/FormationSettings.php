@@ -10,8 +10,8 @@ final class FormationSettings{
 		private int $initialBasaltHeight=10,
 		private int $groundHeightOffset=50,
 		
-		private bool $organicSpawnEnabled=true,
-		private bool $organicRespawnEnabled=true,
+		private bool $organicSpawnEnabled=false,
+		private bool $organicRespawnEnabled=false,
 
 		private bool $shieldEnabled=true,
 		private float $shieldMassThreshold=1.0,
