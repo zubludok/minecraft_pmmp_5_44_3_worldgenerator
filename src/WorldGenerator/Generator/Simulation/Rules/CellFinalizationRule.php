@@ -14,13 +14,11 @@ final class CellFinalizationRule{
         $layers=$cell->getLayers();
         $result=[];
         $changed=false;
-
         foreach($layers as $layer){
             if(!$layer instanceof RockLayer){
                 $changed=true;
                 continue;
             }
-
             // Удаляем компоненты с массой <= 0.01.
             foreach($layer->getComponents() as $component){
                 $mass=$component->getMass();
@@ -32,28 +30,12 @@ final class CellFinalizationRule{
                     $changed=true;
                 }
             }
-
             // Удаляем слой, если после очистки его масса <= 0.01.
             if($layer->getTotalMass()<=self::MIN_LAYER_MASS){
                 $changed=true;
                 continue;
             }
-
             $previous=$result[count($result)-1]??null;
-
-            // Объединяем соседние пустые и водные слои.
-            if(
-                $previous instanceof RockLayer &&
-                (
-                    ($previous->isEmpty() && $layer->isEmpty()) ||
-                    ($previous->isWater() && $layer->isWater())
-                )
-            ){
-                $previous->mergeFrom($layer);
-                $changed=true;
-                continue;
-            }
-
             $result[]=$layer;
         }
         // Ограничиваем массу пустых слоёв.

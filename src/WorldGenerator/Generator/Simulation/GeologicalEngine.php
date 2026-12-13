@@ -31,7 +31,6 @@ final class GeologicalEngine{
 		$this->waterExtractionRule=new WaterExtractionRule();
 
 		$this->rockTransformationRule=new RockTransformationRule([
-			new CompactionRule(),
 			new WaterRule(),
 			new FractureRule(),
 			new MaterialSeparationRule(),
@@ -143,6 +142,12 @@ final class GeologicalEngine{
 		}
 
 		// Фаза 4: геологические процессы — строго один раз на клетку.
+		// Сначала рассчитываем compression для всех затронутых клеток.
+		foreach($uniqueAffected as $data){
+			$this->calculateCompression($data["cell"]);
+		}
+
+		// Затем запускаем метаморфические процессы.
 		foreach($uniqueAffected as $data){
 			$this->rockTransformationRule->apply($data["cell"]);
 		}
@@ -178,6 +183,31 @@ final class GeologicalEngine{
 				0
 			);
 			$cell->addFormationEvent($event);
+		}
+	}
+	
+	private function calculateCompression(\WorldGenerator\Generator\Mass\MassCell $cell): void{
+		$layers=$cell->getLayers();
+		$count=count($layers);
+		foreach($layers as $index=>$layer){
+			if(!$layer instanceof \WorldGenerator\Generator\Geology\RockLayer)continue;
+			// Compression не накапливается между шагами Force.
+			$layer->setCompression(0.0);
+			if(!$layer->isSolid() || $layer->isEmpty())continue;
+			$strength=$layer->getWeightedProperty(
+				static fn($rock):float=>$rock->getStrength()
+			);
+			if($strength<=0.0)continue;
+			$amountAbove=0.0;
+			for($i=$index+1;$i<$count;$i++){
+				$above=$layers[$i];
+				// EMPTY разделяет независимые области давления.
+				if($above->isEmpty())break;
+				$amountAbove+=$above->getTotalMass();
+			}
+			if($amountAbove<=0.0)continue;
+			$compression=$amountAbove*$strength;
+			$layer->setCompression(max(0.01,round($compression,2)));
 		}
 	}
 }

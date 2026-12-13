@@ -128,12 +128,11 @@ final class RockLayer{
             $this->removeComponentMass($id,$part);
         }
         $result=new self($extracted);
-        $result->setCompression($this->compression);
-        $result->setStress($this->stress*$ratio);
+		$result->setCompression(0.0);
+		$result->setStress($this->stress);
         $result->setFraction($this->fraction);
         $result->setWaterImpact($this->waterImpact);
         $result->setWaterContent($this->waterContent*$ratio);
-        $this->stress*=(1.0-$ratio);
         $this->waterContent*=(1.0-$ratio);
 		$result->setDevelopment($this->development);
         return $result;
@@ -152,12 +151,11 @@ final class RockLayer{
         $rock=$component->getRock();
         $this->removeComponentMass($id,$take);
         $result=self::single($rock,$take);
-        $result->setCompression($this->compression);
-        $result->setStress($this->stress*$ratio);
+        $result->setCompression(0.0);
+		$result->setStress($this->stress);
         $result->setFraction($this->fraction);
         $result->setWaterImpact($this->waterImpact);
         $result->setWaterContent($this->waterContent*$ratio);
-        $this->stress*=(1.0-$ratio);
         $this->waterContent*=(1.0-$ratio);
 		$result->setDevelopment($this->development);
         return $result;
@@ -181,12 +179,11 @@ final class RockLayer{
         }
         $layerRatio=$take/max(0.000001,$this->getTotalMass()+$take);
         $result=new self($extracted);
-        $result->setCompression($this->compression);
-        $result->setStress($this->stress*$layerRatio);
+        $result->setCompression(0.0);
+		$result->setStress($this->stress);
         $result->setFraction($this->fraction);
         $result->setWaterImpact($this->waterImpact);
         $result->setWaterContent($this->waterContent*$layerRatio);
-        $this->stress*=(1.0-$layerRatio);
         $this->waterContent*=(1.0-$layerRatio);
 		$result->setDevelopment($this->development);
         return $result;

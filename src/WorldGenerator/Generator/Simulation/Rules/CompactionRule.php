@@ -7,8 +7,9 @@ namespace WorldGenerator\Generator\Simulation\Rules;
 use WorldGenerator\Generator\Geology\RockLayer;
 use WorldGenerator\Generator\Mass\MassCell;
 
-final class CompactionRule implements RockTransformationProcess{
-    private float $pressureScale=10.0;
+final class CompactionRule implements RockTransformationProcess{/
+	// Пока не испльзуется, расчёт давления происходит в конце каждого force фактически.
+    private float $pressureScale=0.01;
     private float $baseRate=10.0;
 
     public function apply(MassCell $cell): bool{
