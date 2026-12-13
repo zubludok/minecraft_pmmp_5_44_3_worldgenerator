@@ -31,8 +31,7 @@ final class WorldGenerator extends PluginBase{
 	Добавить настройки переносимой за раз массы
 	Добавить ручное управление островами, выбор острова и выбор направления
 	Добавить настройки переносимой за раз массы 
-	Добавить отображение органики, вулканов, метеоритов
-	*/
+	Добавить отображение органики, вулканов, метеоритов*/
 
     private ConfigManager $configManager;
     private WorldGeneratorManager $worldGeneratorManager;

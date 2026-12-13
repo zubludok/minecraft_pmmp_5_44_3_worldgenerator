@@ -30,6 +30,9 @@ final class AdditionalGenerationForm extends BaseForm{
 
 				$settings=$generator->getFormationSettings();
 				$settings->setValues([
+					"initialBasaltHeight"=>(int)($data[18]??$settings->getInitialBasaltHeight()),
+					"groundHeightOffset"=>(int)($data[19]??$settings->getGroundHeightOffset()),
+					
 					"organicSpawnEnabled"=>(bool)($data[4]??$settings->isOrganicSpawnEnabled()),
 					"organicRespawnEnabled"=>(bool)($data[5]??$settings->isOrganicRespawnEnabled()),
 
@@ -67,11 +70,14 @@ final class AdditionalGenerationForm extends BaseForm{
 
 		$form->setTitle("Additional Generation Form");
 		$form->addLabel($t->get("menu.additionalgeneration.addlabel1"));
-
+		
 		$form->addSlider($t->get("menu.additionalgeneration.addslider1"),0,50,1,$generator->getMountainRangesPercent());
 		$form->addSlider($t->get("menu.additionalgeneration.addslider2"),0,50,1,$generator->getCapesPercent());
 		$form->addSlider($t->get("menu.additionalgeneration.addslider3"),0,50,1,$generator->getBasinsPercent());
-
+		
+		$form->addSlider("Высота первоначального слоя базальта",0,100,1,$settings->getInitialBasaltHeight());
+		$form->addSlider("Высота земли относительно уровня воды",-50,50,1,$settings->getGroundHeightOffset());
+		
 		$form->addToggle("Включить начальный спавн органики",$settings->isOrganicSpawnEnabled());
 		$form->addToggle("Включить респавн органики каждый ход",$settings->isOrganicRespawnEnabled());
 

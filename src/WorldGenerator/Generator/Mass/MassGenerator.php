@@ -9,7 +9,6 @@ use Random\Randomizer;
 use WorldGenerator\Generator\Geology\RockLayer;
 use WorldGenerator\Generator\Geology\RockRegistry;
 use WorldGenerator\Generator\Geology\RockType;
-use WorldGenerator\Generator\Geology\OrganicLayerRule;
 use WorldGenerator\Generator\Structure\Structure;
 use WorldGenerator\Generator\Structure\StructureType;
 
@@ -35,6 +34,9 @@ final class MassGenerator{
 	private const MIN_BASIN_MASS=20;
 	private const MAX_BASIN_MASS=30;
 	
+	private int $initialBasaltHeight;
+	private int $groundHeightOffset;
+	
 	// @param array<string,int> $structurePercents
 	// Используется: WorldGeneratorManager. Задача: инициализация генератора.
 	public function __construct(
@@ -44,7 +46,9 @@ final class MassGenerator{
 		int $waterLevel,
 		int $seed,
 		RockRegistry $rockRegistry,
-		array $structurePercents=[]
+		array $structurePercents=[],
+		int $initialBasaltHeight=10,
+		int $groundHeightOffset=50
 	){
 		$this->map=$map;
 		$this->landPercent=max(0,min(100,$landPercent));
@@ -53,6 +57,8 @@ final class MassGenerator{
 		$this->rockRegistry=$rockRegistry;
 		$this->structurePercents=$structurePercents;
 		$this->randomizer=new Randomizer(new Mt19937($seed));
+		$this->initialBasaltHeight=max(0,min(100,$initialBasaltHeight));
+		$this->groundHeightOffset=max(-50,min(50,$groundHeightOffset));
 	}
 	
 	// Используется: WorldGeneratorManager. Задача: запуск формирования массы и структур.
@@ -66,7 +72,6 @@ final class MassGenerator{
 		}
 		$this->fillLandArea();
 		$this->generateStructures();
-		(new OrganicLayerRule($this->rockRegistry))->spawnInitial($this->map,0);	// для постоянного респавна органики в пустых секторах (new OrganicLayerRule($this->rockRegistry))->advance($this->map,0);
 		return $this->map;
 	}
 
@@ -77,28 +82,41 @@ final class MassGenerator{
 		$density=$this->getDensityFromRandom();
 		$cell->setDensity($density);
 		$rock=$this->getInitialRock();
-		// Океанское дно: только базальт толщиной 1–3 блока.
-		// Вода на этом этапе существует только как виртуальный уровень.
+
+		// Начальная толщина базальта с разбросом ±2.
+		$basaltAmount=$this->initialBasaltHeight;
+		if($basaltAmount>0){
+			$basaltAmount=max(1,$basaltAmount+$this->randomizer->getInt(-2,2));
+		}
+
+		// Океанское дно.
 		if(!$land){
-			$amount=$this->randomizer->getInt(1,3);
-			$cell->addLayer(RockLayer::single($rock,(float)$amount));
+			if($basaltAmount>0){
+				$cell->addLayer(RockLayer::single($rock,(float)$basaltAmount));
+			}
 			return;
 		}
-		// Высота суши: уровень воды + 10% и небольшой разброс.
-		$baseAmount=$this->waterLevel+(int)ceil($this->waterLevel*0.1);
-		$amount=max($this->aquiferLevel+1,$baseAmount+$this->randomizer->getInt(-2,2));
-		// Нижняя граница водоносного слоя.
-		$waterStart=$this->randomizer->getInt(5,15);
-		$waterStart=min($waterStart,$amount-$this->aquiferLevel);
-		// Базальт ниже водоносного слоя.
-		if($waterStart>0){$cell->addLayer(RockLayer::single($rock,(float)$waterStart));}
-		// Водоносный слой согласно настройкам.
-		$cell->addLayer(
-			RockLayer::single($this->rockRegistry->get("WATER"),(float)$this->aquiferLevel)
+
+		// Высота суши относительно уровня воды с разбросом ±2.
+		$amount=max(
+			$this->aquiferLevel+1,
+			$this->waterLevel+$this->groundHeightOffset+$this->randomizer->getInt(-2,2)
 		);
-		// Базальт выше водоносного слоя.
+
+		// Нижний базальтовый слой.
+		$waterStart=min($basaltAmount,$amount-$this->aquiferLevel);
+		if($waterStart>0){
+			$cell->addLayer(RockLayer::single($rock,(float)$waterStart));
+		}
+
+		// Водоносный слой.
+		$cell->addLayer(RockLayer::single($this->rockRegistry->get("WATER"),(float)$this->aquiferLevel));
+
+		// Верхний базальтовый слой.
 		$upperAmount=$amount-$waterStart-$this->aquiferLevel;
-		if($upperAmount>0){$cell->addLayer(RockLayer::single($rock,(float)$upperAmount));}
+		if($upperAmount>0){
+			$cell->addLayer(RockLayer::single($rock,(float)$upperAmount));
+		}
 	}
 			
     // Используется: fillCell(), addMountainMaterial(), addCapeMaterial(). Задача: выбор начальной породы.

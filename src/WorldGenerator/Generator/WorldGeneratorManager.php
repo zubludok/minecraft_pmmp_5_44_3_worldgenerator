@@ -106,7 +106,18 @@ final class WorldGeneratorManager{
 			StructureType::CAPE => $generatorData->getCapesPercent(),
 			StructureType::BASIN => $generatorData->getBasinsPercent()
 		];
-		$massGenerator = new MassGenerator($massMap,$context->getLandPercent(),$context->getAquiferLevel(),$context->getWaterLevel(),$context->getSeed(),$this->rockRegistry,$structurePercents);		
+		$formationSettings=$generatorData->getFormationSettings();
+		$massGenerator=new MassGenerator(
+			$massMap,
+			$context->getLandPercent(),
+			$context->getAquiferLevel(),
+			$context->getWaterLevel(),
+			$context->getSeed(),
+			$this->rockRegistry,
+			$structurePercents,
+			$formationSettings->getInitialBasaltHeight(),
+			$formationSettings->getGroundHeightOffset()
+		);
 		$massGenerator->generate();
 		$this->debugMassMap=$massMap;
 		// Сохраняем путь к папке мира для последующего экспорта погоды.
@@ -117,7 +128,7 @@ final class WorldGeneratorManager{
 		$this->climateDebugExporter=new ClimateDebugExporter($worldPath);
 
 		$this->simulationState=new SimulationState($massMap,$objectLayout,$context->getLandPercent(),$context->getSeed(),$climateSettings,$context->getWaterLevel());
-		$this->simulationState->setFormationSettings($generatorData->getFormationSettings());
+		$this->simulationState->setFormationSettings($formationSettings);
 		$this->simulationState->initializeOrganic();
 
 		$this->simulationExporter->exportMass($massMap);

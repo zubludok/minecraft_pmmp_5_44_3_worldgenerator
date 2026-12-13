@@ -7,6 +7,9 @@ namespace WorldGenerator\Generator\Formation;
 final class FormationSettings{
 
 	public function __construct(
+		private int $initialBasaltHeight=10,
+		private int $groundHeightOffset=50,
+		
 		private bool $organicSpawnEnabled=true,
 		private bool $organicRespawnEnabled=true,
 
@@ -28,7 +31,10 @@ final class FormationSettings{
 		private int $forceMiddlePercent=22,
 		private int $forceCenterPercent=65
 	){}
-
+	
+	public function getInitialBasaltHeight(): int{return $this->initialBasaltHeight;}
+	public function getGroundHeightOffset(): int{return $this->groundHeightOffset;}
+	
 	public function isOrganicSpawnEnabled(): bool{return $this->organicSpawnEnabled;}
 	public function isOrganicRespawnEnabled(): bool{return $this->organicRespawnEnabled;}
 
@@ -57,6 +63,9 @@ final class FormationSettings{
 	public function getPreciousAmount(): int{return $this->shieldPreciousAmount;}
 
 	public function setValues(array $values): void{
+		$this->initialBasaltHeight=$this->clampInt($values["initialBasaltHeight"]??$this->initialBasaltHeight,0,100);
+		$this->groundHeightOffset=$this->clampInt($values["groundHeightOffset"]??$this->groundHeightOffset,-50,50);
+		
 		$this->organicSpawnEnabled=(bool)($values["organicSpawnEnabled"]??$this->organicSpawnEnabled);
 		$this->organicRespawnEnabled=(bool)($values["organicRespawnEnabled"]??$this->organicRespawnEnabled);
 
@@ -91,6 +100,9 @@ final class FormationSettings{
 
 	public function toArray(): array{
 		return [
+			"initialBasaltHeight"=>$this->initialBasaltHeight,
+			"groundHeightOffset"=>$this->groundHeightOffset,
+			
 			"organicSpawnEnabled"=>$this->organicSpawnEnabled,
 			"organicRespawnEnabled"=>$this->organicRespawnEnabled,
 
