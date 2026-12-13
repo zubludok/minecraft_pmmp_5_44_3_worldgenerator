@@ -110,12 +110,17 @@ final class WorldGeneratorManager{
 		$massGenerator->generate();
 		$this->debugMassMap=$massMap;
 		// Сохраняем путь к папке мира для последующего экспорта погоды.
-		$worldPath = rtrim($this->plugin->getDataFolder(),DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR."generations".DIRECTORY_SEPARATOR.$context->getWorldName();
+		$worldPath=rtrim($this->plugin->getDataFolder(),DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR."generations".DIRECTORY_SEPARATOR.$context->getWorldName();
 		$this->worldPath=$worldPath;
+
+		$this->simulationExporter=new DebugExporter($worldPath,$this->waterLevel,$this->worldHeight,$this->seed);
+		$this->climateDebugExporter=new ClimateDebugExporter($worldPath);
+
 		$this->simulationState=new SimulationState($massMap,$objectLayout,$context->getLandPercent(),$context->getSeed(),$climateSettings,$context->getWaterLevel());
 		$this->simulationState->setFormationSettings($generatorData->getFormationSettings());
-		$this->simulationState->initializeOrganic();		$this->simulationExporter->exportMass($massMap);
-		$this->climateDebugExporter = new ClimateDebugExporter($worldPath);
+		$this->simulationState->initializeOrganic();
+
+		$this->simulationExporter->exportMass($massMap);
 		$this->simulationExporter->exportSimulation($this->simulationState,null);
 		return true;
 	}

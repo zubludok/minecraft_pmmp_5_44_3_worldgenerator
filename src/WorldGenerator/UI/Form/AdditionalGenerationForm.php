@@ -76,14 +76,14 @@ final class AdditionalGenerationForm extends BaseForm{
 		$form->addToggle("Включить респавн органики каждый ход",$settings->isOrganicRespawnEnabled());
 
 		$form->addToggle("Включить щитовой вулкан (shield)",$settings->isShieldEnabled());
-		$form->addSlider("Порог срабатывания shield",0,10,1,$settings->getShieldMassThreshold());
+		$form->addSlider("Порог срабатывания shield",0,10,1,(int)$settings->getShieldMassThreshold());
 		$form->addSlider("Масса базальта shield",0,200,20,$settings->getShieldBasaltMass());
 		$form->addSlider("MINERALS shield",0,10,1,$settings->getShieldMineralsAmount());
 		$form->addSlider("OREFERROUS shield",0,10,1,$settings->getShieldFerrousAmount());
 		$form->addSlider("OREPRECIOUS shield",0,10,1,$settings->getShieldPreciousAmount());
 
 		$form->addToggle("Включить стратовулкан (stratovolcano)",$settings->isStratovolcanoEnabled());
-		$form->addSlider("Порог стресса stratovolcano",100,500,50,$settings->getStratovolcanoStressThreshold());
+		$form->addSlider("Порог стресса stratovolcano",100,500,50,(int)$settings->getStratovolcanoStressThreshold());
 		$form->addSlider("Масса базальта stratovolcano",0,200,20,$settings->getStratoBasaltMass());
 		$form->addSlider("MINERALS stratovolcano",0,10,1,$settings->getStratoMineralsAmount());
 		$form->addSlider("OREFERROUS stratovolcano",0,10,1,$settings->getStratoFerrousAmount());
