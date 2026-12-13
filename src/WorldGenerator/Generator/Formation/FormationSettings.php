@@ -29,7 +29,8 @@ final class FormationSettings{
 
 	public function setValues(array $values): void{
 		$this->shieldMassThreshold=max(0.0,(float)($values["shieldMassThreshold"]??$this->shieldMassThreshold));
-		$this->stratovolcanoStressThreshold=max(0.0,(float)($values["stratovolcanoStressThreshold"]??$this->stratovolcanoStressThreshold));
+		$stress=max(100,min(500,(int)($values["stratovolcanoStressThreshold"]??$this->stratovolcanoStressThreshold)));
+		$this->stratovolcanoStressThreshold=(float)(round($stress/50)*50);
 		$this->basaltMass=max(0,min(500,(int)($values["basaltMass"]??$this->basaltMass)));
 		$this->mineralsAmount=max(0,min(20,(int)($values["mineralsAmount"]??$this->mineralsAmount)));
 		$this->ferrousAmount=max(0,min(20,(int)($values["ferrousAmount"]??$this->ferrousAmount)));

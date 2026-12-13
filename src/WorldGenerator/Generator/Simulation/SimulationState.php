@@ -197,7 +197,8 @@ final class SimulationState{
 	public function stepIslands(): bool{
 		$result=$this->islands->step($this->totalSteps);
 		if($result && $this->islands->isCycleCompleted()){
-			$this->organicLayerRule->advance($this->map,$this->organicPhase);
+			$spawnEnabled=$this->formationSettings->isOrganicSpawnEnabled() && $this->formationSettings->isOrganicRespawnEnabled();
+			$this->organicLayerRule->advance($this->map,$this->organicPhase,$spawnEnabled);
 			$this->organicPhase=($this->organicPhase+1)%4;
 		}
 		return $result;
@@ -472,5 +473,11 @@ final class SimulationState{
 		$sim->organicPhase=(($sim->organicPhase%4)+4)%4;
 		$sim->setFormationSettings(FormationSettings::fromArray($data["formationSettings"]??[]));
 		return $sim;
+	}
+	
+	public function initializeOrganic(): void{
+		if($this->formationSettings->isOrganicSpawnEnabled()){
+			$this->organicLayerRule->spawnInitial($this->map,$this->organicPhase);
+		}
 	}
 }

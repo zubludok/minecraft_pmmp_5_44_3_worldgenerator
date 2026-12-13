@@ -113,13 +113,10 @@ final class WorldGeneratorManager{
 		$worldPath = rtrim($this->plugin->getDataFolder(),DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR."generations".DIRECTORY_SEPARATOR.$context->getWorldName();
 		$this->worldPath=$worldPath;
 		$this->simulationState=new SimulationState($massMap,$objectLayout,$context->getLandPercent(),$context->getSeed(),$climateSettings,$context->getWaterLevel());
-		$this->simulationExporter = new DebugExporter($worldPath,$context->getWaterLevel(),$context->getWorldHeight(),$context->getSeed());
-		$this->simulationExporter->exportMass($massMap);
+		$this->simulationState->setFormationSettings($generatorData->getFormationSettings());
+		$this->simulationState->initializeOrganic();		$this->simulationExporter->exportMass($massMap);
 		$this->climateDebugExporter = new ClimateDebugExporter($worldPath);
-		$this->simulationExporter->exportSimulation(
-			$this->simulationState,
-			null
-		);
+		$this->simulationExporter->exportSimulation($this->simulationState,null);
 		return true;
 	}
 	

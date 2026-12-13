@@ -54,56 +54,62 @@ final class OrganicLayerRule{
     public function __construct(RockRegistry $rockRegistry){$this->rockRegistry=$rockRegistry;}
     public function isSpawningDisabled(): bool{return $this->spawningDisabled;}
 
-    public function advance(MassMap $map,int $phase): void{
-        $sizeX=$map->getSizeX();
-        $sizeZ=$map->getSizeZ();
-        $growthStep=1.0/max(1,$sizeX);
-        // Сначала обрабатываем уже существующую органику.
-        for($x=0;$x<$sizeX;$x++){
-            for($z=0;$z<$sizeZ;$z++){
-                $cell=$map->get($x,$z);
-                if($cell===null)continue;
-                $layers=$cell->getLayers();
-                if($layers===[])continue;
-                $waterSector=$this->isWaterSector($layers);
-                // Наземная органика, попавшая в воду, опускается на дно.
-                if($waterSector){
-                    $layers=$this->sinkSoilOrganic($layers);
-                }
-                foreach($layers as $index=>$layer){
-                    $this->processOrganicLayer(
-                        $layers,
-                        $index,
-                        $waterSector,
-                        $growthStep
-                    );
-                }
-                $layers=array_values(array_filter($layers,static fn(RockLayer $layer):bool=>$layer->getTotalMass()>self::EPSILON));
-                $cell->setLayers($layers);
-            }
-        }
+	public function advance(MassMap $map,int $phase,bool $spawnEnabled=true): void{
+		$sizeX=$map->getSizeX();
+		$sizeZ=$map->getSizeZ();
+		$growthStep=1.0/max(1,$sizeX);
 
-/*         // Спавн прекращается сразу, как только любой живой слой достиг 10.
-        if(!$this->spawningDisabled){
-            $this->spawningDisabled=$this->hasDevelopedOrganic($map);
-        }
+		// Сначала обрабатываем уже существующую органику.
+		for($x=0;$x<$sizeX;$x++){
+			for($z=0;$z<$sizeZ;$z++){
+				$cell=$map->get($x,$z);
+				if($cell===null)continue;
+				$layers=$cell->getLayers();
+				if($layers===[])continue;
+				$waterSector=$this->isWaterSector($layers);
+				if($waterSector){
+					$layers=$this->sinkSoilOrganic($layers);
+				}
+				foreach($layers as $index=>$layer){
+					$this->processOrganicLayer(
+						$layers,
+						$index,
+						$waterSector,
+						$growthStep
+					);
+				}
+				$layers=array_values(array_filter(
+					$layers,
+					static fn(RockLayer $layer):bool=>$layer->getTotalMass()>self::EPSILON
+				));
+				$cell->setLayers($layers);
+			}
+		}
 
-        if($this->spawningDisabled)return;
+		// Респавн выключен: рост существующей органики уже обработан.
+		if(!$spawnEnabled)return;
 
-        // Затем создаём новую органику в разрешённых климатом секторах.
-        for($x=0;$x<$sizeX;$x++){
-            for($z=0;$z<$sizeZ;$z++){
-                if(!$this->shouldSpawn($z,$sizeZ,$phase))continue;
-                $cell=$map->get($x,$z);
-                if($cell===null)continue;
-                $layers=$cell->getLayers();
-                $waterSector=$this->isWaterSector($layers);
-                if($this->hasOrganicForSpawn($layers,$waterSector))continue;
-                $id=$waterSector?"LIQORGANIC":"SOLORGANIC";
-                $cell->addLayer(RockLayer::single($this->rockRegistry->get($id),1.0));
-            }
-        } */
-    }
+		// Спавн прекращается, когда хотя бы один живой слой достиг development 10.
+		if(!$this->spawningDisabled){
+			$this->spawningDisabled=$this->hasDevelopedOrganic($map);
+		}
+
+		if($this->spawningDisabled)return;
+
+		// Создаём новую органику в разрешённых климатом секторах.
+		for($x=0;$x<$sizeX;$x++){
+			for($z=0;$z<$sizeZ;$z++){
+				if(!$this->shouldSpawn($z,$sizeZ,$phase))continue;
+				$cell=$map->get($x,$z);
+				if($cell===null)continue;
+				$layers=$cell->getLayers();
+				$waterSector=$this->isWaterSector($layers);
+				if($this->hasOrganicForSpawn($layers,$waterSector))continue;
+				$id=$waterSector?"LIQORGANIC":"SOLORGANIC";
+				$cell->addLayer(RockLayer::single($this->rockRegistry->get($id),1.0));
+			}
+		}
+	}
 
 	public function spawnInitial(MassMap $map,int $phase): void{
 		$sizeX=$map->getSizeX();

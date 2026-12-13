@@ -13,7 +13,7 @@ use WorldGenerator\Generator\Mass\MassMap;
 
 final class VolcanoProcess{
 
-	private const SHIELD="shield";
+	private const SHIELD="shieldvolcano";
 	private const STRATO="stratovolcano";
 
 	private const DIRECTIONS=[
@@ -39,8 +39,8 @@ final class VolcanoProcess{
 		// Изменение высоты соседних секторов не отменяет их извержение.
 		$candidates=$this->findCandidates();
 		foreach($candidates as $candidate){
-			$type=$candidate["type"]===self::STRATO?"стратовулкан":"щитовой";
-			echo "[Volcano] Извержение: type=".$type.
+			$type=$candidate["type"]===self::STRATO?"страто вулкан":"щитовой вулкан";
+			echo "[Volcano] Извержение: ".$type.
 				" position=".$candidate["x"].":".$candidate["z"].
 				($candidate["type"]===self::STRATO?" stress=".$candidate["stress"]:"").
 				PHP_EOL;
@@ -69,7 +69,7 @@ final class VolcanoProcess{
 				$layers=$cell->getLayers();
 				$bottom=$layers[0]??null;
 				// Стратовулкан имеет приоритет над щитовидным.
-				if($bottom!==null && $bottom->getStress()>$this->settings->getStratovolcanoStressThreshold()){
+				if($this->settings->isStratovolcanoEnabled() && $bottom!==null && $bottom->getStress()>$this->settings->getStratovolcanoStressThreshold()){
 					$candidates[]=[
 						"x"=>$x,
 						"z"=>$z,
@@ -78,9 +78,8 @@ final class VolcanoProcess{
 					];
 					continue;
 				}
-				// Высота — сумма твёрдой массы.
-				// Вода и органика не учитываются.
-				if($cell->getSolidMass()<=$this->settings->getShieldMassThreshold()){
+
+				if($this->settings->isShieldEnabled() && $cell->getSolidMass()<=$this->settings->getShieldMassThreshold()){
 					$candidates[]=[
 						"x"=>$x,
 						"z"=>$z,
@@ -97,31 +96,27 @@ final class VolcanoProcess{
 		$cell=$this->map->get($x,$z);
 		if($cell===null)return;
 		$this->metamorphoseInitialLayers($cell);
-		$basaltMass=(int)round($this->waterLevel*0.5*($this->settings->getBasaltMass()/150));	// Объём создаваемой массы при извержении
+		$basaltMass=$this->settings->getShieldBasaltMass();
 		if($basaltMass>0){
 			$cell->addSolidMass([RockLayer::single($this->map->getRockRegistry()->get("BASALT"),(float)$basaltMass)]);
-		}	
-		$cell->addSolidMass([RockLayer::single($this->map->getRockRegistry()->get("BASALT"),(float)$basaltMass)]);
+		}
 		[$dx,$dz]=$this->getWindDirection($x,$z);
 		$this->recordEruption($cell,self::SHIELD,$dx,$dz,0);
-		$this->spreadEruptionProducts($x,$z,$dx,$dz,1);
+		$this->spreadEruptionProducts($x,$z,$dx,$dz,1,false);
 	}
 
 	private function eruptStratovolcano(int $x,int $z,float $stress): void{
 		$cell=$this->map->get($x,$z);
 		if($cell===null)return;
-		// Переносим существующие твёрдые слои на соседние сектора.
 		$this->redistributeExistingLayers($cell);
-		$extraMass=(int)floor(max(0.0,$stress-70.0));	// Чем больше стресс, тем больше слоёв базальта добавляется
-		$basaltMass=$this->settings->getBasaltMass()+$extraMass;
+		$basaltMass=$this->settings->getStratoBasaltMass();
 		$cell->setLayers([]);
 		if($basaltMass>0){
 			$cell->addSolidMass([RockLayer::single($this->map->getRockRegistry()->get("BASALT"),(float)$basaltMass)]);
 		}
-		$cell->addSolidMass([RockLayer::single($this->map->getRockRegistry()->get("BASALT"),(float)$basaltMass)]);
 		[$dx,$dz]=$this->getWindDirection($x,$z);
 		$this->recordEruption($cell,self::STRATO,$dx,$dz,$stress);
-		$this->spreadEruptionProducts($x,$z,$dx,$dz,2);
+		$this->spreadEruptionProducts($x,$z,$dx,$dz,2,true);
 	}
 
 /*	Преобразует исходные слои сектора.
@@ -187,18 +182,27 @@ final class VolcanoProcess{
 		int $originZ,
 		int $windX,
 		int $windZ,
-		int $scale
+		int $scale,
+		bool $stratovolcano
 	): void{
 		$registry=$this->map->getRockRegistry();
-		$mineralLayers=$this->getDepositAmount($this->settings->getMineralsAmount(),2)*$scale;
-		$ferrousLayers=$this->getDepositAmount($this->settings->getFerrousAmount(),1)*$scale;
-		$preciousLayers=$this->getDepositAmount($this->settings->getPreciousAmount(),1)*$scale;
+		if($stratovolcano){
+			$mineralsAmount=$this->settings->getStratoMineralsAmount();
+			$ferrousAmount=$this->settings->getStratoFerrousAmount();
+			$preciousAmount=$this->settings->getStratoPreciousAmount();
+		}else{
+			$mineralsAmount=$this->settings->getShieldMineralsAmount();
+			$ferrousAmount=$this->settings->getShieldFerrousAmount();
+			$preciousAmount=$this->settings->getShieldPreciousAmount();
+		}
+		$mineralLayers=$this->getDepositAmount($mineralsAmount,2);
+		$ferrousLayers=$this->getDepositAmount($ferrousAmount,1);
+		$preciousLayers=$this->getDepositAmount($preciousAmount,1);
 		$deposits=[
 			["rock"=>"MINERALS","count"=>$mineralLayers],
 			["rock"=>"OREFERROUS","count"=>$ferrousLayers],
 			["rock"=>"OREPRECIOUS","count"=>$preciousLayers]
 		];
-		// Вулканический пепел оседает по направлению ветра.
 		for($distance=1;$distance<=3;$distance++){
 			foreach(self::DIRECTIONS as [$dx,$dz]){
 				$x=$originX+$dx*$distance;
@@ -206,7 +210,6 @@ final class VolcanoProcess{
 				$target=$this->map->get($x,$z);
 				if($target===null)continue;
 				$alignment=$dx*$windX+$dz*$windZ;
-				// Направление ветра увеличивает вероятность оседания.
 				$probability=match($distance){1=>85,2=>55,default=>25};
 				$probability+=(int)max(-20,min(20,$alignment*10));
 				$probability=min(95,max(5,$probability));
@@ -226,6 +229,7 @@ final class VolcanoProcess{
 	}
 
 	private function getDepositCount(int $total,int $distance,int $scale): int{
+		if($total<=0)return 0;
 		if($distance===1){
 			$min=2*$scale;
 			$max=min($total,3*$scale);
