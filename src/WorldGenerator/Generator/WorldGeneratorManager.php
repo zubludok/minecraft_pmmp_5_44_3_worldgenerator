@@ -159,7 +159,14 @@ final class WorldGeneratorManager{
 		}else{
 			return false;
 		}
-		if($persist){$this->persistSimulationState();}
+		if($persist){
+			$this->persistSimulationState();
+		}elseif($this->simulationExporter!==null){
+			$this->simulationExporter->exportFormation(
+				$simulation->getMap(),
+				$this->climateLandscapeMap
+			);
+		}
 		return true;
 	}
 
