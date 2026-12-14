@@ -99,6 +99,9 @@ final class MapViewport{
 			'fragment_id' => $cell->getFragmentId(),
 			'terrain_objects' => $structureType,
 			'volcano_type'=>$volcanoType,
+			'force' => $stage===SimulationState::STAGE_FORMATION
+				&& $this->simulation!==null
+				&& $this->simulation->getForce()->containsMapCell($x,$z,$this->map),
 		];
 		$key = $x . ':' . $z;
 		$phenomenon = null;

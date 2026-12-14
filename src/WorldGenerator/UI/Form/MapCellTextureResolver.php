@@ -18,7 +18,10 @@ final class MapCellTextureResolver{
         $water = (bool)($cell['water'] ?? false);
         $prefix = $water ? 'w' : 'l';
         return match($mode){
-            'height' => $this->resolveHeight((float)($cell['height'] ?? 0.0)),
+            'height' => $this->resolveHeight(
+				(float)($cell['height'] ?? 0.0),
+				(bool)($cell['force'] ?? false)
+			),
             'terrain_objects' => $this->resolveTerrain($cell),
             'islands_water' => $this->resolveIsland(
                 $cell['fragment_id'] ?? null,
@@ -48,17 +51,18 @@ final class MapCellTextureResolver{
         };
     }
 
-    private function resolveHeight(float $height): string{
-        if($height <= 0.0){
-            return 'textures/map/h0';
-        }
-        for($level = 1; $level <= 15; ++$level){
-            if($height <= $level * 10){
-                return 'textures/map/h' . $level;
-            }
-        }
-        return 'textures/map/h15';
-    }
+	private function resolveHeight(float $height,bool $force=false): string{
+		$prefix=$force?'hf':'h';
+		if($height<=0.0){
+			return 'textures/map/'.$prefix.'0';
+		}
+		for($level=1;$level<=15;++$level){
+			if($height<=$level*10){
+				return 'textures/map/'.$prefix.$level;
+			}
+		}
+		return 'textures/map/'.$prefix.'15';
+	}
 	
 	private function resolveTerrain(array $cell): string{
 		$water=(bool)($cell['water']??false);
