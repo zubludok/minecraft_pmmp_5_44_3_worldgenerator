@@ -50,10 +50,8 @@ final class FormationSimulation{
 		return $cell?->getFormationEventCount()??0;
 	}
 	public function stepForce(int $step,int $totalSteps): bool{
-		// Проверяем вулканическую активность перед каждым шагом Force.
 		$volcanoProcess=new VolcanoProcess($this->settings);
-		$volcanoProcess->apply($this->map,$this->seed+$step,$this->waterLevel);
-		// Только после проверки вулканов запускаем Force.
+		$volcanoProcess->apply($this->map,$this->seed+$step,$this->waterLevel,false);
 		return $this->force->step($this->map,$step,$totalSteps);
 	}
 

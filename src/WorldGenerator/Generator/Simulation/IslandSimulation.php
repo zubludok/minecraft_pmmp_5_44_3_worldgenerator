@@ -22,6 +22,9 @@ use WorldGenerator\Generator\Simulation\Rules\WaterSaturationRule;
 use WorldGenerator\Generator\Simulation\Rules\WaterErosionRule;
 use WorldGenerator\Generator\Simulation\Rules\CellFinalizationRule;
 
+use WorldGenerator\Generator\Formation\VolcanoProcess;
+use WorldGenerator\Generator\Formation\FormationSettings;
+
 final class IslandSimulation{
     private MassMap $map;
     private int $seed;
@@ -32,24 +35,36 @@ final class IslandSimulation{
     private float $minTransfer=15.0;
     private float $maxTransfer=30.0;
 	
+	private int $waterLevel;
+	private FormationSettings $formationSettings;
+	
 	private WaterExtractionRule $waterExtractionRule;
 	private WaterPlacementRule $waterPlacementRule;
 	private WaterSaturationRule $waterSaturationRule;
 	private WaterErosionRule $waterErosionRule;
 	private CellFinalizationRule $cellFinalizationRule;
 
-    public function __construct(
+	public function __construct(
 		MassMap $map,
-		int $seed
-    ){
-        $this->map=$map;
-        $this->seed=$seed;
+		int $seed,
+		int $waterLevel=0,
+		?FormationSettings $formationSettings=null
+	){
+		$this->map=$map;
+		$this->seed=$seed;
+		$this->waterLevel=$waterLevel;
+		$this->formationSettings=$formationSettings??new FormationSettings();
+
 		$this->waterExtractionRule=new WaterExtractionRule();
 		$this->waterPlacementRule=new WaterPlacementRule();
 		$this->waterSaturationRule=new WaterSaturationRule();
 		$this->waterErosionRule=new WaterErosionRule();
 		$this->cellFinalizationRule=new CellFinalizationRule();
-    }
+	}
+
+	public function setFormationSettings(FormationSettings $settings): void{
+		$this->formationSettings=$settings;
+	}
 
     public function setMap(MassMap $map): void{$this->map=$map;}
     public function getMap(): MassMap{return $this->map;}
@@ -72,11 +87,18 @@ final class IslandSimulation{
     public function getFragments(): array{return $this->fragments;}
 
 	public function step(int $totalSteps): bool{
-		$this->cycleCompleted = false;
-		if($this->fragments === []){
+		$this->cycleCompleted=false;
+		if($this->fragments===[]){
 			return false;
 		}
-		$fragment = $this->fragments[$this->fragmentIndex];
+		$volcanoProcess=new VolcanoProcess($this->formationSettings);
+		$volcanoProcess->apply(
+			$this->map,
+			$this->seed+$totalSteps+1000000,
+			$this->waterLevel,
+			true
+		);
+		$fragment=$this->fragments[$this->fragmentIndex];
 		// Попытка хода засчитывается даже при отсутствии движения.
 		$this->stepFragment($fragment, $totalSteps);
 		++$this->fragmentIndex;

@@ -15,7 +15,8 @@ final class VolcanoProcess{
 
 	private const SHIELD="shieldvolcano";
 	private const STRATO="stratovolcano";
-
+	private bool $recordEvents=false;
+	
 	private const DIRECTIONS=[
 		[-1,-1],[0,-1],[1,-1],
 		[-1,0],		   [1,0],
@@ -31,12 +32,11 @@ final class VolcanoProcess{
 		$this->settings=$settings??new FormationSettings();
 	}
 	
-	public function apply(MassMap $map,int $seed,int $waterLevel): void{
+	public function apply(MassMap $map,int $seed,int $waterLevel,bool $recordEvents=false): void{
 		$this->map=$map;
 		$this->waterLevel=max(1,$waterLevel);
+		$this->recordEvents=$recordEvents;
 		$this->randomizer=new Randomizer(new Mt19937($seed));
-		// Сначала фиксируем все вулканические кандидаты.
-		// Изменение высоты соседних секторов не отменяет их извержение.
 		$candidates=$this->findCandidates();
 		foreach($candidates as $candidate){
 			$type=$candidate["type"]===self::STRATO?"страто вулкан":"щитовой вулкан";
@@ -129,7 +129,9 @@ final class VolcanoProcess{
 			$cell->addSolidMass([RockLayer::single($this->map->getRockRegistry()->get("BASALT"),(float)$basaltMass)]);
 		}
 		[$dx,$dz]=$this->getWindDirection($x,$z);
-		$this->recordEruption($cell,self::STRATO,$dx,$dz,$stress);
+		if($this->recordEvents){
+			$this->recordEruption($cell,self::STRATO,$dx,$dz,$stress);
+		}
 		$this->spreadEruptionProducts($x,$z,$dx,$dz,2,true);
 	}
 
@@ -261,15 +263,23 @@ final class VolcanoProcess{
 
 	private function depositAsh(MassCell $cell,int $distance): void{
 		$mass=max(1,4-$distance);
-		$cell->addSolidMass([RockLayer::single($this->map->getRockRegistry()->get("TUFF"),(float)$mass)]);
-		$cell->getTechnicalLayer()->addPhenomenon([
-			"type"=>"ash_deposition",
-			"step"=>0,
-			"cycle"=>0,
-			"distance"=>$distance
+		$cell->addSolidMass([
+			RockLayer::single(
+				$this->map->getRockRegistry()->get("TUFF"),
+				(float)$mass
+			)
 		]);
+		if($this->recordEvents){
+			$this->replacePhenomenon($cell,[
+				"type"=>"ash",
+				"step"=>0,
+				"cycle"=>0,
+				"distance"=>$distance
+			]);
+		}
 	}
 
+	// Запись события
 	private function recordEruption(
 		MassCell $cell,
 		string $type,
@@ -277,8 +287,8 @@ final class VolcanoProcess{
 		int $directionZ,
 		float $stress
 	): void{
-		$cell->getTechnicalLayer()->addPhenomenon([
-			"type"=>"volcano_eruption",
+		$this->replacePhenomenon($cell,[
+			"type"=>"volcan",
 			"volcanoType"=>$type,
 			"step"=>0,
 			"cycle"=>0,
@@ -286,6 +296,21 @@ final class VolcanoProcess{
 			"directionZ"=>$directionZ,
 			"stress"=>$stress
 		]);
+	}
+	
+	// Перезапись события
+	private function replacePhenomenon(MassCell $cell,array $phenomenon): void{
+		$technicalLayer=$cell->getTechnicalLayer();
+		$phenomena=$technicalLayer->getPhenomena();
+		$type=$phenomenon["type"];
+
+		$phenomena=array_values(array_filter(
+			$phenomena,
+			static fn(array $existing):bool=>($existing["type"]??null)!==$type
+		));
+
+		$phenomena[]=$phenomenon;
+		$technicalLayer->setPhenomena($phenomena);
 	}
 
 /*	Детерминированное направление ветра.

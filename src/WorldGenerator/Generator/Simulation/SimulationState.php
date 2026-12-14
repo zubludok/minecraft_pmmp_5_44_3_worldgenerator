@@ -96,12 +96,12 @@ final class SimulationState{
         $this->cycleAxisSize = $map->getSizeX();
 		$this->formationSettings=new FormationSettings();
 		$this->formation=new FormationSimulation($map,$seed,$waterLevel,$this->formationSettings);
-        $this->islands = new IslandSimulation($map,$seed);
+        $this->islands=new IslandSimulation($map,$seed,$waterLevel,$this->formationSettings);
 		$this->organicLayerRule=new OrganicLayerRule($map->getRockRegistry());
     }
 
 	public function getFormationSettings(): FormationSettings{return $this->formationSettings;}
-	public function setFormationSettings(FormationSettings $settings): void{$this->formationSettings=$settings;$this->formation->setSettings($settings);}
+	public function setFormationSettings(FormationSettings $settings): void{$this->formationSettings=$settings;$this->formation->setSettings($settings);$this->islands->setFormationSettings($settings);}
     public function setMap(MassMap $map): void{$this->map = $map;$this->formation->setMap($map);$this->islands->setMap($map);}
 	public function setTargetAdditionalCycles(int $cycles): void{$this->targetAdditionalCycles = max(0, $cycles);}
     public function getMap(): MassMap{return $this->map;}
