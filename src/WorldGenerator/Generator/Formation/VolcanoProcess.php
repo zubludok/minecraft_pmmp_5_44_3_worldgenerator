@@ -92,17 +92,31 @@ final class VolcanoProcess{
 		return $candidates;
 	}
 
+
 	private function eruptShieldVolcano(int $x,int $z): void{
 		$cell=$this->map->get($x,$z);
 		if($cell===null)return;
-		$this->metamorphoseInitialLayers($cell);
 		$basaltMass=$this->settings->getShieldBasaltMass();
 		if($basaltMass>0){
-			$cell->addSolidMass([RockLayer::single($this->map->getRockRegistry()->get("BASALT"),(float)$basaltMass)]);
+			$this->addBasaltBottomLayer($cell,(float)$basaltMass);
+			foreach(self::DIRECTIONS as [$dx,$dz]){
+				$target=$this->map->get($x+$dx,$z+$dz);
+				if($target===null)continue;
+				$this->addBasaltBottomLayer($target,$basaltMass/2);
+			}
 		}
 		[$dx,$dz]=$this->getWindDirection($x,$z);
-		$this->recordEruption($cell,self::SHIELD,$dx,$dz,0);
 		$this->spreadEruptionProducts($x,$z,$dx,$dz,1,false);
+	}
+
+	private function addBasaltBottomLayer(MassCell $cell,float $mass): void{
+		if($mass<=0.0)return;
+		$layers=$cell->getLayers();
+		array_unshift(
+			$layers,
+			RockLayer::single($this->map->getRockRegistry()->get("BASALT"),$mass)
+		);
+		$cell->setLayers($layers);
 	}
 
 	private function eruptStratovolcano(int $x,int $z,float $stress): void{
@@ -216,7 +230,9 @@ final class VolcanoProcess{
 				if($this->randomizer->getInt(1,100)>$probability){
 					continue;
 				}
-				$this->depositAsh($target,$distance);
+				if($stratovolcano){
+					$this->depositAsh($target,$distance);
+				}
 				foreach($deposits as $deposit){
 					$count=$this->getDepositCount($deposit["count"],$distance,$scale);
 					for($i=0;$i<$count;$i++){

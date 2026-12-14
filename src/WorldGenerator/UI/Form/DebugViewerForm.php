@@ -579,6 +579,24 @@ final class DebugViewerForm{
 		// Слои
 		$content.="\n§l§6Слои§r\n";
 		$layers=$cell->getLayers();
+		// Технический слой 
+		$phenomena=$cell->getTechnicalLayer()->getPhenomena();
+		$content.="\n§eТехнический слой§r\n";
+		$content.="Событий: ".count($phenomena)."\n";
+
+		if($phenomena===[]){
+			$content.=$missing."\n";
+		}else{
+			foreach($phenomena as $index=>$phenomenon){
+				$content.="\n§6Событие ".($index+1)."§r\n";
+				foreach($phenomenon as $key=>$value){
+					if(is_array($value)){
+						$value=json_encode($value,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+					}
+					$content.=$key.": ".$format($value)."\n";
+				}
+			}
+		}
 
 		if($layers===[]){
 			$content.=$missing."\n";

@@ -224,10 +224,16 @@ final class DebugExporter{
 				"after"=>$this->exportSnapshot($event->getAfter())
 			];
 		}
+
+		$layers=$this->exportLayers($cell);
+		array_unshift($layers,[
+			"type"=>"technical",
+			"phenomena"=>$cell->getTechnicalLayer()->getPhenomena()
+		]);
+
 		return[
 			"x"=>$cell->getX(),
 			"z"=>$cell->getZ(),
-			"technicalLayer"=>$cell->getTechnicalLayer()->getPhenomena(),
 			"state"=>[
 				"density"=>$cell->getDensity(),
 				"weight"=>round($cell->getWeight(),2),
@@ -237,7 +243,7 @@ final class DebugExporter{
 				"fragmentId"=>$cell->getFragmentId(),
 				"land"=>$cell->isLand(),
 				"structures"=>$this->exportStructures($cell),
-				"layers"=>$this->exportLayers($cell),
+				"layers"=>$layers,
 				"movement"=>$this->exportMovement($cell)
 			],
 			"events"=>$events
