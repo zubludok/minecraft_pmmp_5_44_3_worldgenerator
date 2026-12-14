@@ -8,14 +8,31 @@ use WorldGenerator\Generator\Geology\RockLayer;
 use WorldGenerator\Generator\Mass\MassCell;
 
 final class VerticalDiffusionRule implements RockTransformationProcess{
-    private float $minimumShare=0.05;
+/* 	VerticalDiffusionRule отвечает за вертикальное перераспределение компонентов пород между 
+	соседними слоями одного сектора.
+	Его задача — постепенно выравнивать состав соседних слоёв. Например, если в нижнем слое 
+	много базальта, а в верхнем его мало, часть базальта постепенно перемещается вверх. 
+	Аналогично происходит движение в обратном направлении.
+	1. Перемещается только состав пород.
+	addComponent() добавляет компонент, но не переносит параметры исходного слоя: 
+	compression, stress, fraction, waterContent, waterImpact и development.
+	В результате масса породы перемещается, а её геологические свойства остаются привязаны к прежним слоям.
+	2. Диффузия происходит только между соседними слоями.
+	Если порода находится в первом слое, она не может напрямую переместиться в третий.
+	Сначала она должна попасть во второй.
+	3. Перенос выполняется последовательно.
+	После перемещения снизу вверх сразу выполняется расчёт сверху вниз для той же пары. Второй расчёт уже 
+	видит изменённый состав слоёв.
+	4. Разрушение и сцепление влияют на подвижность.
+	Чем ниже fraction и cohesion, тем легче компоненты перемещаются. Вода, напряжение и накопленная масса также ускоряют процесс. */
+    private float $minimumShare=0.05;	// редкие компоненты, занимающие менее 5% массы исходного слоя, вообще не участвуют в диффузии.
     private float $baseRate=0.08;
     private float $pressureScale=100.0;
     private float $stressScale=100.0;
     public function apply(MassCell $cell): bool{
         $layers=$cell->getLayers();
         $count=count($layers);
-        if($count<2){
+        if($count<2){	// Если слоёв меньше двух, диффузия невозможна.
             return false;
         }
         $totalHeight=0.0;
@@ -25,8 +42,8 @@ final class VerticalDiffusionRule implements RockTransformationProcess{
             }
         }
         // Предварительно рассчитываем давление и глубину всех слоёв.
-        $pressureByIndex=[];
-        $depthByIndex=[];
+        $pressureByIndex=[];	// накопленный вес нижележащих слоёв.
+        $depthByIndex=[];		// накопленная масса нижележащих слоёв.
         $pressure=0.0;
         $depth=0.0;
         // Слои расположены снизу вверх.
@@ -104,7 +121,7 @@ final class VerticalDiffusionRule implements RockTransformationProcess{
                 continue;
             }
             $concentrationGradient=$sourceShare-$targetShare;
-            $mobility=1.0-$rock->getCohesion();
+            $mobility=1.0-$rock->getCohesion();		// Чем выше сцепление, тем меньше подвижность. При сцеплении 1 перемещение полностью прекращается.
             if($mobility<=0.0){
                 continue;
             }

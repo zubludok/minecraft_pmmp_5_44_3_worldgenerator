@@ -35,9 +35,9 @@ final class GeologicalEngine{
 			new FractureRule(),
 			new MaterialSeparationRule(),
 			new CementationRule(),
-			new RockConversionRule(),
-			new MixingRule(),
 			new LayeringRule(),
+			new RockConversionRule(),
+			// new MixingRule(), пока не используется.
 			new VerticalDiffusionRule()
 		]);
 

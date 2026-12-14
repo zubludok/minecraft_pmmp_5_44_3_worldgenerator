@@ -8,8 +8,20 @@ use WorldGenerator\Generator\Geology\RockLayer;
 use WorldGenerator\Generator\Mass\MassCell;
 
 final class FractureRule implements RockTransformationProcess{
-    private float $fractureRate=0.05;
-    private float $maxFracture=0.25;
+/* 	Назначение класса — моделирование хрупкого разрушения горных пород под воздействием напряжения.
+	Если напряжение в слое превышает его прочность, правило уменьшает целостность слоя (fraction) 
+	и одновременно снижает накопленное напряжение (stress)
+	Для каждого подходящего слоя рассчитываются три значения.
+	$strength — средневзвешенная прочность пород. Она определяется по массе каждого компонента слоя через getWeightedProperty().
+	$brittleness — средневзвешенная хрупкость пород. Чем выше значение, тем легче материал разрушается.
+	Проверка возможности разрушения
+	Разрушение не происходит, если:
+	- хрупкость равна нулю;
+	- напряжение не превышает прочность.
+	Таким образом, слой начинает разрушаться только при условии:
+	stress>strength */
+    private float $fractureRate=0.05;	// коэффициент 0.05 регулирует скорость;
+    private float $maxFracture=0.25;	// ограничение не позволяет разрушить более 25% за один вызов.
 
     public function apply(MassCell $cell): bool{
         $changed=false;
@@ -43,9 +55,10 @@ final class FractureRule implements RockTransformationProcess{
                 $layer->getFraction()*(1.0-$fracture)
             );
 
-            $layer->setStress(
+/*          Отключение снятия стресса, так как стресс должен накапливаться.
+			$layer->setStress(
                 $stress*(1.0-$fracture)
-            );
+            ); */
 
             $changed=true;
         }
