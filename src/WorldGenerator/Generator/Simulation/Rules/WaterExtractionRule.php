@@ -11,7 +11,9 @@ use WorldGenerator\Generator\Mass\MassCell;
 use WorldGenerator\Generator\Simulation\WaterTransfer;
 
 final class WaterExtractionRule{
-
+/* 	Этот класс самостоятельно не удаляет свободную воду из исходного сектора. 
+	Он сбрасывает водонасыщенность пород и при определённых условиях создаёт EMPTY. 
+	Непосредственное удаление воды должно обеспечиваться другим участком механизма перемещения. */
 	private float $strongRockThreshold;
 
 	public function __construct(float $strongRockThreshold=0.75){

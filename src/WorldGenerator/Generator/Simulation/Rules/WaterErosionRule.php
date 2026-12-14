@@ -8,6 +8,11 @@ use WorldGenerator\Generator\Geology\RockLayer;
 use WorldGenerator\Generator\Mass\MassCell;
 
 final class WaterErosionRule{
+/* 	- Максимальное количество извлекаемого материала — 1.0.
+	- Чем твёрже порода, тем меньше воздействие.
+	- Водонасыщенные породы не разрушаются этим правилом.
+	- Эрозия не переносит материал в соседний сектор.
+	Фактически это локальное разрушение породы под действием воды с образованием отдельного слоя материала. */
     public function apply(MassCell $cell): bool{
         $layers=$cell->getLayers();
         $changed=false;
@@ -34,7 +39,6 @@ final class WaterErosionRule{
 
             array_splice($layers,$i,0,[$eroded]);
             $changed=true;
-            break;
         }
 
         if($changed)$cell->setLayers($layers);

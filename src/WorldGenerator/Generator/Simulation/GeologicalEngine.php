@@ -36,9 +36,9 @@ final class GeologicalEngine{
 			new MaterialSeparationRule(),
 			new CementationRule(),
 			new LayeringRule(),
-			new RockConversionRule(),
 			// new MixingRule(), пока не используется.
-			new VerticalDiffusionRule()
+			new VerticalDiffusionRule(),
+			new RockConversionRule()
 		]);
 
 		$this->cellFinalizationRule=new CellFinalizationRule();
