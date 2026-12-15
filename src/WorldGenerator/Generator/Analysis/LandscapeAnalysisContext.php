@@ -48,18 +48,13 @@ final class LandscapeAnalysisContext{
     public function getBlockSizeZ(): int{return $this->sizeZ*48;}
     public function getWorldHeight(): int{return $this->worldHeight;}
     public function getWaterLevel(): int{return $this->waterLevel;}
+	public function getSeed(): int{return (int)($this->formation["seed"]??0);}
+	
+    public function setClimateMaps(array $maps): void{$this->climateMaps=$maps;}
 
-    public function setClimateMaps(array $maps): void{
-        $this->climateMaps=$maps;
-    }
+    public function getClimateMaps(): array{return $this->climateMaps;}
 
-    public function getClimateMaps(): array{
-        return $this->climateMaps;
-    }
-
-    public function getClimateMap(string $name): ?array{
-        return $this->climateMaps[$name]??null;
-    }
+    public function getClimateMap(string $name): ?array{return $this->climateMaps[$name]??null;}
 
     public function setColumn(int $x,int $z,array $layers,int $surfaceHeight): void{
         $key=$x.":".$z;
@@ -67,11 +62,7 @@ final class LandscapeAnalysisContext{
         $this->surfaceHeights[$key]=$surfaceHeight;
     }
 
-    public function getColumn(int $x,int $z): array{
-        return $this->columns[$x.":".$z]??[];
-    }
+    public function getColumn(int $x,int $z): array{return $this->columns[$x.":".$z]??[];}
 
-    public function getSurfaceHeight(int $x,int $z): int{
-        return $this->surfaceHeights[$x.":".$z]??0;
-    }
+    public function getSurfaceHeight(int $x,int $z): int{return $this->surfaceHeights[$x.":".$z]??0;}
 }
