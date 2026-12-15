@@ -42,7 +42,7 @@ final class GeologicalEngine{
 		]);
 
 		$this->cellFinalizationRule=new CellFinalizationRule();
-		$this->waterPlacementRule=new WaterPlacementRule();
+		this->waterPlacementRule=new WaterPlacementRule();
 	}
 
 	/**
@@ -65,11 +65,12 @@ final class GeologicalEngine{
 		int $step
 	): void{
 		// Фаза 1: сначала фиксируем исходное положение воды,
-		// затем извлекаем твёрдую массу и саму воду.
+		// затем извлекаем точное количество твёрдой массы и саму воду.
 		foreach($transfers as &$transfer){
 			$waterTransfer=WaterTransfer::create($transfer["source"]->getLayers());
 
-			$solidLayers=$transfer["source"]->extractSolidMassRoundedUp($transfer["amount"]);
+			// Извлекаем заданное количество, не округляя до целого слоя.
+			$solidLayers=$transfer["source"]->extractSolidMass($transfer["amount"]);
 			$waterLayers=$transfer["source"]->extractWater();
 
 			if(!$waterTransfer->isEmpty()){
@@ -86,16 +87,6 @@ final class GeologicalEngine{
 			$transfer["waterLayers"]=$waterLayers;
 			$transfer["actualAmount"]=$actualAmount;
 
-/* 			echo "[GeologicalEngine][STEP ".$step."] ".
-				"TRANSFER ".
-				$transfer["sourceKey"].
-				" -> ".
-				$transfer["targetKey"].
-				" requested=".$transfer["amount"].
-				" actual=".$actualAmount.
-				" water=".count($waterLayers).
-				PHP_EOL; */
-
 			$affected[$transfer["sourceKey"]]["amount"]+=$actualAmount;
 			$affected[$transfer["targetKey"]]["amount"]+=$actualAmount;
 		}
@@ -110,10 +101,6 @@ final class GeologicalEngine{
 				foreach($transfer["solidLayers"] as $layer){
 					$layer->addStress(1.0);
 				}
-/* 				Сложный метод расчёта, который фигово работает
-				foreach($transfer["solidLayers"] as $layer){
-					$layer->addStress($layer->getSolidMass());
-				} */
 				$target->addSolidMass($transfer["solidLayers"]);
 			}
 
@@ -126,7 +113,6 @@ final class GeologicalEngine{
 			$source->transferStructuresTo($target);
 		}
 
-		// Фаза 3: применяем геологические процессы.
 		// Фаза 3: удаляем повторяющиеся ссылки на одни и те же клетки.
 		$uniqueAffected=[];
 		$processedCells=[];
@@ -142,12 +128,10 @@ final class GeologicalEngine{
 		}
 
 		// Фаза 4: геологические процессы — строго один раз на клетку.
-		// Сначала рассчитываем compression для всех затронутых клеток.
 		foreach($uniqueAffected as $data){
 			$this->calculateCompression($data["cell"]);
 		}
 
-		// Затем запускаем метаморфические процессы.
 		foreach($uniqueAffected as $data){
 			$this->rockTransformationRule->apply($data["cell"]);
 		}
@@ -191,7 +175,6 @@ final class GeologicalEngine{
 		$count=count($layers);
 		foreach($layers as $index=>$layer){
 			if(!$layer instanceof \WorldGenerator\Generator\Geology\RockLayer)continue;
-			// Compression не накапливается между шагами Force.
 			$layer->setCompression(0.0);
 			if(!$layer->isSolid() || $layer->isEmpty())continue;
 			$strength=$layer->getWeightedProperty(
@@ -201,7 +184,6 @@ final class GeologicalEngine{
 			$amountAbove=0.0;
 			for($i=$index+1;$i<$count;$i++){
 				$above=$layers[$i];
-				// EMPTY разделяет независимые области давления.
 				if($above->isEmpty())break;
 				$amountAbove+=$above->getTotalMass();
 			}
