@@ -198,7 +198,7 @@ final class SimulationState{
 		$result=$this->islands->step($this->totalSteps);
 		if($result && $this->islands->isCycleCompleted()){
 			$spawnEnabled=$this->formationSettings->isOrganicRespawnEnabled();
-			$this->organicLayerRule->advance($this->map,$this->organicPhase,$spawnEnabled);
+			$this->organicLayerRule->advance($this->map,$this->organicPhase,$spawnEnabled,$this->cycle+1,$this->step+1);
 			$this->organicPhase=($this->organicPhase+1)%4;
 		}
 		return $result;

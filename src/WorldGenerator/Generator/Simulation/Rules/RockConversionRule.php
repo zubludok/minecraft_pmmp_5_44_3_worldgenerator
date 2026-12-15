@@ -84,13 +84,10 @@ final class RockConversionRule implements RockTransformationProcess{
 		return $changed;
 	}
 
-	/**
-	 * Проверяет соседние слои.
-	 *
-	 * above — слой сверху.
-	 * below — слой снизу.
-	 * both — оба слоя одновременно.
-	 */
+/*	Проверяет соседние слои.
+	above — слой сверху.
+	below — слой снизу.
+	both — оба слоя одновременно. */
 	private function checkNeighbourConditions(
 		array $layers,
 		int $index,
