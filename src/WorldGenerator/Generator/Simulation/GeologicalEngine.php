@@ -42,7 +42,7 @@ final class GeologicalEngine{
 		]);
 
 		$this->cellFinalizationRule=new CellFinalizationRule();
-		this->waterPlacementRule=new WaterPlacementRule();
+		$this->waterPlacementRule=new WaterPlacementRule();
 	}
 
 	/**
