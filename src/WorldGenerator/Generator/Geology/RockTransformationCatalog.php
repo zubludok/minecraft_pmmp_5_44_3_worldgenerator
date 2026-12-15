@@ -21,23 +21,23 @@ final class RockTransformationCatalog{
 /* 	Через Stress можно ограничить шаг до начала преобразований, и конечный шаг, после которого преобразования не будет происходить. */
 	public static function getRules(): array{
 		return [
-			["type"=>"direct","from"=>"TUFF","to"=>"BASALT",	"conditions"=>["stress"=>["min"=>1.0,"max"=>19.0],"compression"=>["min"=>10.0]]],
-			["type"=>"direct","from"=>"BASALT","to"=>"ANDESITE","conditions"=>["stress"=>["min"=>1.0,"max"=>19.0],"compression"=>["min"=>30.0]]],
-			["type"=>"direct","from"=>"BASALT","to"=>"GABBRO",	"conditions"=>["stress"=>["min"=>4.0,"max"=>19.0],"compression"=>["min"=>50.0]]],
-			["type"=>"direct","from"=>"BASALT","to"=>"DIORITE",	"conditions"=>["stress"=>["min"=>6.0,"max"=>19.0],"compression"=>["min"=>80.0]]],
-			["type"=>"direct","from"=>"BASALT","to"=>"GRANIT",	"conditions"=>["stress"=>["min"=>8.0,"max"=>19.0],"compression"=>["min"=>100.0]]],
+			["type"=>"direct","from"=>"TUFF","to"=>"BASALT",	"conditions"=>["stress"=>["min"=>1.0,"max"=>100.0],"compression"=>["min"=>5.0,"max"=>9.0]]],
+			["type"=>"direct","from"=>"BASALT","to"=>"ANDESITE","conditions"=>["stress"=>["min"=>1.0,"max"=>100.0],"compression"=>["min"=>10.0,"max"=>19.0]]],
+			["type"=>"direct","from"=>"BASALT","to"=>"GABBRO",	"conditions"=>["stress"=>["min"=>4.0,"max"=>100.0],"compression"=>["min"=>20.0,"max"=>29.0]]],
+			["type"=>"direct","from"=>"BASALT","to"=>"DIORITE",	"conditions"=>["stress"=>["min"=>6.0,"max"=>100.0],"compression"=>["min"=>30.0,"max"=>39.0]]],
+			["type"=>"direct","from"=>"BASALT","to"=>"GRANIT",	"conditions"=>["stress"=>["min"=>8.0,"max"=>100.0],"compression"=>["min"=>40.0]]],
 			
-			["type"=>"direct","from"=>"ANDESITE","to"=>"SAND",	"conditions"=>["stress"=>["min"=>10.0,"max"=>14.0],"compression"=>["max"=>1.0],"fraction"=>["min"=>0.4,"max"=>0.49]]],
-			["type"=>"direct","from"=>"GABBRO","to"=>"SAND",	"conditions"=>["stress"=>["min"=>15.0,"max"=>19.0],"compression"=>["max"=>1.0],"fraction"=>["min"=>0.4,"max"=>0.49]]],
-			["type"=>"direct","from"=>"DIORITE","to"=>"SAND",	"conditions"=>["stress"=>["min"=>20.0,"max"=>24.0],"compression"=>["max"=>1.0],"fraction"=>["min"=>0.4,"max"=>0.49]]],
-			["type"=>"direct","from"=>"GRANIT","to"=>"SAND",	"conditions"=>["stress"=>["min"=>25.0,"max"=>29.0],"compression"=>["max"=>1.0],"fraction"=>["min"=>0.4,"max"=>0.49]]],
+			["type"=>"direct","from"=>"ANDESITE","to"=>"SAND",	"conditions"=>["stress"=>["min"=>10.0,"max"=>100.0],"compression"=>["max"=>1.0],"fraction"=>["min"=>0.4,"max"=>0.49]]],
+			["type"=>"direct","from"=>"GABBRO","to"=>"SAND",	"conditions"=>["stress"=>["min"=>15.0,"max"=>100.0],"compression"=>["max"=>1.0],"fraction"=>["min"=>0.4,"max"=>0.49]]],
+			["type"=>"direct","from"=>"DIORITE","to"=>"SAND",	"conditions"=>["stress"=>["min"=>20.0,"max"=>100.0],"compression"=>["max"=>1.0],"fraction"=>["min"=>0.4,"max"=>0.49]]],
+			["type"=>"direct","from"=>"GRANIT","to"=>"SAND",	"conditions"=>["stress"=>["min"=>25.0,"max"=>100.0],"compression"=>["max"=>1.0],"fraction"=>["min"=>0.4,"max"=>0.49]]],
 			
-			["type"=>"direct","from"=>"ANDESITE","to"=>"GRAVEL","conditions"=>["stress"=>["min"=>10.0,"max"=>14.0],"compression"=>["max"=>1.0],"fraction"=>["min"=>0.1,"max"=>0.39]]],
-			["type"=>"direct","from"=>"GABBRO","to"=>"GRAVEL",	"conditions"=>["stress"=>["min"=>15.0,"max"=>19.0],"compression"=>["max"=>1.0],"fraction"=>["min"=>0.1,"max"=>0.39]]],
-			["type"=>"direct","from"=>"DIORITE","to"=>"GRAVEL",	"conditions"=>["stress"=>["min"=>20.0,"max"=>24.0],"compression"=>["max"=>1.0],"fraction"=>["min"=>0.1,"max"=>0.39]]],
-			["type"=>"direct","from"=>"GRANIT","to"=>"GRAVEL",	"conditions"=>["stress"=>["min"=>25.0,"max"=>29.0],"compression"=>["max"=>1.0],"fraction"=>["min"=>0.1,"max"=>0.39]]],
+			["type"=>"direct","from"=>"ANDESITE","to"=>"GRAVEL","conditions"=>["stress"=>["min"=>10.0,"max"=>100.0],"compression"=>["max"=>1.0],"fraction"=>["min"=>0.1,"max"=>0.39]]],
+			["type"=>"direct","from"=>"GABBRO","to"=>"GRAVEL",	"conditions"=>["stress"=>["min"=>15.0,"max"=>100.0],"compression"=>["max"=>1.0],"fraction"=>["min"=>0.1,"max"=>0.39]]],
+			["type"=>"direct","from"=>"DIORITE","to"=>"GRAVEL",	"conditions"=>["stress"=>["min"=>20.0,"max"=>100.0],"compression"=>["max"=>1.0],"fraction"=>["min"=>0.1,"max"=>0.39]]],
+			["type"=>"direct","from"=>"GRANIT","to"=>"GRAVEL",	"conditions"=>["stress"=>["min"=>25.0,"max"=>100.0],"compression"=>["max"=>1.0],"fraction"=>["min"=>0.1,"max"=>0.39]]],
 			
-			["type"=>"direct","from"=>"ANDESITE","to"=>"GRANIT",	"conditions"=>["stress"=>["min"=>25.0,"max"=>30.0],"compression"=>["min"=>150.0,"max"=>200.0]]],
+			["type"=>"direct","from"=>"ANDESITE","to"=>"GRANIT",	"conditions"=>["stress"=>["min"=>25.0,"max"=>100.0],"compression"=>["min"=>150.0,"max"=>200.0]]],
 			["type"=>"direct","from"=>"GABBRO","to"=>"ANDESITE",	"conditions"=>["stress"=>["min"=>30.0],"compression"=>["max"=>20.0],"fraction"=>["min"=>0.3,"max"=>0.39]]],
 			["type"=>"direct","from"=>"DIORITE","to"=>"GABBRO",		"conditions"=>["stress"=>["min"=>30.0],"compression"=>["max"=>15.0],"fraction"=>["min"=>0.2,"max"=>0.29]]],
 			["type"=>"direct","from"=>"GRANIT","to"=>"DIORITE",		"conditions"=>["stress"=>["min"=>30.0],"compression"=>["max"=>10.0],"fraction"=>["min"=>0.1,"max"=>0.19]]],
