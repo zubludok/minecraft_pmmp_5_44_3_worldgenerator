@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace WorldGenerator\Generator\Analysis;
 
 use RuntimeException;
+use WorldGenerator\Generator\Analysis\Geometry\TerrainMap;
 
 final class LandscapeAnalysisContext{
-
+	
+	private ?TerrainMap $terrainMap=null;
     /** @var array<string,mixed> */
     private array $formation;
 
@@ -63,6 +65,7 @@ final class LandscapeAnalysisContext{
     }
 
     public function getColumn(int $x,int $z): array{return $this->columns[$x.":".$z]??[];}
-
     public function getSurfaceHeight(int $x,int $z): int{return $this->surfaceHeights[$x.":".$z]??0;}
+	public function setTerrainMap(TerrainMap $map): void{$this->terrainMap=$map;}
+	public function getTerrainMap(): ?TerrainMap{return $this->terrainMap;}
 }
