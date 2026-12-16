@@ -6,7 +6,8 @@ namespace WorldGenerator\Generator\Analysis\Geometry;
 
 final class TerrainSector{
 /* 	Хранит состояние одного сектора. Принадлежность к острову берётся из fragmentId. 
-	Соседи хранятся как ссылки на другие объекты секторов. */
+	Соседи хранятся как ссылки на другие объекты секторов. 
+	Характеристики рельефа сектора: высоту поверхности, тип рельефа, сглаживание дна и остроту горных пиков.*/
     private int $x;
     private int $z;
 
@@ -17,6 +18,11 @@ final class TerrainSector{
 
     private float $fragmentation=0.0;
     private float $height=0.0;
+
+    private float $surfaceElevation=0.0;
+    private string $terrainType="normal";
+    private float $topSmoothing=0.0;
+    private float $peakSharpness=0.0;
 
     /** @var TerrainLayer[] */
     private array $layers=[];
@@ -54,6 +60,24 @@ final class TerrainSector{
         $this->neighbours[$key]=$sector;
     }
 
+    public function setTerrainProfile(float $surfaceElevation,int $waterLevel): void{
+        $this->surfaceElevation=max(0.0,$surfaceElevation);
+
+        if($surfaceElevation<=$waterLevel){
+            $this->terrainType="underwater";
+            $this->topSmoothing=1.0;
+            $this->peakSharpness=0.0;
+        }elseif($surfaceElevation>150.0){
+            $this->terrainType="mountain";
+            $this->topSmoothing=0.0;
+            $this->peakSharpness=1.0;
+        }else{
+            $this->terrainType="normal";
+            $this->topSmoothing=0.25;
+            $this->peakSharpness=0.25;
+        }
+    }
+
     public function getX(): int{return $this->x;}
     public function getZ(): int{return $this->z;}
 
@@ -76,6 +100,11 @@ final class TerrainSector{
     public function setHeight(float $height): void{
         $this->height=max(0.0,$height);
     }
+
+    public function getSurfaceElevation(): float{return $this->surfaceElevation;}
+    public function getTerrainType(): string{return $this->terrainType;}
+    public function getTopSmoothing(): float{return $this->topSmoothing;}
+    public function getPeakSharpness(): float{return $this->peakSharpness;}
 
     /** @return TerrainLayer[] */
     public function getLayers(): array{return $this->layers;}

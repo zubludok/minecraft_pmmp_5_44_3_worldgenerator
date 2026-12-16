@@ -14,6 +14,10 @@ use WorldGenerator\Generator\Geology\RockRegistry;
 final class VirtualGeometryPass extends AbstractLandscapePass{
 /* 	Это точка входа всего этапа. 
 	Он читает formation.json, создаёт сектора и пласты, формирует фрагменты, а затем связывает соседние сектора. */
+    private const SECTOR_SIZE=48;
+    private const SECTOR_AREA=2304;
+    private const FRACTION_EXPONENT=1.1798210375848124;
+
     private RockRegistry $registry;
     private int $nextFragmentId=1;
 
@@ -21,7 +25,9 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
         $this->registry=new RockRegistry();
     }
 
-    public function getName(): string{return "virtual_geometry";}
+    public function getName(): string{
+        return "virtual_geometry";
+    }
 
     public function analyze(LandscapeAnalysisContext $context): void{
         $map=new TerrainMap(
@@ -53,10 +59,14 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
                 (bool)($state["land"]??false)
             );
 
+            $sector->setTerrainProfile(
+                $context->getSurfaceHeight($x,$z),
+                $context->getWaterLevel()
+            );
+
             $this->buildLayers(
                 $sector,
-                $state["layers"]??[],
-                $context->getWaterLevel()
+                $state["layers"]??[]
             );
 
             $map->addSector($sector);
@@ -68,8 +78,7 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 
     private function buildLayers(
         TerrainSector $sector,
-        array $sourceLayers,
-        int $waterLevel
+        array $sourceLayers
     ): void{
         $profile=TerrainDeformationProfile::get(
             $sector->getStress()
@@ -109,9 +118,7 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
         }
 
         $sector->setHeight($currentY);
-        $sector->setFragmentation(
-            $profile["roughness"]
-        );
+        $sector->setFragmentation($profile["roughness"]);
     }
 
     private function createFragments(
@@ -121,61 +128,136 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
         float $baseY
     ): void{
         $components=$layer->getComponents();
-        $total=0.0;
+        $totalAmount=0.0;
 
         foreach($components as $component){
-            $total+=$component["amount"];
+            $totalAmount+=$component["amount"];
         }
 
-        if($total<=0.0){
+        if($totalAmount<=0.0){
             return;
         }
 
-        $count=$profile["fragments"];
-        $width=1.0/$count;
+        $compression=max(0.0,min(100.0,$layer->getCompression()))/100.0;
+        $fraction=$layer->getFraction();
+
+        $targetVolume=max(
+            1.0,
+            ceil(
+                self::SECTOR_AREA*
+                pow(1.0-$fraction,self::FRACTION_EXPONENT)
+            )
+        );
+
+        $smoothness=max(
+            0.0,
+            min(1.0,$layer->getWaterImpact()/100.0)
+        );
 
         foreach($components as $rock=>$component){
-            $componentHeight=$layer->getHeight()
-                *($component["amount"]/$total);
+            $share=$component["amount"]/$totalAmount;
 
-            if($componentHeight<=0.0){
+            if($share<=0.0){
                 continue;
             }
 
-            for($i=0;$i<$count;++$i){
-                $fragmentWidth=$width;
-                $fragmentAmount=$component["amount"]/$count;
+            $componentVolume=$layer->getHeight()
+                *self::SECTOR_AREA
+                *$share;
+
+            if($componentVolume<=0.0){
+                continue;
+            }
+
+            $remainingVolume=$componentVolume;
+            $fragmentIndex=0;
+
+            while($remainingVolume>0.000001){
+                $volume=min($targetVolume,$remainingVolume);
+
+                $dimensions=$this->calculateDimensions(
+                    $volume,
+                    $compression
+                );
 
                 $rotationSeed=$this->noise(
                     $sector->getX(),
                     $sector->getZ(),
-                    $i,
+                    $fragmentIndex,
                     $rock
                 );
 
                 $rotationX=$rotationSeed*$profile["tilt"];
                 $rotationZ=(1.0-$rotationSeed)*$profile["tilt"];
 
-                // Низкий стресс даёт почти горизонтальные пласты.
-                // Высокий стресс допускает почти вертикальную ориентацию.
+                $width=$dimensions["width"];
+                $height=$dimensions["height"];
+                $depth=$dimensions["depth"];
+
+                $slotsX=max(1,(int)floor(self::SECTOR_SIZE/$width));
+                $slotsZ=max(1,(int)floor(self::SECTOR_SIZE/$depth));
+
+                $slotX=$fragmentIndex%$slotsX;
+                $slotZ=intdiv($fragmentIndex,$slotsX)%$slotsZ;
+                $slotY=intdiv($fragmentIndex,$slotsX*$slotsZ);
+
+                $x=$sector->getX()*self::SECTOR_SIZE+$slotX*$width;
+                $z=$sector->getZ()*self::SECTOR_SIZE+$slotZ*$depth;
+                $y=$baseY+$slotY*$height;
+
+                $fragmentAmount=$component["amount"]
+                    *($volume/$componentVolume);
+
                 $fragment=new LayerFragment(
                     $this->nextFragmentId++,
                     $rock,
-                    $sector->getX()+$i*$fragmentWidth,
-                    $baseY,
-                    $sector->getZ(),
-                    $fragmentWidth,
-                    $componentHeight,
-                    1.0,
+                    $x,
+                    $y,
+                    $z,
+                    $width,
+                    $height,
+                    $depth,
                     $rotationX,
                     0.0,
                     $rotationZ,
-                    $fragmentAmount
+                    $fragmentAmount,
+                    $volume,
+                    $smoothness,
+                    $rock==="EMPTY"
                 );
 
                 $layer->addFragment($fragment);
+
+                $remainingVolume-=$volume;
+                ++$fragmentIndex;
             }
         }
+    }
+
+    private function calculateDimensions(
+        float $volume,
+        float $compression
+    ): array{
+        $volume=max(0.000001,$volume);
+
+        $cubeSide=pow($volume,1.0/3.0);
+
+        // При compression=0 объект стремится к кубу.
+        // При compression=50 высота уменьшается примерно вдвое.
+        // При compression=100 высота становится равна одному блоку.
+        $height=max(
+            1.0,
+            $cubeSide*(1.0-$compression)+$compression
+        );
+
+        // Объём сохраняется независимо от степени сжатия.
+        $horizontalSide=sqrt($volume/$height);
+
+        return [
+            "width"=>$horizontalSide,
+            "height"=>$height,
+            "depth"=>$horizontalSide
+        ];
     }
 
     private function noise(

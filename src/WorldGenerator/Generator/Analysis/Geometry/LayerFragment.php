@@ -6,8 +6,9 @@ namespace WorldGenerator\Generator\Analysis\Geometry;
 
 final class LayerFragment{
 /* 	Фрагмент пласта после геометрического преобразования. 
-	В нём хранятся положение, размеры и углы поворота. 
+	В нём хранятся объём, сглаженность, признак пустоты, положение, размеры и углы поворота. 
 	Несколько фрагментов могут принадлежать одному TerrainLayer. */
+
     private int $id;
     private string $rock;
 
@@ -24,6 +25,9 @@ final class LayerFragment{
     private float $rotationZ;
 
     private float $amount;
+    private float $volume;
+    private float $smoothness;
+    private bool $void;
 
     public function __construct(
         int $id,
@@ -37,7 +41,10 @@ final class LayerFragment{
         float $rotationX,
         float $rotationY,
         float $rotationZ,
-        float $amount
+        float $amount,
+        float $volume=0.0,
+        float $smoothness=0.0,
+        bool $void=false
     ){
         $this->id=$id;
         $this->rock=$rock;
@@ -55,6 +62,9 @@ final class LayerFragment{
         $this->rotationZ=$rotationZ;
 
         $this->amount=max(0.0,$amount);
+        $this->volume=max(0.0,$volume);
+        $this->smoothness=max(0.0,min(1.0,$smoothness));
+        $this->void=$void;
     }
 
     public function getId(): int{return $this->id;}
@@ -73,6 +83,9 @@ final class LayerFragment{
     public function getRotationZ(): float{return $this->rotationZ;}
 
     public function getAmount(): float{return $this->amount;}
+    public function getVolume(): float{return $this->volume;}
+    public function getSmoothness(): float{return $this->smoothness;}
+    public function isVoid(): bool{return $this->void;}
 
     public function setPosition(float $x,float $y,float $z): void{
         $this->x=$x;

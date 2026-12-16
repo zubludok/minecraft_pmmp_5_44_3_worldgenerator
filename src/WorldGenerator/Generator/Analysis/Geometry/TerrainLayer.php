@@ -7,12 +7,15 @@ namespace WorldGenerator\Generator\Analysis\Geometry;
 use WorldGenerator\Generator\Geology\RockRegistry;
 
 final class TerrainLayer{
+
 /* 	Геологический пласт. Сохраняет компоненты, массу и физические показатели. 
 	Высота определяется через плотность материалов.
 	Правило плотности:
 	- материал с долей больше 50% определяет плотность;
 	- если такого материала нет, компоненты сортируются по массе;
-	- плотности усредняются с весом по массе, пока выбранные компоненты не превысят 50%. */
+	- плотности усредняются с весом по массе, пока выбранные компоненты не превысят 50%. 
+	Тип определяется по преобладающему компоненту.
+	*/
     /** @var array<string,array{amount:float,density:float}> */
     private array $components=[];
 
@@ -74,20 +77,11 @@ final class TerrainLayer{
             $this->components[$rock]["amount"]+=$mass;
         }
 
-        if(isset($this->components["EMPTY"])){
-            $this->type="void";
-        }elseif(isset($this->components["WATER"])){
-            $this->type="water";
-        }
-
+        $this->determineType();
         $this->height=$this->calculateHeight();
     }
 
-    private function calculateHeight(): float{
-        if($this->amount<=0.0 || $this->components===[]){
-            return 0.0;
-        }
-
+    private function determineType(): void{
         $total=0.0;
 
         foreach($this->components as $component){
@@ -95,23 +89,64 @@ final class TerrainLayer{
         }
 
         if($total<=0.0){
+            return;
+        }
+
+        $empty=$this->components["EMPTY"]["amount"]??0.0;
+        $water=$this->components["WATER"]["amount"]??0.0;
+
+        if($empty/$total>0.5){
+            $this->type="void";
+        }elseif($water/$total>0.5){
+            $this->type="water";
+        }
+    }
+
+    private function calculateHeight(): float{
+        if($this->amount<=0.0 || $this->components===[]){
             return 0.0;
         }
 
-        // Пустоты являются частью виртуальной геометрии.
         if($this->type==="void"){
             return $this->amount;
         }
 
-        $selected=[];
-        foreach($this->components as $component){
+        $solidComponents=[];
+
+        foreach($this->components as $rock=>$component){
+            if($rock==="EMPTY" || $rock==="WATER"){
+                continue;
+            }
+
+            $solidComponents[$rock]=$component;
+        }
+
+        if($solidComponents===[]){
+            if($this->type==="water"){
+                return $this->amount;
+            }
+
+            return 0.0;
+        }
+
+        $total=0.0;
+
+        foreach($solidComponents as $component){
+            $total+=$component["amount"];
+        }
+
+        if($total<=0.0){
+            return 0.0;
+        }
+
+        foreach($solidComponents as $component){
             if($component["amount"]/$total>0.5){
                 return $this->amount/max(0.000001,$component["density"]);
             }
         }
 
         uasort(
-            $this->components,
+            $solidComponents,
             static fn(array $a,array $b): int=>
                 $b["amount"]<=>$a["amount"]
         );
@@ -119,10 +154,9 @@ final class TerrainLayer{
         $selectedAmount=0.0;
         $weightedDensity=0.0;
 
-        foreach($this->components as $component){
+        foreach($solidComponents as $component){
             $selectedAmount+=$component["amount"];
             $weightedDensity+=$component["amount"]*$component["density"];
-            $selected[]=$component;
 
             if($selectedAmount/$total>0.5){
                 break;
