@@ -35,15 +35,21 @@ final class RockTransformationCatalog{
 			
 			
 			["type"=>"direct","from"=>"tuff_a","to"=>"basalt_a",	"conditions"=>["stress"=>["min"=>4.0,"max"=>100.0],"compression"=>["min"=>5.0,"max"=>9.0]]],
-			["type"=>"direct","from"=>"tuff_a","to"=>"basalt_b",	"conditions"=>["stress"=>["min"=>4.0,"max"=>100.0],"compression"=>["min"=>10.0,"max"=>19.0]]],
-			["type"=>"direct","from"=>"tuff_b","to"=>"basalt_b",	"conditions"=>["stress"=>["min"=>5.0,"max"=>100.0],"compression"=>["min"=>10.0,"max"=>19.0]]],
-			["type"=>"direct","from"=>"tuff_b","to"=>"basalt_c",	"conditions"=>["stress"=>["min"=>5.0,"max"=>100.0],"compression"=>["min"=>10.0,"max"=>19.0]]],
-			["type"=>"direct","from"=>"tuff_c","to"=>"basalt_c",	"conditions"=>["stress"=>["min"=>4.0,"max"=>100.0],"compression"=>["min"=>10.0,"max"=>19.0]]],
-			["type"=>"direct","from"=>"tuff_c","to"=>"basalt_d",	"conditions"=>["stress"=>["min"=>4.0,"max"=>100.0],"compression"=>["min"=>10.0,"max"=>19.0]]],
-			["type"=>"direct","from"=>"tuff_d","to"=>"basalt_d",	"conditions"=>["stress"=>["min"=>4.0,"max"=>100.0],"compression"=>["min"=>10.0,"max"=>19.0]]],
-			["type"=>"direct","from"=>"tuff_d","to"=>"basalt_e",	"conditions"=>["stress"=>["min"=>4.0,"max"=>100.0],"compression"=>["min"=>10.0,"max"=>19.0]]],
-			["type"=>"direct","from"=>"tuff_e","to"=>"basalt_e",	"conditions"=>["stress"=>["min"=>4.0,"max"=>100.0],"compression"=>["min"=>10.0,"max"=>19.0]]],
-			["type"=>"direct","from"=>"tuff_e","to"=>"basalt_e",	"conditions"=>["stress"=>["min"=>4.0,"max"=>100.0],"compression"=>["min"=>10.0,"max"=>19.0]]]
+			["type"=>"direct","from"=>"tuff_a","to"=>"basalt_b",	"conditions"=>["stress"=>["min"=>4.0,"max"=>100.0],"compression"=>["min"=>10.0,"max"=>12.0]]],
+			["type"=>"direct","from"=>"tuff_b","to"=>"basalt_b",	"conditions"=>["stress"=>["min"=>5.0,"max"=>100.0],"compression"=>["min"=>13.0,"max"=>18.0]]],
+			["type"=>"direct","from"=>"tuff_b","to"=>"basalt_c",	"conditions"=>["stress"=>["min"=>5.0,"max"=>100.0],"compression"=>["min"=>19.0,"max"=>20.0]]],
+			["type"=>"direct","from"=>"tuff_c","to"=>"basalt_c",	"conditions"=>["stress"=>["min"=>4.0,"max"=>100.0],"compression"=>["min"=>23.0,"max"=>24.0]]],
+			["type"=>"direct","from"=>"tuff_c","to"=>"basalt_d",	"conditions"=>["stress"=>["min"=>4.0,"max"=>100.0],"compression"=>["min"=>25.0,"max"=>27.0]]],
+			["type"=>"direct","from"=>"tuff_d","to"=>"basalt_d",	"conditions"=>["stress"=>["min"=>20.0,"max"=>100.0],"compression"=>["min"=>28.0,"max"=>29.0]]],
+			["type"=>"direct","from"=>"tuff_d","to"=>"basalt_e",	"conditions"=>["stress"=>["min"=>20.0,"max"=>100.0],"compression"=>["min"=>30.0,"max"=>31.0]]],
+			["type"=>"direct","from"=>"tuff_e","to"=>"basalt_e",	"conditions"=>["stress"=>["min"=>10.0,"max"=>100.0],"compression"=>["min"=>32.0,"max"=>34.0]]],
+			["type"=>"direct","from"=>"tuff_e","to"=>"basalt_e",	"conditions"=>["stress"=>["min"=>10.0,"max"=>100.0],"compression"=>["min"=>35.0,"max"=>38.0]]],
+			
+			["type"=>"direct","from"=>"BASALT","to"=>"basalt_a",	"conditions"=>["stress"=>["min"=>2.0,"max"=>100.0],"compression"=>["min"=>1.0,"max"=>5.0]]],
+			["type"=>"direct","from"=>"BASALT","to"=>"basalt_b",	"conditions"=>["stress"=>["min"=>3.0,"max"=>100.0],"compression"=>["min"=>10.0,"max"=>11.0]]],
+			["type"=>"direct","from"=>"BASALT","to"=>"basalt_c",	"conditions"=>["stress"=>["min"=>4.0,"max"=>100.0],"compression"=>["min"=>12.0,"max"=>14.0]]],
+			["type"=>"direct","from"=>"BASALT","to"=>"basalt_d",	"conditions"=>["stress"=>["min"=>5.0,"max"=>100.0],"compression"=>["min"=>15.0,"max"=>20.0]]],
+			["type"=>"direct","from"=>"BASALT","to"=>"basalt_e",	"conditions"=>["stress"=>["min"=>6.0,"max"=>100.0],"compression"=>["min"=>30.0,"max"=>38.0]]]
 
 		];
 	}
@@ -54,7 +60,7 @@ final class RockTransformationCatalog{
 	 * Все ID должны быть зарегистрированы в RockRegistry. */
 	public static function getVariantRules(): array{
 		return [
-			"BASALT"=>["basalt_a"=>1,"basalt_b"=>1,"basalt_c"=>1]
+			"BASALT"=>["basalt_a"=>4,"basalt_b"=>3,"basalt_c"=>2,"basalt_d"=>1,"basalt_e"=>1]
 		];
 	}
 

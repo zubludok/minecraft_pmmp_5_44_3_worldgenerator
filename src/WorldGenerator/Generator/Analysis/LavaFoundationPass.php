@@ -115,8 +115,13 @@ final class LavaFoundationPass extends AbstractLandscapePass{
         float $dz,
         int $seed
     ): float{
-        $hash=$x*374761393+$z*668265263+$seed*1442695041;
-        $hash=($hash^($hash>>13))*1274126177;
+        $mask=0xFFFFFFFF;
+
+        $hash=(($x&$mask)*374761393)&$mask;
+        $hash^=(($z&$mask)*668265263)&$mask;
+        $hash^=(($seed&$mask)*1442695041)&$mask;
+
+        $hash=(($hash^($hash>>13))*1274126177)&$mask;
         $hash=$hash^($hash>>16);
 
         $index=$hash&7;

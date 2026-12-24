@@ -45,6 +45,12 @@ final class RockBlockMapper{
                     continue;
                 }
 
+                $material=strtolower(trim((string)($variantData["material"]??"")));
+
+                if($material===""){
+                    continue;
+                }
+
                 $blockData=$variantData["blocks"]??null;
 
                 if(!is_array($blockData) || $blockData===[]){
@@ -81,18 +87,30 @@ final class RockBlockMapper{
 
                     $masks=$block["masks"]??null;
 
-                    if(is_array($masks) && method_exists($baseBlock,"setMask")){
+                    $entries=[];
+
+                    if(is_array($masks) && $masks!==[] && method_exists($baseBlock,"setMask")){
                         foreach($masks as $mask){
-                            $this->sequences[$geology][]=[
+                            $entries[]=[
                                 "block"=>$baseBlock,
                                 "mask"=>(int)$mask
                             ];
                         }
                     }else{
-                        $this->sequences[$geology][]=[
+                        $entries[]=[
                             "block"=>$baseBlock,
                             "mask"=>null
                         ];
+                    }
+
+                    // Точная разновидность: basalt_a, basalt_b и т.д.
+                    foreach($entries as $entry){
+                        $this->sequences[$material][]=$entry;
+                    }
+
+                    // Общая категория остаётся доступной как fallback.
+                    foreach($entries as $entry){
+                        $this->sequences[$geology][]=$entry;
                     }
                 }
             }
@@ -100,19 +118,31 @@ final class RockBlockMapper{
     }
 
     public function getSequenceLength(string $rock): int{
-        $rock=strtoupper(trim($rock));
+        $rock=trim($rock);
+
+        if(!isset($this->sequences[$rock])){
+            $rock=strtoupper($rock);
+        }
 
         return max(1,count($this->sequences[$rock]??[]));
     }
 
     public function getBlock(string $rock,int $index=0): Block{
-        $rock=strtoupper(trim($rock));
+        $rock=trim($rock);
 
-        if($rock==="WATER"){
+        if(strtoupper($rock)==="WATER"){
             return VanillaBlocks::WATER();
         }
 
+        // Сначала ищем точный ID материала.
+        // Например, basalt_a не должен превращаться в BASALT_A.
         $sequence=$this->sequences[$rock]??[];
+
+        // Если точного ID нет, пробуем категорию.
+        if($sequence===[]){
+            $rock=strtoupper($rock);
+            $sequence=$this->sequences[$rock]??[];
+        }
 
         if($sequence!==[]){
             $entry=$sequence[$index%count($sequence)];
