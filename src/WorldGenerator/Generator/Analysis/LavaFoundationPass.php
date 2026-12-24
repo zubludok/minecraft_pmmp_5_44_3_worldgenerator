@@ -21,88 +21,53 @@ final class LavaFoundationPass extends AbstractLandscapePass{
         return "lava_foundation";
     }
 
-    public function analyze(LandscapeAnalysisContext $context): void{
-        $seed=$context->getSeed();
+	public function analyze(LandscapeAnalysisContext $context): void{
+		$seed=$context->getSeed();
+		$cellSize=LandscapeAnalysisContext::FOUNDATION_CELL_SIZE;
+		$sizeX=(int)ceil($context->getBlockSizeX()/$cellSize);
+		$sizeZ=(int)ceil($context->getBlockSizeZ()/$cellSize);
+		$basaltCount=$this->blockMapper->getSequenceLength("BASALT");
+		$tuffCount=$this->blockMapper->getSequenceLength("TUFF");
+		for($z=0;$z<$sizeZ;++$z){
+			for($x=0;$x<$sizeX;++$x){
+				// Центр ячейки в мировых координатах.
+				$worldX=$x*$cellSize+$cellSize/2.0;
+				$worldZ=$z*$cellSize+$cellSize/2.0;
 
-        $basaltCount=$this->blockMapper->getSequenceLength("BASALT");
-        $tuffCount=$this->blockMapper->getSequenceLength("TUFF");
+				// Лава: плавный шум с масштабом в блоках.
+				$noise=$this->perlinNoise(
+					$worldX/64.0,
+					$worldZ/64.0,
+					$seed
+				);
 
-        for($z=0;$z<$context->getSizeZ();++$z){
-            for($x=0;$x<$context->getSizeX();++$x){
-
-                $noise=$this->perlinNoise(
-                    $x/self::NOISE_SCALE,
-                    $z/self::NOISE_SCALE,
-                    $seed
-                );
-
-                $lava=1+(int)round(
-                    $this->normalizeNoise($noise)*4.0
-                );
-
-                // Ограничиваем перепад лавы между соседними секторами.
-                if($x>0){
-                    $left=$context->getFoundation($x-1,$z)["lava"];
-                    $lava=max($left-1,min($left+1,$lava));
-                }
-
-                if($z>0){
-                    $up=$context->getFoundation($x,$z-1)["lava"];
-                    $lava=max($up-1,min($up+1,$lava));
-                }
-
-                $void=1+(int)round(
-                    $this->normalizeNoise(
-                        $this->perlinNoise(
-                            $x/8.0,
-                            $z/8.0,
-                            $seed+173
-                        )
-                    )*2.0
-                );
-
-                $basalt=1+(int)round(
-                    $this->normalizeNoise(
-                        $this->perlinNoise(
-                            $x/8.0,
-                            $z/8.0,
-                            $seed+347
-                        )
-                    )*2.0
-                );
-
-                $tuff=1+(int)round(
-                    $this->normalizeNoise(
-                        $this->perlinNoise(
-                            $x/8.0,
-                            $z/8.0,
-                            $seed+521
-                        )
-                    )*4.0
-                );
-
-                $basaltIndex=$this->hashIndex(
-                    $seed.":".$x.":".$z.":basalt",
-                    $basaltCount
-                );
-
-                $tuffIndex=$this->hashIndex(
-                    $seed.":".$x.":".$z.":tuff",
-                    $tuffCount
-                );
-
-                $context->setFoundation($x,$z,[
-                    "lava"=>$lava,
-                    "void"=>$void,
-                    "basalt"=>$basalt,
-                    "tuff"=>$tuff,
-                    "height"=>$lava+$void+$basalt+$tuff,
-                    "basaltIndex"=>$basaltIndex,
-                    "tuffIndex"=>$tuffIndex
-                ]);
-            }
-        }
-    }
+				$lava=1+(int)round($this->normalizeNoise($noise)*4.0);
+				// Перепад лавы между соседними ячейками не более 1 блока.
+				if($x>0){
+					$left=$context->getFoundation($x-1,$z)["lava"];
+					$lava=max($left-1,min($left+1,$lava));
+				}
+				if($z>0){
+					$up=$context->getFoundation($x,$z-1)["lava"];
+					$lava=max($up-1,min($up+1,$lava));
+				}
+				$void=1+(int)round($this->normalizeNoise($this->perlinNoise($worldX/32.0,$worldZ/32.0,$seed+173))*2.0);
+				$basalt=1+(int)round($this->normalizeNoise($this->perlinNoise($worldX/40.0,$worldZ/40.0,$seed+347))*2.0);
+				$tuff=1+(int)round($this->normalizeNoise($this->perlinNoise($worldX/48.0,$worldZ/48.0,$seed+521))*4.0);
+				$basaltIndex=$this->hashIndex($seed.":".$x.":".$z.":basalt",$basaltCount);
+				$tuffIndex=$this->hashIndex($seed.":".$x.":".$z.":tuff",$tuffCount);
+				$context->setFoundation($x,$z,[
+					"lava"=>$lava,
+					"void"=>$void,
+					"basalt"=>$basalt,
+					"tuff"=>$tuff,
+					"height"=>$lava+$void+$basalt+$tuff,
+					"basaltIndex"=>$basaltIndex,
+					"tuffIndex"=>$tuffIndex
+				]);
+			}
+		}
+	}
 
     public function generateChunk(
         LandscapeAnalysisContext $context,
@@ -120,23 +85,16 @@ final class LavaFoundationPass extends AbstractLandscapePass{
 
         for($x=0;$x<16;++$x){
             $worldX=$startX+$x;
-
             if($worldX<0 || $worldX>=$context->getBlockSizeX()){
                 continue;
             }
-
-            $sectorX=intdiv($worldX,48);
-
             for($z=0;$z<16;++$z){
                 $worldZ=$startZ+$z;
 
                 if($worldZ<0 || $worldZ>=$context->getBlockSizeZ()){
                     continue;
                 }
-
-                $sectorZ=intdiv($worldZ,48);
-                $profile=$context->getFoundation($sectorX,$sectorZ);
-
+                $profile=$context->getFoundationAtBlock($worldX,$worldZ);
                 $y=0;
 
                 // 1. Лава.

@@ -244,6 +244,7 @@ final class DebugExporter{
 				"land"=>$cell->isLand(),
 				"structures"=>$this->exportStructures($cell),
 				"layers"=>$layers,
+				"movementHistory"=>$cell->getMovementHistory(),
 				"movement"=>$this->exportMovement($cell)
 			],
 			"events"=>$events

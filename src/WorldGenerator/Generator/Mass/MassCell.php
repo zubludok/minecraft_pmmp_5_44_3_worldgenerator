@@ -422,4 +422,24 @@ final class MassCell{
 		$this->updateDensity();
 		return $extracted;
 	}
+	
+	// Восстановление истории
+	public function setMovementHistory(array $history): void{
+		$this->movementHistory=[];
+		foreach($history as $entry){
+			if(!is_array($entry) || count($entry)<3){
+				continue;
+			}
+			$stage=(int)$entry[0];
+			$step=(int)$entry[1];
+			$direction=(int)$entry[2];
+			if(!in_array($stage,[1,2],true)
+				|| $step<0
+				|| $direction<1
+				|| $direction>8){
+				continue;
+			}
+			$this->movementHistory[]=[$stage,$step,$direction];
+		}
+	}
 }

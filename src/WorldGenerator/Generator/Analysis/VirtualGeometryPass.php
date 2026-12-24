@@ -69,6 +69,8 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 		float $movementX,
 		float $movementZ
 	): void{
+		$sectorBaseY=(float)$context->getFoundationHeight($sector->getX(),$sector->getZ());
+		$currentY=$sectorBaseY;
         $profile=TerrainDeformationProfile::get($sector->getStress());
         $currentY=(float)$context->getFoundationHeight($sector->getX(),$sector->getZ());
         foreach($sourceLayers as $source){
@@ -89,10 +91,12 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
                 continue;
             }
             $this->createFragments(
+				$context,
 				$sector,
 				$layer,
 				$profile,
 				$currentY,
+				$sectorBaseY,
 				$movementX,
 				$movementZ
 			);
@@ -104,10 +108,12 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
     }
 
     private function createFragments(
+		LandscapeAnalysisContext $context,
 		TerrainSector $sector,
 		TerrainLayer $layer,
 		array $profile,
 		float $baseY,
+		float $sectorBaseY,
 		float $movementX,
 		float $movementZ
 	): void{
@@ -155,6 +161,11 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
                 $x=$sector->getX()*self::SECTOR_SIZE+$slotX*$width;
                 $z=$sector->getZ()*self::SECTOR_SIZE+$slotZ*$depth;
                 $y=$baseY+$slotY*$height;
+				$localFoundationY=$context->getFoundationHeightAtBlock(
+					(int)floor($x+$width/2.0),
+					(int)floor($z+$depth/2.0)
+				);
+				$y+=$localFoundationY-$sectorBaseY;
                 $fragmentAmount=$component["amount"]*($volume/$componentVolume);
                 $fragment=new LayerFragment(
                     $this->nextFragmentId++,

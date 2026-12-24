@@ -25,6 +25,8 @@ final class LandscapeAnalysisContext{
 	/** @var array<string,array{lava:int,void:int,basalt:int,tuff:int,height:int,basaltIndex:int,tuffIndex:int}> */
 	private array $foundation=[];
 	
+	public const FOUNDATION_CELL_SIZE=4;
+	
     public function __construct(array $formation,int $worldHeight){
         $this->formation=$formation;
 
@@ -84,5 +86,20 @@ final class LandscapeAnalysisContext{
 			"tuffIndex"=>0
 		];
 	}
-	public function getFoundationHeight(int $x,int $z): int{return $this->getFoundation($x,$z)["height"];}
+	
+	public function getFoundationAtBlock(int $x,int $z): array{
+		$size=self::FOUNDATION_CELL_SIZE;
+		return $this->getFoundation(
+			intdiv(max(0,$x),$size),
+			intdiv(max(0,$z),$size)
+		);
+	}
+	
+	public function getFoundationHeightAtBlock(int $x,int $z): int{
+		return $this->getFoundationAtBlock($x,$z)["height"];
+	}
+	
+	public function getFoundationHeight(int $sectorX,int $sectorZ): int{
+		return $this->getFoundationHeightAtBlock($sectorX*48+24,$sectorZ*48+24);
+	}
 }
