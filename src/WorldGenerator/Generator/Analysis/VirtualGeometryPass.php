@@ -48,7 +48,13 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
             );
             $sector->setTerrainProfile($context->getSurfaceHeight($x,$z),$context->getWaterLevel());
 			[$movementX,$movementZ]=$this->resolveMovementDirection($state["movementHistory"]??[]);
-			$this->buildLayers($sector,$state["layers"]??[],$movementX,$movementZ);
+			$this->buildLayers(
+				$context,
+				$sector,
+				$state["layers"]??[],
+				$movementX,
+				$movementZ
+			);
             $map->addSector($sector);
         }
 
@@ -57,13 +63,14 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
     }
 
     private function buildLayers(
+		LandscapeAnalysisContext $context,
 		TerrainSector $sector,
 		array $sourceLayers,
 		float $movementX,
 		float $movementZ
 	): void{
         $profile=TerrainDeformationProfile::get($sector->getStress());
-        $currentY=0.0;
+        $currentY=(float)$context->getFoundationHeight($sector->getX(),$sector->getZ());
         foreach($sourceLayers as $source){
             if(!is_array($source) || ($source["type"]??"")==="technical"){
                 continue;
@@ -134,10 +141,9 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
                 $volume=min($targetVolume,$remainingVolume);
                 $dimensions=$this->calculateDimensions($volume,$compression);
                 $tilt=$profile["tilt"];
-				// Ось наклона параллельна движению силы.
-				// Поэтому сами пласты наклоняются перпендикулярно движению.
-				$rotationX=-$tilt*$movementX;
-				$rotationZ=-$tilt*$movementZ;
+				$diagonal=($movementX!==0.0 && $movementZ!==0.0)?0.5:1.0;
+				$rotationX=$tilt*$movementZ*$diagonal;
+				$rotationZ=$tilt*$movementX*$diagonal;
                 $width=$dimensions["width"];
                 $height=$dimensions["height"];
                 $depth=$dimensions["depth"];

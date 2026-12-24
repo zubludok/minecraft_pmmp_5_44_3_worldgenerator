@@ -60,6 +60,7 @@ final class RockTransformationCatalog{
 	 * Все ID должны быть зарегистрированы в RockRegistry. */
 	public static function getVariantRules(): array{
 		return [
+			"TUFF"=>["tuff_a"=>4,"tuff_b"=>3,"tuff_c"=>2,"tuff_d"=>1,"tuff_e"=>1],
 			"BASALT"=>["basalt_a"=>4,"basalt_b"=>3,"basalt_c"=>2,"basalt_d"=>1,"basalt_e"=>1]
 		];
 	}

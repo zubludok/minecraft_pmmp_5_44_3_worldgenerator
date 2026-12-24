@@ -21,7 +21,10 @@ final class LandscapeAnalysisContext{
 
     /** @var array<string,int> */
     private array $surfaceHeights=[];
-
+	
+	/** @var array<string,array{lava:int,void:int,basalt:int,tuff:int,height:int,basaltIndex:int,tuffIndex:int}> */
+	private array $foundation=[];
+	
     public function __construct(array $formation,int $worldHeight){
         $this->formation=$formation;
 
@@ -68,4 +71,18 @@ final class LandscapeAnalysisContext{
     public function getSurfaceHeight(int $x,int $z): int{return $this->surfaceHeights[$x.":".$z]??0;}
 	public function setTerrainMap(TerrainMap $map): void{$this->terrainMap=$map;}
 	public function getTerrainMap(): ?TerrainMap{return $this->terrainMap;}
+	
+	public function setFoundation(int $x,int $z,array $profile): void{$this->foundation[$x.":".$z]=$profile;}
+	public function getFoundation(int $x,int $z): array{
+		return $this->foundation[$x.":".$z]??[
+			"lava"=>1,
+			"void"=>1,
+			"basalt"=>1,
+			"tuff"=>1,
+			"height"=>4,
+			"basaltIndex"=>0,
+			"tuffIndex"=>0
+		];
+	}
+	public function getFoundationHeight(int $x,int $z): int{return $this->getFoundation($x,$z)["height"];}
 }
