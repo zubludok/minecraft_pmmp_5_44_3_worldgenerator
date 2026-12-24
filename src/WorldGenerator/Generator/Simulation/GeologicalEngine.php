@@ -151,6 +151,7 @@ final class GeologicalEngine{
 			}
 			$after=FormationSnapshot::fromCell($cell);
 			$cell->recordMovement($movement);
+			$cell->recordForceMovement(1,$step,$movement);
 			$cell->getFormationState()->addRedistribution();
 			$event=new FormationEvent(
 				$step,

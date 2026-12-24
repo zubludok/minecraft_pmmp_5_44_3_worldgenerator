@@ -282,9 +282,9 @@ final class IslandSimulation{
 			if($amount>0.0){
 				$target->getFormationState()->addRedistribution();
 				$target->getFormationState()->addStress($amount);
-				$target->recordMovement(
-					new MovementVector($directionX,$directionZ)
-				);
+				$movement=new MovementVector($directionX,$directionZ);
+				$target->recordMovement($movement);
+				$target->recordForceMovement(2,$totalSteps,$movement);
 			}
 		}
         // Переносим структуры после размещения всей массы.

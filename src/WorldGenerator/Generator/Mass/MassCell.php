@@ -45,6 +45,9 @@ final class MassCell{
     private ?MovementVector $previousMovement=null;
     private ?MovementVector $currentMovement=null;
 	
+	/** @var array<int,array{0:int,1:int,2:int}> [stage,step,direction] */
+	private array $movementHistory=[];
+	
 	private bool $land=false;
 	private TechnicalLayer $technicalLayer;
 
@@ -292,6 +295,23 @@ final class MassCell{
         $this->previousMovement=$this->currentMovement;
         $this->currentMovement=new MovementVector($movement->getX(),$movement->getZ());
     }
+	
+	public function recordForceMovement(int $stage,int $step,MovementVector $movement): void{
+		$direction=match($movement->getX().":".$movement->getZ()){
+			"-1:-1"=>1,
+			"0:-1"=>2,
+			"1:-1"=>3,
+			"1:0"=>4,
+			"1:1"=>5,
+			"0:1"=>6,
+			"-1:1"=>7,
+			"-1:0"=>8,
+			default=>0
+		};
+		if($direction===0)return;
+		$this->movementHistory[]=[$stage,$step,$direction];
+	}
+	public function getMovementHistory(): array{return $this->movementHistory;}
 
     public function getPreviousMovement(): ?MovementVector{return $this->previousMovement;}
     public function getCurrentMovement(): ?MovementVector{return $this->currentMovement;}
