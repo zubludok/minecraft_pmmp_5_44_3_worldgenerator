@@ -66,12 +66,13 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
         $context->setTerrainMap($map);
     }
 
-    private function buildLayers(
+	private function buildLayers(
 		LandscapeAnalysisContext $context,
 		TerrainSector $sector,
 		array $sourceLayers,
 		array $rotationMatrix
 	): void{
+		$profile=TerrainDeformationProfile::get($sector->getStress());
 		$sectorBaseY=(float)$context->getFoundationHeight($sector->getX(),$sector->getZ());
 		$currentY=$sectorBaseY;
         foreach($sourceLayers as $source){
@@ -172,9 +173,9 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
                     $width,
                     $height,
                     $depth,
-                    $rotationX,
                     0.0,
-                    $rotationZ,
+                    0.0,
+                    0.0,
                     $fragmentAmount,
                     $volume,
                     $smoothness,
