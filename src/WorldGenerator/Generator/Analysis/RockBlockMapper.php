@@ -37,7 +37,8 @@ final class RockBlockMapper{
                 continue;
             }
 
-            $geology=strtoupper((string)$geology);
+            // Все ключи каталога приводим к нижнему регистру.
+            $geology=strtolower(trim((string)$geology));
             ksort($variants,SORT_STRING);
 
             foreach($variants as $variantData){
@@ -86,7 +87,6 @@ final class RockBlockMapper{
                     }
 
                     $masks=$block["masks"]??null;
-
                     $entries=[];
 
                     if(is_array($masks) && $masks!==[] && method_exists($baseBlock,"setMask")){
@@ -103,12 +103,12 @@ final class RockBlockMapper{
                         ];
                     }
 
-                    // Точная разновидность: basalt_a, basalt_b и т.д.
+                    // Точный ID материала: onyx, basalt_a и т.д.
                     foreach($entries as $entry){
                         $this->sequences[$material][]=$entry;
                     }
 
-                    // Общая категория остаётся доступной как fallback.
+                    // Общая категория как fallback.
                     foreach($entries as $entry){
                         $this->sequences[$geology][]=$entry;
                     }
@@ -118,31 +118,22 @@ final class RockBlockMapper{
     }
 
     public function getSequenceLength(string $rock): int{
-        $rock=trim($rock);
-
-        if(!isset($this->sequences[$rock])){
-            $rock=strtoupper($rock);
-        }
+        $rock=strtolower(trim($rock));
 
         return max(1,count($this->sequences[$rock]??[]));
     }
 
     public function getBlock(string $rock,int $index=0): Block{
-        $rock=trim($rock);
+        $originalRock=trim($rock);
+        $rock=strtolower($originalRock);
 
-        if(strtoupper($rock)==="WATER"){
+        if($rock==="water"){
             return VanillaBlocks::WATER();
         }
 
-        // Сначала ищем точный ID материала.
-        // Например, basalt_a не должен превращаться в BASALT_A.
+        // Сначала точный ID материала.
+        // Например, onyx или basalt_a.
         $sequence=$this->sequences[$rock]??[];
-
-        // Если точного ID нет, пробуем категорию.
-        if($sequence===[]){
-            $rock=strtoupper($rock);
-            $sequence=$this->sequences[$rock]??[];
-        }
 
         if($sequence!==[]){
             $entry=$sequence[$index%count($sequence)];
@@ -159,7 +150,7 @@ final class RockBlockMapper{
             $this->missing[$rock]=true;
 
             Server::getInstance()->getLogger()->warning(
-                "[WorldGenerator] Не найдены блоки PluginFD для геологии {$rock}. Используется minecraft:stone."
+                "[WorldGenerator] Не найдены блоки PluginFD для геологии {$originalRock}. Используется minecraft:stone."
             );
         }
 
