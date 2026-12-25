@@ -39,6 +39,10 @@ final class VolcanoProcess{
 		$this->randomizer=new Randomizer(new Mt19937($seed));
 		$candidates=$this->findCandidates();
 		foreach($candidates as $candidate){
+			$cell=$this->map->get($candidate["x"],$candidate["z"]);
+			if($cell!==null){
+				$cell->incrementEruptionCount();
+			}
 			$type=$candidate["type"]===self::STRATO?"страто вулкан":"щитовой вулкан";
 			echo "[Volcano] Извержение: ".$type.
 				" position=".$candidate["x"].":".$candidate["z"].
@@ -96,6 +100,7 @@ final class VolcanoProcess{
 	private function eruptShieldVolcano(int $x,int $z): void{
 		$cell=$this->map->get($x,$z);
 		if($cell===null)return;
+
 		$basaltMass=$this->settings->getShieldBasaltMass();
 		if($basaltMass>0){
 			$this->addBasaltBottomLayer($cell,(float)$basaltMass);
@@ -106,6 +111,9 @@ final class VolcanoProcess{
 			}
 		}
 		[$dx,$dz]=$this->getWindDirection($x,$z);
+		if($this->recordEvents){
+			$this->recordEruption($cell,self::SHIELD,$dx,$dz,0.0);
+		}
 		$this->spreadEruptionProducts($x,$z,$dx,$dz,1,false);
 	}
 

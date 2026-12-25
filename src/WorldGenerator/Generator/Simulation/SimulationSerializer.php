@@ -166,6 +166,7 @@ final class SimulationSerializer{
 			"formationHistory" => $events,
 			"movementHistory"=>$cell->getMovementHistory(),
 			"technicalLayer"=>$cell->getTechnicalLayer()->getPhenomena(),
+			"eruptionCount"=>$cell->getEruptionCount(),
 		];
 	}
 
@@ -205,6 +206,7 @@ final class SimulationSerializer{
 		foreach($data["formationHistory"] ?? [] as $eventData){
 			$events[] = $this->eventFromArray($eventData);
 		}
+		$cell->setEruptionCount((int)($data["eruptionCount"]??0));
 		$cell->setFormationHistory($events);
 		$cell->setMovementHistory($data["movementHistory"]??[]);
 		$cell->setTechnicalLayer(

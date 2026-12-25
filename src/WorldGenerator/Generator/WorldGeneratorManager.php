@@ -463,6 +463,7 @@ final class WorldGeneratorManager{
 			$optionsJson = json_encode([
 				"landscapePath" => $formationPath,
 				"worldHeight" => $context->getWorldHeight(),
+				"createWater"=>(bool)$this->plugin->getConfig()->get("analyzer-create-water",true),
 			], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
 
 			$options = WorldCreationOptions::create()->setGeneratorClass(LandscapeGenerator::class)->setSeed($context->getSeed())->setGeneratorOptions($optionsJson);

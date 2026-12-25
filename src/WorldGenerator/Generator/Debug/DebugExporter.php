@@ -245,6 +245,7 @@ final class DebugExporter{
 				"structures"=>$this->exportStructures($cell),
 				"layers"=>$layers,
 				"movementHistory"=>$cell->getMovementHistory(),
+				"eruptionCount"=>$cell->getEruptionCount(),
 				"movement"=>$this->exportMovement($cell)
 			],
 			"events"=>$events

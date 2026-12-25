@@ -14,8 +14,7 @@ final class AnalyzerSettingsForm{
     public function __construct(private WorldGenerator $plugin){}
 
     public function send(Player $player): void{
-        $currentDeep=32;
-        $currentMode=0;
+        $createWater=(bool)$this->plugin->getConfig()->get("analyzer-create-water",true);
 
         $form=new CustomForm(function(Player $player,?array $data): void{
             if($data===null){
@@ -23,20 +22,20 @@ final class AnalyzerSettingsForm{
                 return;
             }
 
-            $deep=(int)($data[0]??32);
-            $mode=(int)($data[1]??0);
+            $createWater=(bool)($data[0]??true);
 
-            // TODO: сохранить настройки анализатора.
+            $this->plugin->getConfig()->set("analyzer-create-water",$createWater);
+            $this->plugin->saveConfig();
+
             $player->sendMessage(
-                "§aНастройки анализатора: глубина $deep, режим $mode (заглушка)."
+                "§aНастройки анализатора сохранены."
             );
 
             FormNavigator::back($player);
         });
 
         $form->setTitle("Настройки анализатора");
-        $form->addSlider("Глубина анализа",1,256,1,$currentDeep);
-        $form->addDropdown("Режим анализа",["Полный","Быстрый","Только породы"],$currentMode);
+        $form->addToggle("Создавать воду",$createWater);
 
         $player->sendForm($form);
     }

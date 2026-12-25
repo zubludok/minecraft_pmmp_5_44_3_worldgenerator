@@ -47,7 +47,12 @@ final class AnalyzerPresetListMenu{
                 if(!isset($names[$data])){return;}
                 $name = $names[$data];
                 $map = $maps[$name];
-                try{$optionsJson = json_encode(["landscapePath" => $map["path"],"worldHeight" => $map["worldHeight"],], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+                try{
+					$optionsJson = json_encode([
+						"landscapePath" => $map["path"],
+						"worldHeight" => $map["worldHeight"],
+						"createWater"=>(bool)$this->plugin->getConfig()->get("analyzer-create-water",true),
+					], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
                     $options = WorldCreationOptions::create()->setGeneratorClass(LandscapeGenerator::class)->setSeed($map["seed"])->setGeneratorOptions($optionsJson);
                     $created = $this->plugin->getServer()->getWorldManager()->generateWorld($name, $options, true);
                     if(!$created){

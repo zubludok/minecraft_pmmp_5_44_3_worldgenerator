@@ -61,12 +61,23 @@ final class RockTransformationCatalog{
 	public static function getVariantRules(): array{
 		return [
 			"TUFF"=>["tuff_a"=>4,"tuff_b"=>3,"tuff_c"=>2,"tuff_d"=>1,"tuff_e"=>1],
-			"BASALT"=>["basalt_a"=>4,"basalt_b"=>3,"basalt_c"=>2,"basalt_d"=>1,"basalt_e"=>1]
+			"BASALT"=>["basalt_a"=>4,"basalt_b"=>3,"basalt_c"=>2,"basalt_d"=>1,"basalt_e"=>1],
+			"OREFERROUS"=>["cuprum"=>2,"stannum"=>1,"plumbum"=>2,"ferrum"=>500,"zinc"=>3,"chrome"=>4,"manganese"=>20,"wolframium"=>1,"aluminum"=>800,"cobalt"=>1],
+			"OREPRECIOUS"=>["mercury"=>85,"nickel"=>250,"silver"=>75,"aurum"=>4],
+			"MINERALS"=>["onyx"=>90,"jasper"=>110,"obsidian"=>9,"malachit"=>25,"lazurite"=>8,"turquoise"=>1,"sulfur"=>320,"jade"=>10]
 		];
 	}
 
 	/* Возвращает доступные разновидности категории. */
-	public static function getVariantsForCategory(string $category): array{return self::getVariantRules()[$category]??[];}
+	public static function getVariantsForCategory(string $category): array{
+		$rules=self::getVariantRules();
+		foreach($rules as $key=>$variants){
+			if(strcasecmp($key,$category)===0){
+				return $variants;
+			}
+		}
+		return [];
+	}
 
 	/* Проверяет совпадение правила с породой.
 	 * Совпадение возможно по точному ID или категории. */

@@ -38,6 +38,7 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
                 continue;
             }
             $state=$cell["state"]??[];
+			$eruptionCount=max(0,(int)($state["eruptionCount"]??0));
             $sector=new TerrainSector(
                 $x,
                 $z,
@@ -56,7 +57,8 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 				$context,
 				$sector,
 				$state["layers"]??[],
-				$rotationMatrix
+				$rotationMatrix,
+				$eruptionCount
 			);
 
             $map->addSector($sector);
@@ -70,7 +72,8 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 		LandscapeAnalysisContext $context,
 		TerrainSector $sector,
 		array $sourceLayers,
-		array $rotationMatrix
+		array $rotationMatrix,
+		int $eruptionCount
 	): void{
 		$profile=TerrainDeformationProfile::get($sector->getStress());
 		$sectorBaseY=(float)$context->getFoundationHeight($sector->getX(),$sector->getZ());
@@ -99,7 +102,8 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 				$profile,
 				$currentY,
 				$sectorBaseY,
-				$rotationMatrix
+				$rotationMatrix,
+				$eruptionCount
 			);
             $sector->addLayer($layer);
             $currentY+=$layer->getHeight();
@@ -115,7 +119,8 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 		array $profile,
 		float $baseY,
 		float $sectorBaseY,
-		array $rotationMatrix
+		array $rotationMatrix,
+		int $eruptionCount
 	): void{
         $components=$layer->getComponents();
         $totalAmount=0.0;
@@ -163,23 +168,102 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 					(int)floor($z+$depth/2.0)
 				);
 				$y+=$localFoundationY-$sectorBaseY;
+				// Исходный центр фрагмента.
+				$centerX=$x+$width/2.0;
+				$centerY=$y+1.0+$height/2.0;
+				$centerZ=$z+$depth/2.0;
+
+				// Общий центр сектора.
+				$sectorOriginX=$sector->getX()*self::SECTOR_SIZE;
+				$sectorOriginZ=$sector->getZ()*self::SECTOR_SIZE;
+
+				$sectorPivot=[
+					$sectorOriginX+24.0,
+					$sectorBaseY,
+					$sectorOriginZ+24.0
+				];
+
+				// Сначала поворачиваем положение фрагмента вместе со всем сектором.
+				$center=$this->transformPoint(
+					[$centerX,$centerY,$centerZ],
+					$sectorPivot,
+					$rotationMatrix
+				);
+
+				// Определяем исходный чанк фрагмента внутри сектора.
+				$chunkX=max(0,min(2,(int)floor(($centerX-$sectorOriginX)/16.0)));
+				$chunkZ=max(0,min(2,(int)floor(($centerZ-$sectorOriginZ)/16.0)));
+
+				// Дополнительный наклон внешних восьми чанков.
+				if($eruptionCount>0 && ($chunkX!==1 || $chunkZ!==1)){
+					$directionX=$chunkX-1;
+					$directionZ=$chunkZ-1;
+
+					// Ось вращения перпендикулярна направлению от центра наружу.
+					$localAxis=[
+						(float)$directionZ,
+						0.0,
+						(float)-$directionX
+					];
+
+					// Ось тоже должна повернуться вместе с сектором.
+					$worldAxis=$this->transformVector($localAxis,$rotationMatrix);
+
+					// Один градус за каждое извержение.
+					$volcanoRotation=$this->createAxisRotation(
+						$worldAxis,
+						-deg2rad((float)$eruptionCount)
+					);
+
+					// Центр соответствующего чанка до общего вращения.
+					$chunkPivot=[
+						$sectorOriginX+$chunkX*16.0+8.0,
+						$sectorBaseY,
+						$sectorOriginZ+$chunkZ*16.0+8.0
+					];
+
+					// Переносим центр чанка вместе с сектором.
+					$worldChunkPivot=$this->transformPoint(
+						$chunkPivot,
+						$sectorPivot,
+						$rotationMatrix
+					);
+
+					// Наклоняем внешний чанк относительно его собственного основания.
+					$center=$this->transformPoint(
+						$center,
+						$worldChunkPivot,
+						$volcanoRotation
+					);
+
+					// Итоговая ориентация: вулканический наклон * вращение сектора.
+					$rotationMatrix=$this->multiplyMatrices(
+						$volcanoRotation,
+						$rotationMatrix
+					);
+				}
+
+				// Возвращаем координаты нижнего угла фрагмента.
+				$x=$center[0]-$width/2.0;
+				$y=$center[1]-1.0-$height/2.0;
+				$z=$center[2]-$depth/2.0;
                 $fragmentAmount=$component["amount"]*($volume/$componentVolume);
                 $fragment=new LayerFragment(
-                    $this->nextFragmentId++,
-                    $outputRock,
-                    $x,
-                    $y,
-                    $z,
-                    $width,
-                    $height,
-                    $depth,
-                    0.0,
-                    0.0,
-                    0.0,
-                    $fragmentAmount,
-                    $volume,
-                    $smoothness,
-                    $outputRock==="EMPTY",
+					$this->nextFragmentId++,
+					$outputRock,
+					$x,
+					$y,
+					$z,
+					$width,
+					$height,
+					$depth,
+					0.0,
+					0.0,
+					0.0,
+					$fragmentAmount,
+					$volume,
+					$smoothness,
+					$outputRock==="EMPTY",
 					$rotationMatrix
                 );
                 $layer->addFragment($fragment);
@@ -336,5 +420,73 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 		}
 
 		return $result;
-	}	
+	}
+	
+	/* Преобразует точку относительно заданного центра. */
+	private function transformPoint(
+		array $point,
+		array $pivot,
+		array $matrix
+	): array{
+		$x=$point[0]-$pivot[0];
+		$y=$point[1]-$pivot[1];
+		$z=$point[2]-$pivot[2];
+		return [
+			$pivot[0]+$matrix[0][0]*$x+$matrix[0][1]*$y+$matrix[0][2]*$z,
+			$pivot[1]+$matrix[1][0]*$x+$matrix[1][1]*$y+$matrix[1][2]*$z,
+			$pivot[2]+$matrix[2][0]*$x+$matrix[2][1]*$y+$matrix[2][2]*$z
+		];
+	}
+
+	/* Преобразует направление без переноса. */
+	private function transformVector(array $vector,array $matrix): array{
+		$x=$vector[0];
+		$y=$vector[1];
+		$z=$vector[2];
+		return [
+			$matrix[0][0]*$x+$matrix[0][1]*$y+$matrix[0][2]*$z,
+			$matrix[1][0]*$x+$matrix[1][1]*$y+$matrix[1][2]*$z,
+			$matrix[2][0]*$x+$matrix[2][1]*$y+$matrix[2][2]*$z
+		];
+	}
+
+	/* Создаёт вращение вокруг произвольной оси.
+	 * Используется формула Родрига. */
+	private function createAxisRotation(array $axis,float $angle): array{
+		$length=sqrt(
+			$axis[0]*$axis[0]+
+			$axis[1]*$axis[1]+
+			$axis[2]*$axis[2]
+		);
+		if($length<=0.000001){
+			return [
+				[1.0,0.0,0.0],
+				[0.0,1.0,0.0],
+				[0.0,0.0,1.0]
+			];
+		}
+		$x=$axis[0]/$length;
+		$y=$axis[1]/$length;
+		$z=$axis[2]/$length;
+		$c=cos($angle);
+		$s=sin($angle);
+		$t=1.0-$c;
+		return [
+			[
+				$t*$x*$x+$c,
+				$t*$x*$y-$s*$z,
+				$t*$x*$z+$s*$y
+			],
+			[
+				$t*$x*$y+$s*$z,
+				$t*$y*$y+$c,
+				$t*$y*$z-$s*$x
+			],
+			[
+				$t*$x*$z-$s*$y,
+				$t*$y*$z+$s*$x,
+				$t*$z*$z+$c
+			]
+		];
+	}
 }

@@ -51,55 +51,36 @@ final class LandscapeAnalyzer{
 	последующие этапы генерации. */
 
     private LandscapeAnalysisContext $context;
-
+	private bool $createWater;
+	
     /** @var list<LandscapePass> */
     private array $passes=[];
 
     public function __construct(
-        string $jsonPath,
-        int $worldHeight
+		string $jsonPath,
+		int $worldHeight,
+		bool $createWater=true
     ){
         if(!is_file($jsonPath)){
-            throw new RuntimeException(
-                "Formation file not found: ".$jsonPath
-            );
+            throw new RuntimeException("Formation file not found: ".$jsonPath);
         }
 
         $contents=file_get_contents($jsonPath);
-
         if($contents===false){
-            throw new RuntimeException(
-                "Cannot read formation file: ".$jsonPath
-            );
+            throw new RuntimeException("Cannot read formation file: ".$jsonPath);
         }
-
         try{
-            $formation=json_decode(
-                $contents,
-                true,
-                512,
-                JSON_THROW_ON_ERROR
-            );
+            $formation=json_decode($contents,true,512,JSON_THROW_ON_ERROR);
         }catch(\JsonException $e){
-            throw new RuntimeException(
-                "Invalid formation JSON: ".$e->getMessage(),
-                0,
-                $e
-            );
+            throw new RuntimeException("Invalid formation JSON: ".$e->getMessage(),0,$e);
         }
 
         if(!is_array($formation)){
             throw new RuntimeException("Invalid formation structure");
         }
 
-        $this->context=new LandscapeAnalysisContext(
-            $formation,
-            $worldHeight
-        );
-
-        $climateDirectory=dirname($jsonPath)
-            .DIRECTORY_SEPARATOR."climate";
-
+        $this->context=new LandscapeAnalysisContext($formation,$worldHeight);
+        $climateDirectory=dirname($jsonPath).DIRECTORY_SEPARATOR."climate";
         $climateMaps=(new ClimateMapLoader())->load(
             $climateDirectory,
             $this->context->getSizeX(),
@@ -107,7 +88,7 @@ final class LandscapeAnalyzer{
         );
 
         $this->context->setClimateMaps($climateMaps);
-
+		$this->createWater=$createWater;
         $this->registerPasses();
         $this->runAnalysis();
     }
@@ -115,19 +96,23 @@ final class LandscapeAnalyzer{
     private function registerPasses(): void{
         $blockMapper=new RockBlockMapper();
 
-        $this->passes=[
-            new LavaFoundationPass(),
-            new MaterialHeightPass(),
-            new VirtualGeometryPass(),
-            new SectorConnectionPass(),
-            new BiomeAssignmentPass(),
-            new FloraFaunaPass(),
-            new HydrologyPass(),
-            new FormationHistoryPass(),
-            new BlockPlacementPass($blockMapper),
-            new WaterFillingPass(),
-            new ClimateChangePass()
-        ];
+		$this->passes=[
+			new LavaFoundationPass(),
+			new MaterialHeightPass(),
+			new VirtualGeometryPass(),
+			new SectorConnectionPass(),
+			new BiomeAssignmentPass(),
+			new FloraFaunaPass(),
+			new HydrologyPass(),
+			new FormationHistoryPass(),
+			new BlockPlacementPass($blockMapper)
+		];
+
+		if($this->createWater){
+			$this->passes[]=new WaterFillingPass();
+		}
+
+		$this->passes[]=new ClimateChangePass();
     }
 
     private function runAnalysis(): void{

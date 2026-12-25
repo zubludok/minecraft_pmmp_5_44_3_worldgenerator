@@ -47,6 +47,7 @@ final class MassCell{
 	
 	/** @var array<int,array{0:int,1:int,2:int}> [stage,step,direction] */
 	private array $movementHistory=[];
+	private int $eruptionCount=0;
 	
 	private bool $land=false;
 	private TechnicalLayer $technicalLayer;
@@ -442,4 +443,9 @@ final class MassCell{
 			$this->movementHistory[]=[$stage,$step,$direction];
 		}
 	}
+	
+	// Счётчики вулканической активности
+	public function getEruptionCount(): int{return $this->eruptionCount;}
+	public function setEruptionCount(int $count): void{$this->eruptionCount=max(0,$count);}
+	public function incrementEruptionCount(): void{++$this->eruptionCount;}
 }

@@ -27,6 +27,8 @@ final class LandscapeGenerator extends Generator{
             throw new RuntimeException("Missing landscapePath in generator options");
         }
         $worldHeight = (int)($data["worldHeight"] ?? 320);
+		$createWater=(bool)($data["createWater"]??true);
+		$this->analyzer=new LandscapeAnalyzer($path,$worldHeight,$createWater);
         $this->analyzer = new LandscapeAnalyzer($path,$worldHeight);
     }
 
