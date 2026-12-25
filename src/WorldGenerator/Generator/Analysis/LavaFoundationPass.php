@@ -26,8 +26,6 @@ final class LavaFoundationPass extends AbstractLandscapePass{
 		$cellSize=LandscapeAnalysisContext::FOUNDATION_CELL_SIZE;
 		$sizeX=(int)ceil($context->getBlockSizeX()/$cellSize);
 		$sizeZ=(int)ceil($context->getBlockSizeZ()/$cellSize);
-		$basaltCount=$this->blockMapper->getSequenceLength("BASALT");
-		$tuffCount=$this->blockMapper->getSequenceLength("TUFF");
 		for($z=0;$z<$sizeZ;++$z){
 			for($x=0;$x<$sizeX;++$x){
 				// Центр ячейки в мировых координатах.
@@ -43,27 +41,29 @@ final class LavaFoundationPass extends AbstractLandscapePass{
 
 				$lava=1+(int)round($this->normalizeNoise($noise)*4.0);
 				// Перепад лавы между соседними ячейками не более 1 блока.
+				$minLava=1;
+				$maxLava=5;
+				// Ограничиваем перепад относительно обеих соседних ячеек.
 				if($x>0){
 					$left=$context->getFoundation($x-1,$z)["lava"];
-					$lava=max($left-1,min($left+1,$lava));
+					$minLava=max($minLava,$left-1);
+					$maxLava=min($maxLava,$left+1);
 				}
 				if($z>0){
 					$up=$context->getFoundation($x,$z-1)["lava"];
-					$lava=max($up-1,min($up+1,$lava));
+					$minLava=max($minLava,$up-1);
+					$maxLava=min($maxLava,$up+1);
 				}
+				$lava=max($minLava,min($maxLava,$lava));
 				$void=1+(int)round($this->normalizeNoise($this->perlinNoise($worldX/32.0,$worldZ/32.0,$seed+173))*2.0);
 				$basalt=1+(int)round($this->normalizeNoise($this->perlinNoise($worldX/40.0,$worldZ/40.0,$seed+347))*2.0);
 				$tuff=1+(int)round($this->normalizeNoise($this->perlinNoise($worldX/48.0,$worldZ/48.0,$seed+521))*4.0);
-				$basaltIndex=$this->hashIndex($seed.":".$x.":".$z.":basalt",$basaltCount);
-				$tuffIndex=$this->hashIndex($seed.":".$x.":".$z.":tuff",$tuffCount);
 				$context->setFoundation($x,$z,[
 					"lava"=>$lava,
 					"void"=>$void,
 					"basalt"=>$basalt,
 					"tuff"=>$tuff,
-					"height"=>$lava+$void+$basalt+$tuff,
-					"basaltIndex"=>$basaltIndex,
-					"tuffIndex"=>$tuffIndex
+					"height"=>$lava+$void+$basalt+$tuff
 				]);
 			}
 		}
@@ -108,20 +108,13 @@ final class LavaFoundationPass extends AbstractLandscapePass{
                 }
 
                 // 3. Базальт.
-                $basalt=$this->blockMapper->getBlock(
-                    "BASALT",
-                    $profile["basaltIndex"]
-                );
-
+                $basalt=$this->blockMapper->getBlock("basalt_a");
                 for($i=0;$i<$profile["basalt"] && $y<=$maxY;++$i,++$y){
                     $world->setBlockAt($worldX,$y,$worldZ,$basalt);
                 }
 
                 // 4. Туфф.
-                $tuff=$this->blockMapper->getBlock(
-                    "TUFF",
-                    $profile["tuffIndex"]
-                );
+                $tuff=$this->blockMapper->getBlock("tuff_a");
 
                 for($i=0;$i<$profile["tuff"] && $y<=$maxY;++$i,++$y){
                     $world->setBlockAt($worldX,$y,$worldZ,$tuff);
@@ -132,16 +125,6 @@ final class LavaFoundationPass extends AbstractLandscapePass{
 
     private function normalizeNoise(float $noise): float{
         return max(0.0,min(1.0,($noise*0.70710678118+1.0)*0.5));
-    }
-
-    private function hashIndex(string $value,int $count): int{
-        if($count<=1){
-            return 0;
-        }
-
-        $hash=unpack("N",hash("crc32b",$value,true))[1];
-
-        return $hash%$count;
     }
 
     private function perlinNoise(float $x,float $z,int $seed): float{

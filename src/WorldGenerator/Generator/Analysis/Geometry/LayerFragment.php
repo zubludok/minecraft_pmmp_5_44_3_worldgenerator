@@ -20,9 +20,8 @@ final class LayerFragment{
     private float $height;
     private float $depth;
 
-    private float $rotationX;
-    private float $rotationY;
-    private float $rotationZ;
+    /** @var array{0:array{0:float,1:float,2:float},1:array{0:float,1:float,2:float},2:array{0:float,1:float,2:float}} */
+    private array $rotationMatrix;
 
     private float $amount;
     private float $volume;
@@ -44,7 +43,8 @@ final class LayerFragment{
         float $amount,
         float $volume=0.0,
         float $smoothness=0.0,
-        bool $void=false
+        bool $void=false,
+        array $rotationMatrix=[]
     ){
         $this->id=$id;
         $this->rock=$rock;
@@ -57,9 +57,9 @@ final class LayerFragment{
         $this->height=max(0.0,$height);
         $this->depth=max(0.0,$depth);
 
-        $this->rotationX=$rotationX;
-        $this->rotationY=$rotationY;
-        $this->rotationZ=$rotationZ;
+        $this->rotationMatrix=$rotationMatrix!==[]
+            ?$this->normalizeMatrix($rotationMatrix)
+            :$this->createEulerMatrix($rotationX,$rotationY,$rotationZ);
 
         $this->amount=max(0.0,$amount);
         $this->volume=max(0.0,$volume);
@@ -78,9 +78,12 @@ final class LayerFragment{
     public function getHeight(): float{return $this->height;}
     public function getDepth(): float{return $this->depth;}
 
-    public function getRotationX(): float{return $this->rotationX;}
-    public function getRotationY(): float{return $this->rotationY;}
-    public function getRotationZ(): float{return $this->rotationZ;}
+    public function getRotationX(): float{return 0.0;}
+    public function getRotationY(): float{return 0.0;}
+    public function getRotationZ(): float{return 0.0;}
+
+    /** @return array{0:array{0:float,1:float,2:float},1:array{0:float,1:float,2:float},2:array{0:float,1:float,2:float}} */
+    public function getRotationMatrix(): array{return $this->rotationMatrix;}
 
     public function getAmount(): float{return $this->amount;}
     public function getVolume(): float{return $this->volume;}
@@ -94,8 +97,57 @@ final class LayerFragment{
     }
 
     public function setRotation(float $x,float $y,float $z): void{
-        $this->rotationX=$x;
-        $this->rotationY=$y;
-        $this->rotationZ=$z;
+        $this->rotationMatrix=$this->createEulerMatrix($x,$y,$z);
+    }
+
+    public function setRotationMatrix(array $matrix): void{
+        $this->rotationMatrix=$this->normalizeMatrix($matrix);
+    }
+
+    private function normalizeMatrix(array $matrix): array{
+        if(count($matrix)!==3){
+            return $this->identityMatrix();
+        }
+
+        $result=[];
+        for($row=0;$row<3;++$row){
+            if(!isset($matrix[$row]) || count($matrix[$row])!==3){
+                return $this->identityMatrix();
+            }
+            $result[$row]=[
+                (float)$matrix[$row][0],
+                (float)$matrix[$row][1],
+                (float)$matrix[$row][2]
+            ];
+        }
+        return $result;
+    }
+
+    private function createEulerMatrix(float $x,float $y,float $z): array{
+        $rx=deg2rad($x);
+        $ry=deg2rad($y);
+        $rz=deg2rad($z);
+
+        $cx=cos($rx);
+        $sx=sin($rx);
+        $cy=cos($ry);
+        $sy=sin($ry);
+        $cz=cos($rz);
+        $sz=sin($rz);
+
+        // Rz * Ry * Rx.
+        return [
+            [$cz*$cy,$cz*$sy*$sx-$sz*$cx,$cz*$sy*$cx+$sz*$sx],
+            [$sz*$cy,$sz*$sy*$sx+$cz*$cx,$sz*$sy*$cx-$cz*$sx],
+            [-$sy,$cy*$sx,$cy*$cx]
+        ];
+    }
+
+    private function identityMatrix(): array{
+        return [
+            [1.0,0.0,0.0],
+            [0.0,1.0,0.0],
+            [0.0,0.0,1.0]
+        ];
     }
 }

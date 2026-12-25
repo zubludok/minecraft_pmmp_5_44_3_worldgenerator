@@ -46,15 +46,19 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
                 (int)($state["fragmentId"]??-1),
                 (bool)($state["land"]??false)
             );
-            $sector->setTerrainProfile($context->getSurfaceHeight($x,$z),$context->getWaterLevel());
-			[$movementX,$movementZ]=$this->resolveMovementDirection($state["movementHistory"]??[]);
+			$profile=TerrainDeformationProfile::get($sector->getStress());
+			$rotationMatrix=$this->resolveMovementRotation(
+				$state["movementHistory"]??[],
+				$profile["tilt"]
+			);
+
 			$this->buildLayers(
 				$context,
 				$sector,
 				$state["layers"]??[],
-				$movementX,
-				$movementZ
+				$rotationMatrix
 			);
+
             $map->addSector($sector);
         }
 
@@ -66,13 +70,10 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 		LandscapeAnalysisContext $context,
 		TerrainSector $sector,
 		array $sourceLayers,
-		float $movementX,
-		float $movementZ
+		array $rotationMatrix
 	): void{
 		$sectorBaseY=(float)$context->getFoundationHeight($sector->getX(),$sector->getZ());
 		$currentY=$sectorBaseY;
-        $profile=TerrainDeformationProfile::get($sector->getStress());
-        $currentY=(float)$context->getFoundationHeight($sector->getX(),$sector->getZ());
         foreach($sourceLayers as $source){
             if(!is_array($source) || ($source["type"]??"")==="technical"){
                 continue;
@@ -97,8 +98,7 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 				$profile,
 				$currentY,
 				$sectorBaseY,
-				$movementX,
-				$movementZ
+				$rotationMatrix
 			);
             $sector->addLayer($layer);
             $currentY+=$layer->getHeight();
@@ -114,8 +114,7 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 		array $profile,
 		float $baseY,
 		float $sectorBaseY,
-		float $movementX,
-		float $movementZ
+		array $rotationMatrix
 	): void{
         $components=$layer->getComponents();
         $totalAmount=0.0;
@@ -147,9 +146,6 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
                 $volume=min($targetVolume,$remainingVolume);
                 $dimensions=$this->calculateDimensions($volume,$compression);
                 $tilt=$profile["tilt"];
-				$diagonal=($movementX!==0.0 && $movementZ!==0.0)?0.5:1.0;
-				$rotationX=$tilt*$movementZ*$diagonal;
-				$rotationZ=$tilt*$movementX*$diagonal;
                 $width=$dimensions["width"];
                 $height=$dimensions["height"];
                 $depth=$dimensions["depth"];
@@ -182,7 +178,8 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
                     $fragmentAmount,
                     $volume,
                     $smoothness,
-                    $outputRock==="EMPTY"
+                    $outputRock==="EMPTY",
+					$rotationMatrix
                 );
                 $layer->addFragment($fragment);
                 $remainingVolume-=$volume;
@@ -251,7 +248,12 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
         return $value-floor($value);
     }
 	
-	private function resolveMovementDirection(array $history): array{
+	/* Последовательно накапливает вращения вокруг глобальных осей.
+	 * Каждое событие применяется к уже накопленной ориентации
+	 * слева: result = eventRotation * result.
+	 * @return array<array<float>>
+	 */
+	private function resolveMovementRotation(array $history,float $tilt): array{
 		$directions=[
 			1=>[-1,-1],
 			2=>[0,-1],
@@ -263,9 +265,11 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 			8=>[-1,0]
 		];
 
-		$sumX=0.0;
-		$sumZ=0.0;
-		$last=null;
+		$result=[
+			[1.0,0.0,0.0],
+			[0.0,1.0,0.0],
+			[0.0,0.0,1.0]
+		];
 
 		foreach($history as $entry){
 			if(!is_array($entry) || !isset($entry[2])){
@@ -275,25 +279,61 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 			if($direction===null){
 				continue;
 			}
-			$sumX+=$direction[0];
-			$sumZ+=$direction[1];
-			$last=$direction;
+			[$movementX,$movementZ]=$direction;
+			$diagonal=($movementX!==0 && $movementZ!==0)?0.5:1.0;
+			$rotationX=deg2rad($tilt*$movementZ*$diagonal);
+			$rotationZ=deg2rad($tilt*$movementX*$diagonal);
+			$rotation=$this->multiplyMatrices(
+				$this->createRotationZ($rotationZ),
+				$this->createRotationX($rotationX)
+			);
+
+			$result=$this->multiplyMatrices($rotation,$result);
 		}
 
-		$length=sqrt($sumX*$sumX+$sumZ*$sumZ);
-		// Если противоположные движения взаимно компенсировались,
-		// используем последнее зарегистрированное направление.
-		if($length<0.000001){
-			if($last===null){
-				return [0.0,0.0];
-			}
-			$sumX=$last[0];
-			$sumZ=$last[1];
-			$length=sqrt($sumX*$sumX+$sumZ*$sumZ);
-		}
+		return $result;
+	}
+
+	private function createRotationX(float $angle): array{
+		$cos=cos($angle);
+		$sin=sin($angle);
+
 		return [
-			$sumX/$length,
-			$sumZ/$length
+			[1.0,0.0,0.0],
+			[0.0,$cos,-$sin],
+			[0.0,$sin,$cos]
 		];
 	}
+
+	private function createRotationZ(float $angle): array{
+		$cos=cos($angle);
+		$sin=sin($angle);
+
+		return [
+			[$cos,-$sin,0.0],
+			[$sin,$cos,0.0],
+			[0.0,0.0,1.0]
+		];
+	}
+
+	/**
+	 * Умножение матриц 3x3.
+	 */
+	private function multiplyMatrices(array $a,array $b): array{
+		$result=[
+			[0.0,0.0,0.0],
+			[0.0,0.0,0.0],
+			[0.0,0.0,0.0]
+		];
+
+		for($row=0;$row<3;++$row){
+			for($column=0;$column<3;++$column){
+				for($i=0;$i<3;++$i){
+					$result[$row][$column]+=$a[$row][$i]*$b[$i][$column];
+				}
+			}
+		}
+
+		return $result;
+	}	
 }

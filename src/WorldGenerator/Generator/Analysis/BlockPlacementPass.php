@@ -142,140 +142,94 @@ final class BlockPlacementPass extends AbstractLandscapePass{
         }
     }
 
-    /**
-     * Проверяет, находится ли центр блока внутри повёрнутого фрагмента.
-     */
-    private function containsBlock(
-        LayerFragment $fragment,
-        float $x,
-        float $y,
-        float $z
-    ): bool{
-        $rx=deg2rad($fragment->getRotationX());
-        $ry=deg2rad($fragment->getRotationY());
-        $rz=deg2rad($fragment->getRotationZ());
+	/* Проверяет, находится ли центр блока внутри повёрнутого фрагмента. */
+	private function containsBlock(
+		LayerFragment $fragment,
+		float $x,
+		float $y,
+		float $z
+	): bool{
+		$matrix=$fragment->getRotationMatrix();
 
-        // Обратный поворот Z.
-        $cos=cos($rz);
-        $sin=sin($rz);
+		// Для ортогональной матрицы обратная матрица равна транспонированной.
+		$localX=$matrix[0][0]*$x+$matrix[1][0]*$y+$matrix[2][0]*$z;
+		$localY=$matrix[0][1]*$x+$matrix[1][1]*$y+$matrix[2][1]*$z;
+		$localZ=$matrix[0][2]*$x+$matrix[1][2]*$y+$matrix[2][2]*$z;
 
-        $x1=$x*$cos+$y*$sin;
-        $y1=-$x*$sin+$y*$cos;
-        $z1=$z;
+		return abs($localX)<=$fragment->getWidth()/2.0
+			&& abs($localY)<=$fragment->getHeight()/2.0
+			&& abs($localZ)<=$fragment->getDepth()/2.0;
+	}
 
-        // Обратный поворот Y.
-        $cos=cos($ry);
-        $sin=sin($ry);
 
-        $x2=$x1*$cos-$z1*$sin;
-        $y2=$y1;
-        $z2=$x1*$sin+$z1*$cos;
+	/* Рассчитывает ограничивающий AABB повёрнутого фрагмента. */
+	private function getFragmentBounds(LayerFragment $fragment): array{
+		$centerX=$fragment->getX()+$fragment->getWidth()/2.0;
+		$centerY=$fragment->getY()+1.0+$fragment->getHeight()/2.0;
+		$centerZ=$fragment->getZ()+$fragment->getDepth()/2.0;
 
-        // Обратный поворот X.
-        $cos=cos($rx);
-        $sin=sin($rx);
+		$halfX=$fragment->getWidth()/2.0;
+		$halfY=$fragment->getHeight()/2.0;
+		$halfZ=$fragment->getDepth()/2.0;
 
-        $localX=$x2;
-        $localY=$y2*$cos+$z2*$sin;
-        $localZ=-$y2*$sin+$z2*$cos;
+		$minX=INF;
+		$minY=INF;
+		$minZ=INF;
 
-        return abs($localX)<=$fragment->getWidth()/2.0
-            && abs($localY)<=$fragment->getHeight()/2.0
-            && abs($localZ)<=$fragment->getDepth()/2.0;
-    }
+		$maxX=-INF;
+		$maxY=-INF;
+		$maxZ=-INF;
 
-    /**
-     * Рассчитывает ограничивающий AABB повёрнутого фрагмента.
-     */
-    private function getFragmentBounds(LayerFragment $fragment): array{
-        $centerX=$fragment->getX()+$fragment->getWidth()/2.0;
-        $centerY=$fragment->getY()+1.0+$fragment->getHeight()/2.0;
-        $centerZ=$fragment->getZ()+$fragment->getDepth()/2.0;
+		$matrix=$fragment->getRotationMatrix();
 
-        $halfX=$fragment->getWidth()/2.0;
-        $halfY=$fragment->getHeight()/2.0;
-        $halfZ=$fragment->getDepth()/2.0;
+		for($ix=-1;$ix<=1;$ix+=2){
+			for($iy=-1;$iy<=1;$iy+=2){
+				for($iz=-1;$iz<=1;$iz+=2){
+					[$x,$y,$z]=$this->rotate(
+						$ix*$halfX,
+						$iy*$halfY,
+						$iz*$halfZ,
+						$matrix
+					);
 
-        $minX=INF;
-        $minY=INF;
-        $minZ=INF;
+					$x+=$centerX;
+					$y+=$centerY;
+					$z+=$centerZ;
 
-        $maxX=-INF;
-        $maxY=-INF;
-        $maxZ=-INF;
+					$minX=min($minX,$x);
+					$minY=min($minY,$y);
+					$minZ=min($minZ,$z);
 
-        for($ix=-1;$ix<=1;$ix+=2){
-            for($iy=-1;$iy<=1;$iy+=2){
-                for($iz=-1;$iz<=1;$iz+=2){
-                    [$x,$y,$z]=$this->rotate(
-                        $ix*$halfX,
-                        $iy*$halfY,
-                        $iz*$halfZ,
-                        $fragment->getRotationX(),
-                        $fragment->getRotationY(),
-                        $fragment->getRotationZ()
-                    );
+					$maxX=max($maxX,$x);
+					$maxY=max($maxY,$y);
+					$maxZ=max($maxZ,$z);
+				}
+			}
+		}
 
-                    $x+=$centerX;
-                    $y+=$centerY;
-                    $z+=$centerZ;
+		return [
+			"minX"=>(int)floor($minX),
+			"maxX"=>(int)ceil($maxX)-1,
+			"minY"=>(int)floor($minY),
+			"maxY"=>(int)ceil($maxY)-1,
+			"minZ"=>(int)floor($minZ),
+			"maxZ"=>(int)ceil($maxZ)-1
+		];
+	}
 
-                    $minX=min($minX,$x);
-                    $minY=min($minY,$y);
-                    $minZ=min($minZ,$z);
-
-                    $maxX=max($maxX,$x);
-                    $maxY=max($maxY,$y);
-                    $maxZ=max($maxZ,$z);
-                }
-            }
-        }
-
-        return [
-            "minX"=>(int)floor($minX),
-            "maxX"=>(int)ceil($maxX)-1,
-            "minY"=>(int)floor($minY),
-            "maxY"=>(int)ceil($maxY)-1,
-            "minZ"=>(int)floor($minZ),
-            "maxZ"=>(int)ceil($maxZ)-1
-        ];
-    }
-
-    /**
-     * Поворот точки вокруг центра фрагмента.
-     */
-    private function rotate(
-        float $x,
-        float $y,
-        float $z,
-        float $rotationX,
-        float $rotationY,
-        float $rotationZ
-    ): array{
-        $rx=deg2rad($rotationX);
-        $ry=deg2rad($rotationY);
-        $rz=deg2rad($rotationZ);
-
-        $cos=cos($rx);
-        $sin=sin($rx);
-
-        $y1=$y*$cos-$z*$sin;
-        $z1=$y*$sin+$z*$cos;
-
-        $cos=cos($ry);
-        $sin=sin($ry);
-
-        $x2=$x*$cos+$z1*$sin;
-        $z2=-$x*$sin+$z1*$cos;
-
-        $cos=cos($rz);
-        $sin=sin($rz);
-
-        $x3=$x2*$cos-$y1*$sin;
-        $y3=$x2*$sin+$y1*$cos;
-
-        return [$x3,$y3,$z2];
-    }
+	/* Прямое преобразование локальной точки в мировую ориентацию фрагмента. */
+	private function rotate(
+		float $x,
+		float $y,
+		float $z,
+		array $matrix
+	): array{
+		return [
+			$matrix[0][0]*$x+$matrix[0][1]*$y+$matrix[0][2]*$z,
+			$matrix[1][0]*$x+$matrix[1][1]*$y+$matrix[1][2]*$z,
+			$matrix[2][0]*$x+$matrix[2][1]*$y+$matrix[2][2]*$z
+		];
+	}
 
     private function chunkKey(int $x,int $z): string{
         return $x.":".$z;
