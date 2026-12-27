@@ -26,53 +26,46 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 
     public function getName(): string{return "virtual_geometry";}
 
-    public function analyze(LandscapeAnalysisContext $context): void{
-        $map=new TerrainMap($context->getSizeX(),$context->getSizeZ());
-        foreach($context->getFormation()["cells"]??[] as $cell){
-            if(!is_array($cell)){
-                continue;
-            }
-            $x=(int)($cell["x"]??-1);
-            $z=(int)($cell["z"]??-1);
-            if($x<0 || $x>=$context->getSizeX() || $z<0 || $z>=$context->getSizeZ()){
-                continue;
-            }
-            $state=$cell["state"]??[];
+	public function analyze(LandscapeAnalysisContext $context): void{
+		$map=new TerrainMap($context->getSizeX(),$context->getSizeZ());
+
+		foreach($context->getFormation()["cells"]??[] as $cell){
+			if(!is_array($cell)){
+				continue;
+			}
+
+			$x=(int)($cell["x"]??-1);
+			$z=(int)($cell["z"]??-1);
+
+			if($x<0 || $x>=$context->getSizeX() || $z<0 || $z>=$context->getSizeZ()){
+				continue;
+			}
+
+			$state=$cell["state"]??[];
 			$eruptionCount=max(0,(int)($state["eruptionCount"]??0));
-            $sector=new TerrainSector(
-                $x,
-                $z,
-                (float)($state["stress"]??0.0),
-                (float)($state["deformation"]??0.0),
-                (int)($state["fragmentId"]??-1),
-                (bool)($state["land"]??false)
-            );
-			$profile=TerrainDeformationProfile::get($sector->getStress());
-			$this->buildLayers(
-				$context,
-				$sector,
-				$state["layers"]??[],
-				$eruptionCount
-			);
-			$rotationMatrix=$this->resolveMovementRotation(
-				(string)($source["movementHistory"]??""),
-				$profile["tilt"]
+
+			$sector=new TerrainSector(
+				$x,
+				$z,
+				(float)($state["stress"]??0.0),
+				(float)($state["deformation"]??0.0),
+				(int)($state["fragmentId"]??-1),
+				(bool)($state["land"]??false)
 			);
 
 			$this->buildLayers(
 				$context,
 				$sector,
 				$state["layers"]??[],
-				$rotationMatrix,
 				$eruptionCount
 			);
 
-            $map->addSector($sector);
-        }
+			$map->addSector($sector);
+		}
 
-        $map->connectNeighbours();
-        $context->setTerrainMap($map);
-    }
+		$map->connectNeighbours();
+		$context->setTerrainMap($map);
+	}
 
 	private function buildLayers(
 		LandscapeAnalysisContext $context,

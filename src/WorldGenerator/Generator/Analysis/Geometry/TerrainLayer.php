@@ -78,18 +78,19 @@ final class TerrainLayer{
                     "density"=>$density
                 ];
             }
-			$totalMass=0.0;
-			foreach($this->components as $component){
-				$totalMass+=$component["amount"];
-			}
-			if($totalMass>0.0){
-				$this->hardness/=$totalMass;
-				$this->brittleness/=$totalMass;
-			}
             $this->components[$rock]["amount"]+=$mass;
         }
 
-        $this->determineType();
+        $totalMass=0.0;
+		foreach($this->components as $component){
+			$totalMass+=$component["amount"];
+		}
+
+		if($totalMass>0.0){
+			$this->hardness/=$totalMass;
+			$this->brittleness/=$totalMass;
+		}
+		$this->determineType();
         $this->height=$this->calculateHeight();
     }
 
