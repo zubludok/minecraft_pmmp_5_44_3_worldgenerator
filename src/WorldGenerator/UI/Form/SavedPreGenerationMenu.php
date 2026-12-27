@@ -62,7 +62,7 @@ final class SavedPreGenerationMenu{
 				}
 				$selected = $savedWorlds[$data];
 				$manager = $plugin->getWorldGeneratorManager();
-				if(!$manager->loadGeneration($selected["path"])){
+				if(!$manager->loadGeneration($selected["path"],$player)){
 					$player->sendMessage($t->get("menu.savedpregeneration.send2", ["selectedname" => $selected["name"]]));
 					$this->send($player);
 					return;

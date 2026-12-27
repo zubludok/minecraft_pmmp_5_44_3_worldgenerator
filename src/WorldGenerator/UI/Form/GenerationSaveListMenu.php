@@ -53,12 +53,12 @@ final class GenerationSaveListMenu{
                 $selected=$worldPaths[$data];
                 $manager=$this->plugin->getWorldGeneratorManager();
                 $player->sendMessage($t->get("menu.generationsavelistmenu.send1",["name"=>$selected["name"]]));
-                if(!$manager->loadGeneration($selected["path"])){
+                if(!$manager->loadGeneration($selected["path"],$player)){
                     $error=$manager->getWorldCreationError();
                     $player->sendMessage($t->get("menu.generationsavelistmenu.send2",["error"=>$error]));
                     return;
                 }
-                if(!$manager->createPlayableWorld()){
+                if(!$manager->createPlayableWorld(Player $player)){
                     $error=$manager->getWorldCreationError();
                     $player->sendMessage($t->get("menu.generationsavelistmenu.send3",["error"=>$error]));
                     return;

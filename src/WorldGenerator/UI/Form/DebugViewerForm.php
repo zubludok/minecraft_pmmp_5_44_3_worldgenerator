@@ -477,7 +477,7 @@ final class DebugViewerForm{
 
 	// Настройка перемещения области отображения
     private static function openSettingsForm(WorldGenerator $plugin, Player $player): void{
-		$t = $plugin->getTranslator();
+		$t=$plugin->getTranslator($player);
         $viewport = self::$viewports[$player->getName()] ?? null;
         if($viewport === null){
             self::send($plugin, $player);

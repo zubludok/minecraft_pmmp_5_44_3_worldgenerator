@@ -35,7 +35,7 @@ final class SimulationCycleTask extends Task{
         try{
             $manager=$this->plugin->getWorldGeneratorManager();
             $simulation=$manager->getSimulationState();
-            $t=$this->plugin->getTranslator($player);
+            $t=$this->plugin->getTranslator($this->player);
             if(
                 !$this->player->isConnected() ||
                 $simulation===null ||

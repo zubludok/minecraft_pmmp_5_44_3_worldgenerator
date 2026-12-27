@@ -257,7 +257,7 @@ final class ClimateSettingsForm{
                         $values["phenomenonSettings"] = $phenomenonSettings;
                         break;
                 }
-                if(!$plugin->getWorldGeneratorManager()->updateClimateSettings($values)){
+                if(!$plugin->getWorldGeneratorManager()->updateClimateSettings($values, Player $player)){
                     $player->sendMessage($t->get("menu.climatesettingsform.send3"));
                 }else{
                     $player->sendMessage($t->get("menu.climatesettingsform.send4"));

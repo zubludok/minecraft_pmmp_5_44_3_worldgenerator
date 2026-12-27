@@ -360,7 +360,7 @@ final class WorldGeneratorManager{
 
 	/* Загружает сохранённую генерацию из debug/generation_save.json указанного мира.
 	 * Восстанавливает состояние симуляции и путь к папке мира. */
-	public function loadGeneration(string $worldPath): bool{
+	public function loadGeneration(string $worldPath, Player $player): bool{
 		$t=$this->plugin->getTranslator($player);
 		$this->worldPath = $worldPath;
 		// Сброс старых настроек
@@ -433,7 +433,7 @@ final class WorldGeneratorManager{
 	}
 	
 	// Создаёт игровой мир на основе завершённой симуляции.
-	public function createPlayableWorld(): bool{
+	public function createPlayableWorld(Player $player): bool{
 		$t=$this->plugin->getTranslator($player);
 		if($this->playableWorldCreated){
 			return true;
@@ -485,7 +485,7 @@ final class WorldGeneratorManager{
 	public function isPlayableWorldCreated(): bool{return $this->playableWorldCreated;}
 	public function getWorldCreationError(): string{return $this->worldCreationError;}
 	
-	public function updateClimateSettings(array $values): bool{
+	public function updateClimateSettings(array $values, Player $player): bool{
 		$t=$this->plugin->getTranslator($player);
 		if($this->simulationState === null || $this->generationContext === null){
 			return false;

@@ -36,7 +36,7 @@ final class FormationStageTask extends Task{
             $status=$manager->getFormationStatus();
             $progressPercent=(int)floor($progress*100);
             $lastPercent=$this->lastLoggedProgress<0 ? -5 : (int)floor($this->lastLoggedProgress*100);
-            $t=$this->plugin->getTranslator($player);
+            $t=$this->plugin->getTranslator($this->player);
 			if($status!==$this->lastLoggedStatus || $progressPercent>=$lastPercent+5 || $result!==null){
 				$this->plugin->getLogger()->info($t->get("menu.formationstagetask.text1").$progressPercent."% — ".$status);
 				$this->lastLoggedProgress=$progress;
