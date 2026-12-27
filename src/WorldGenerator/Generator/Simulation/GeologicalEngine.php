@@ -62,7 +62,8 @@ final class GeologicalEngine{
 		array $transfers,
 		array $affected,
 		MovementVector $movement,
-		int $step
+		int $step,
+		int $cycle=0
 	): void{
 		// Фаза 1: сначала фиксируем исходное положение воды,
 		// затем извлекаем точное количество твёрдой массы и саму воду.
@@ -84,7 +85,7 @@ final class GeologicalEngine{
 			};
 			if($direction!==0){
 				foreach($solidLayers as $layer){
-					$layer->recordMovementDirection($direction);
+					$layer->recordMovementDirection($step,$cycle,$direction);
 				}
 			}
 			$waterLayers=$transfer["source"]->extractWater();

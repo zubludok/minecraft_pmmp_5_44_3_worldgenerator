@@ -16,7 +16,10 @@ final class RockLayer{
     private float $waterContent=0.0;
 	private float $development=0.0;
 	private string $movementHistory="";
-	
+	/** @var array<int,array{0:int,1:int,2:float}> [step,cycle,direction] */
+	private array $movementHistory=[];
+	/** @var array<string,float> */
+	private array $movementHistoryWeights=[];
     /** @param RockComponent[] $components */
     public function __construct(array $components){
         foreach($components as $component){
@@ -137,7 +140,7 @@ final class RockLayer{
         $result->setWaterContent($this->waterContent*$ratio);
         $this->waterContent*=(1.0-$ratio);
 		$result->setDevelopment($this->development);
-		$this->copyMovementHistoryTo($result);
+		$this->splitMovementHistoryTo($result,$ratio);
         return $result;
     }
 
@@ -161,7 +164,7 @@ final class RockLayer{
         $result->setWaterContent($this->waterContent*$ratio);
         $this->waterContent*=(1.0-$ratio);
 		$result->setDevelopment($this->development);
-		$this->copyMovementHistoryTo($result);
+		$this->splitMovementHistoryTo($result,$ratio);
         return $result;
     }
 
@@ -190,29 +193,29 @@ final class RockLayer{
         $result->setWaterContent($this->waterContent*$layerRatio);
         $this->waterContent*=(1.0-$layerRatio);
 		$result->setDevelopment($this->development);
-		$this->copyMovementHistoryTo($result);
+		$this->splitMovementHistoryTo($result,$layerRatio);
         return $result;
     }
 
-    public function mergeFrom(self $other): void{
-        $a=$this->getTotalMass();
-        $b=$other->getTotalMass();
-        $total=$a+$b;
+	public function mergeFrom(self $other): void{
+		$a=$this->getTotalMass();
+		$b=$other->getTotalMass();
+		$total=$a+$b;
+		if($total<=0.0)return;
+
+		$this->mergeMovementHistory($other);
+
 		$this->development=($this->development*$a+$other->development*$b)/$total;
-        if($total<=0.0)return;
-        $this->compression=max($this->compression,$other->compression); // Для усреднения $this->compression=($this->compression*$a+$other->compression*$b)/$total;
-        $this->fraction=($this->fraction*$a+$other->fraction*$b)/$total;
-        $this->waterImpact=($this->waterImpact*$a+$other->waterImpact*$b)/$total;
-        $this->stress=($this->stress*$a+$other->stress*$b)/$total;
-        $this->waterContent=min($total,$this->waterContent+$other->waterContent);
-		if($other->movementHistory!==""){
-			if($this->movementHistory!=="")$this->movementHistory.=",";
-			$this->movementHistory.=$other->movementHistory;
+		$this->compression=max($this->compression,$other->compression);
+		$this->fraction=($this->fraction*$a+$other->fraction*$b)/$total;
+		$this->waterImpact=($this->waterImpact*$a+$other->waterImpact*$b)/$total;
+		$this->stress=($this->stress*$a+$other->stress*$b)/$total;
+		$this->waterContent=min($total,$this->waterContent+$other->waterContent);
+
+		foreach($other->components as $component){
+			$this->addComponent($component->getRock(),$component->getMass());
 		}
-        foreach($other->components as $component){
-            $this->addComponent($component->getRock(),$component->getMass());
-        }
-    }
+	}
 
     public function hasSameComposition(self $other): bool{
         $a=$this->getTotalMass();
@@ -227,26 +230,130 @@ final class RockLayer{
         return true;
     }
 	
-	public function recordMovementDirection(int $direction): void{
-		if($direction<1 || $direction>8)return;
-		$this->movementHistory.=$this->movementHistory!==""?",":"";
-		$this->movementHistory.=(string)$direction;
+	// Работа с историе в слое
+	public function recordMovementDirection(int $step,int $cycle,int $direction): void{
+		if($step<0 || $cycle<0 || $direction<1 || $direction>8)return;
+		$key=$step.":".$cycle;
+		$weight=max(0.000001,$this->getTotalMass());
+		foreach($this->movementHistory as &$entry){
+			if($entry[0]===$step && $entry[1]===$cycle){
+				$oldWeight=$this->movementHistoryWeights[$key]??1.0;
+				$entry[2]=$this->averageDirection($entry[2],$oldWeight,(float)$direction,$weight);
+				$this->movementHistoryWeights[$key]=$oldWeight+$weight;
+				unset($entry);
+				return;
+			}
+		}
+		unset($entry);
+		$this->movementHistory[]=[$step,$cycle,(float)$direction];
+		$this->movementHistoryWeights[$key]=$weight;
+		$this->sortMovementHistory();
 	}
 
-	public function getMovementHistory(): string{
-		return $this->movementHistory;
+	public function getMovementHistory(): array{return $this->movementHistory;}
+	public function getMovementHistoryWeights(): array{return $this->movementHistoryWeights;}
+
+	public function setMovementHistory(array|string $history,array $weights=[]): void{
+		$this->movementHistory=[];
+		$this->movementHistoryWeights=[];
+		// Поддержка старого формата: строка направлений через запятую.
+		if(is_string($history)){
+			$directions=explode(",",$history);
+			$history=[];
+			foreach($directions as $index=>$direction){
+				if(ctype_digit($direction)){
+					$history[]=[$index+1,0,(float)$direction];
+				}
+			}
+		}
+
+		foreach($history as $entry){
+			if(!is_array($entry) || count($entry)<3)continue;
+			$step=(int)$entry[0];
+			$cycle=(int)$entry[1];
+			$direction=(float)$entry[2];
+			if($step<0 || $cycle<0 || !is_finite($direction) || $direction<1.0 || $direction>=9.0)continue;
+			$key=$step.":".$cycle;
+			$weight=max(0.000001,(float)($weights[$key]??1.0));
+			$found=false;
+			foreach($this->movementHistory as &$existing){
+				if($existing[0]===$step && $existing[1]===$cycle){
+					$oldWeight=$this->movementHistoryWeights[$key]??1.0;
+					$existing[2]=$this->averageDirection($existing[2],$oldWeight,$direction,$weight);
+					$this->movementHistoryWeights[$key]=$oldWeight+$weight;
+					$found=true;
+					break;
+				}
+			}
+			unset($existing);
+			if(!$found){
+				$this->movementHistory[]=[$step,$cycle,round($direction,1)];
+				$this->movementHistoryWeights[$key]=$weight;
+			}
+		}
+		$this->sortMovementHistory();
 	}
 
-	public function setMovementHistory(string $history): void{
-		$directions=array_filter(
-			explode(",",$history),
-			static fn(string $value):bool=>ctype_digit($value) && (int)$value>=1 && (int)$value<=8
-		);
-		$this->movementHistory=implode(",", $directions);
+	private function mergeMovementHistory(self $other): void{
+		foreach($other->movementHistory as $entry){
+			[$step,$cycle,$direction]=$entry;
+			$key=$step.":".$cycle;
+			$otherWeight=$other->movementHistoryWeights[$key]??1.0;
+			$found=false;
+			foreach($this->movementHistory as &$existing){
+				if($existing[0]===$step && $existing[1]===$cycle){
+					$oldWeight=$this->movementHistoryWeights[$key]??1.0;
+					$existing[2]=$this->averageDirection($existing[2],$oldWeight,$direction,$otherWeight);
+					$this->movementHistoryWeights[$key]=$oldWeight+$otherWeight;
+					$found=true;
+					break;
+				}
+			}
+			unset($existing);
+			if(!$found){
+				$this->movementHistory[]=$entry;
+				$this->movementHistoryWeights[$key]=$otherWeight;
+			}
+		}
+		$this->sortMovementHistory();
 	}
-	
+
+	private function averageDirection(float $a,float $weightA,float $b,float $weightB): float{
+		$angleA=($a-1.0)*M_PI/4.0;
+		$angleB=($b-1.0)*M_PI/4.0;
+		$x=cos($angleA)*$weightA+cos($angleB)*$weightB;
+		$y=sin($angleA)*$weightA+sin($angleB)*$weightB;
+		// Противоположные направления: выбираем меньшее.
+		if(abs($x)<0.000000001 && abs($y)<0.000000001){
+			return round(min($a,$b),1);
+		}
+		$angle=atan2($y,$x);
+		if($angle<0.0)$angle+=2.0*M_PI;
+		$direction=round(1.0+$angle/(M_PI/4.0),1);
+		// 9 эквивалентно 1.
+		if($direction>=9.0)$direction=1.0;
+		return $direction;
+	}
+
+	private function sortMovementHistory(): void{
+		usort($this->movementHistory,static function(array $a,array $b):int{
+			return ($a[1]<=>$b[1])?:($a[0]<=>$b[0]);
+		});
+	}
+
+	private function splitMovementHistoryTo(self $target,float $ratio): void{
+		$ratio=max(0.0,min(1.0,$ratio));
+		$target->movementHistory=$this->movementHistory;
+		$target->movementHistoryWeights=[];
+		foreach($this->movementHistoryWeights as $key=>$weight){
+			$target->movementHistoryWeights[$key]=$weight*$ratio;
+			$this->movementHistoryWeights[$key]=$weight*(1.0-$ratio);
+		}
+	}
+
 	private function copyMovementHistoryTo(self $target): void{
 		$target->movementHistory=$this->movementHistory;
+		$target->movementHistoryWeights=$this->movementHistoryWeights;
 	}
 
     public function getCompression(): float{return $this->compression;}

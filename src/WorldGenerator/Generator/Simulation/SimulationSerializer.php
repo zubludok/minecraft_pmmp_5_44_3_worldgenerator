@@ -232,7 +232,8 @@ final class SimulationSerializer{
 			"waterImpact"=>$layer->getWaterImpact(),
 			"waterContent"=>$layer->getWaterContent(),
 			"development"=>$layer->getDevelopment(),
-			"movementHistory"=>$layer->getMovementHistory()
+			"movementHistory"=>$layer->getMovementHistory(),
+			"movementHistoryWeights"=>$layer->getMovementHistoryWeights()
 		];
 	}
 
@@ -251,7 +252,10 @@ final class SimulationSerializer{
 		$layer->setWaterImpact((float)$data["waterImpact"]);
 		$layer->setWaterContent((float)$data["waterContent"]);
 		$layer->setDevelopment((float)$data["development"]);
-		$layer->setMovementHistory((string)($data["movementHistory"]??""));
+		$layer->setMovementHistory(
+			$data["movementHistory"]??[],
+			$data["movementHistoryWeights"]??[]
+		);
 		return $layer;
 	}
 
