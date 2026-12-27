@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace WorldGenerator\Generator;
 
+use pocketmine\player\Player;
 use pocketmine\world\WorldCreationOptions;
 
 use WorldGenerator\WorldGenerator;
