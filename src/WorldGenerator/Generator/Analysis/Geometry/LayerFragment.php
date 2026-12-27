@@ -39,9 +39,6 @@ final class LayerFragment{
 	private array $volcanoPivot=[0.0,0.0,0.0];
 	private array $volcanoRotationMatrix=[];
 	private float $shapeHeight=0.0;
-	
-	float $shapeHeight=0.0,
-	array $sectorRotationMatrix=[]
 
     public function __construct(
         int $id,
@@ -68,7 +65,8 @@ final class LayerFragment{
 		array $originalCenter=[],
 		array $volcanoPivot=[],
 		array $volcanoRotationMatrix=[],
-		float $shapeHeight=0.0
+		float $shapeHeight=0.0,
+		array $sectorRotationMatrix=[]
     ){
         $this->id=$id;
         $this->rock=$rock;

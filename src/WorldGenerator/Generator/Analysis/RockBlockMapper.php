@@ -103,7 +103,7 @@ final class RockBlockMapper{
                         ];
                     }
 
-                    // Точный ID материала: onyx, basalt_a и т.д.
+                    // Точный ID материала: mineral_a, basalt_a и т.д.
                     foreach($entries as $entry){
                         $this->sequences[$material][]=$entry;
                     }
@@ -132,7 +132,7 @@ final class RockBlockMapper{
         }
 
         // Сначала точный ID материала.
-        // Например, onyx или basalt_a.
+        // Например, mineral_a или basalt_a.
         $sequence=$this->sequences[$rock]??[];
 
         if($sequence!==[]){

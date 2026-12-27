@@ -30,7 +30,7 @@ final class RockRegistry{
     public function __construct(){ 
 		//				id				category		  density	 strength   hardness compressibility brittleness cohesion initial generated solid
 		// Первичные материалы	
-		// tuff, basalt, granit, diorite, andesite, gabbro, gneiss, calcite, quartzites, limestone, marble, shale, sand, sandstone, gravel, clay. ferrou_a, "ferrou_d", ferrou_e, ferrou_f, ferrou_g, ferrou_i, ferrou_j, ferrou_k, ferrou_l, ferrou_m, ferrou_b, ferrou_c, ferrou_h, ferrou_n, onyx, jasper, obsidian, malachit, lazurite, turquoise, sulfur, jade, dirt, tourbe, coal, coal_grey
+		// tuff, basalt, granit, diorite, andesite, gabbro, gneiss, calcite, quartzites, limestone, marble, shale, sand, sandstone, gravel, clay. ferrou_a, "ferrou_d", ferrou_e, ferrou_f, ferrou_g, ferrou_i, ferrou_j, ferrou_k, ferrou_l, ferrou_m, ferrou_b, ferrou_c, ferrou_h, ferrou_n, mineral_a, mineral_b, mineral_c, mineral_d, mineral_e, mineral_f, mineral_g, mineral_h, dirt, tourbe, coal, coal_grey
 		// Туфф
 		$this->register("TUFF",			"VOLCANIC",			2.2,		0.62,		0.55,		0.35,		0.55,		0.55,	true,	true);
 		$this->register("tuff_a",		"TUFF",				0.7,		0.62,		0.55,		0.35,		0.55,		0.55,	true,	true);
@@ -184,14 +184,14 @@ final class RockRegistry{
         
 		// Минералы
 		$this->register("MINERALS",		"METAMORPHIC",		2.8,		0.70,		1.00,		0.04,		0.85,		0.96,	true,	true);	// Минералы, кварц, алмаз ...
-		$this->register("onyx",			"MINERALS",			2.7,		0.75,		1.00,		0.04,		0.85,		0.96,	true,	true);	// on yx
-		$this->register("jasper",		"MINERALS",			2.8,		0.75,		1.00,		0.04,		0.85,		0.96,	true,	true);	// ja sper
-		$this->register("obsidian",		"MINERALS",			2.6,		0.30,		1.00,		0.04,		0.85,		0.96,	true,	true);	// ob sidian
-		$this->register("malachit",		"MINERALS",			4.0,		0.40,		1.00,		0.04,		0.85,		0.96,	true,	true);	// ma lachit
-		$this->register("lazurite",		"MINERALS",			1.0,		0.35,		1.00,		0.04,		0.85,		0.96,	true,	true);	// la zurite
-		$this->register("turquoise",	"MINERALS",			2.2,		0.30,		1.00,		0.04,		0.85,		0.96,	true,	true);	// tu rquoise
-		$this->register("sulfur",		"MINERALS",			2.8,		0.40,		1.00,		0.04,		0.85,		0.96,	true,	true);	// su lfur
-		$this->register("jade",			"MINERALS",			3.0,		0.40,		1.00,		0.04,		0.85,		0.96,	true,	true);	// ja de
+		$this->register("mineral_a",	"MINERALS",			2.7,		0.75,		1.00,		0.04,		0.85,		0.96,	true,	true);	// on yx
+		$this->register("mineral_b",	"MINERALS",			2.8,		0.75,		1.00,		0.04,		0.85,		0.96,	true,	true);	// ja sper
+		$this->register("mineral_c",	"MINERALS",			2.6,		0.30,		1.00,		0.04,		0.85,		0.96,	true,	true);	// ob sidian
+		$this->register("mineral_d",	"MINERALS",			4.0,		0.40,		1.00,		0.04,		0.85,		0.96,	true,	true);	// ma lachit
+		$this->register("mineral_e",	"MINERALS",			1.0,		0.35,		1.00,		0.04,		0.85,		0.96,	true,	true);	// la zurite
+		$this->register("mineral_f",	"MINERALS",			2.2,		0.30,		1.00,		0.04,		0.85,		0.96,	true,	true);	// tu rquoise
+		$this->register("mineral_g",	"MINERALS",			2.8,		0.40,		1.00,		0.04,		0.85,		0.96,	true,	true);	// su lfur
+		$this->register("mineral_h",	"MINERALS",			3.0,		0.40,		1.00,		0.04,		0.85,		0.96,	true,	true);	// ja de
         
 		// Земля
 		$this->register("DIRT",			"SEDIMENT",			1.2,		0.15,		0.07,		0.90,		0.10,		0.75,	false,	true);
