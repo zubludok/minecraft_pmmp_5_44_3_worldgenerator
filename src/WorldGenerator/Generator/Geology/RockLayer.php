@@ -15,7 +15,6 @@ final class RockLayer{
     private float $waterImpact=0.0;
     private float $waterContent=0.0;
 	private float $development=0.0;
-	private string $movementHistory="";
 	/** @var array<int,array{0:int,1:int,2:float}> [step,cycle,direction] */
 	private array $movementHistory=[];
 	/** @var array<string,float> */
