@@ -58,7 +58,7 @@ final class GenerationSaveListMenu{
                     $player->sendMessage($t->get("menu.generationsavelistmenu.send2",["error"=>$error]));
                     return;
                 }
-                if(!$manager->createPlayableWorld(Player $player)){
+                if(!$manager->createPlayableWorld($player)){
                     $error=$manager->getWorldCreationError();
                     $player->sendMessage($t->get("menu.generationsavelistmenu.send3",["error"=>$error]));
                     return;
