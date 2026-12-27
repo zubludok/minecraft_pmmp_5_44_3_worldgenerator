@@ -27,6 +27,11 @@ final class LayerFragment{
     private float $volume;
     private float $smoothness;
     private bool $void;
+	
+	private float $shapeDirectionX=0.0;
+	private float $shapeDirectionZ=0.0;
+	private float $frontRoundness=0.0;
+	private float $tailLength=0.0;
 
     public function __construct(
         int $id,
@@ -44,7 +49,11 @@ final class LayerFragment{
         float $volume=0.0,
         float $smoothness=0.0,
         bool $void=false,
-        array $rotationMatrix=[]
+        array $rotationMatrix=[],
+		float $shapeDirectionX=0.0,
+		float $shapeDirectionZ=0.0,
+		float $frontRoundness=0.0,
+		float $tailLength=0.0
     ){
         $this->id=$id;
         $this->rock=$rock;
@@ -65,6 +74,13 @@ final class LayerFragment{
         $this->volume=max(0.0,$volume);
         $this->smoothness=max(0.0,min(1.0,$smoothness));
         $this->void=$void;
+		$directionLength=sqrt($shapeDirectionX*$shapeDirectionX+$shapeDirectionZ*$shapeDirectionZ);
+		if($directionLength>0.000001){
+			$this->shapeDirectionX=$shapeDirectionX/$directionLength;
+			$this->shapeDirectionZ=$shapeDirectionZ/$directionLength;
+		}
+		$this->frontRoundness=max(0.0,min(1.0,$frontRoundness));
+		$this->tailLength=max(0.0,min(1.0,$tailLength));
     }
 
     public function getId(): int{return $this->id;}
@@ -150,4 +166,9 @@ final class LayerFragment{
             [0.0,0.0,1.0]
         ];
     }
+	
+	public function getShapeDirectionX(): float{return $this->shapeDirectionX;}
+	public function getShapeDirectionZ(): float{return $this->shapeDirectionZ;}
+	public function getFrontRoundness(): float{return $this->frontRoundness;}
+	public function getTailLength(): float{return $this->tailLength;}
 }

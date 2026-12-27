@@ -151,16 +151,58 @@ final class BlockPlacementPass extends AbstractLandscapePass{
 	): bool{
 		$matrix=$fragment->getRotationMatrix();
 
-		// Для ортогональной матрицы обратная матрица равна транспонированной.
+		// Возвращаем мировую точку в локальную систему фрагмента.
 		$localX=$matrix[0][0]*$x+$matrix[1][0]*$y+$matrix[2][0]*$z;
 		$localY=$matrix[0][1]*$x+$matrix[1][1]*$y+$matrix[2][1]*$z;
 		$localZ=$matrix[0][2]*$x+$matrix[1][2]*$y+$matrix[2][2]*$z;
 
-		return abs($localX)<=$fragment->getWidth()/2.0
-			&& abs($localY)<=$fragment->getHeight()/2.0
-			&& abs($localZ)<=$fragment->getDepth()/2.0;
-	}
+		$halfX=$fragment->getWidth()/2.0;
+		$halfY=$fragment->getHeight()/2.0;
+		$halfZ=$fragment->getDepth()/2.0;
 
+		$directionX=$fragment->getShapeDirectionX();
+		$directionZ=$fragment->getShapeDirectionZ();
+
+		$front=$fragment->getFrontRoundness();
+		$tail=$fragment->getTailLength();
+
+		if(($front<=0.000001 && $tail<=0.000001) ||
+			($directionX===0.0 && $directionZ===0.0)){
+			return abs($localX)<=$halfX
+				&& abs($localY)<=$halfY
+				&& abs($localZ)<=$halfZ;
+		}
+
+		$longitudinal=$localX*$directionX+$localZ*$directionZ;
+		$transverse=-$localX*$directionZ+$localZ*$directionX;
+
+		$halfLongitudinal=abs($directionX)*$halfX+abs($directionZ)*$halfZ;
+		$halfTransverse=abs($directionZ)*$halfX+abs($directionX)*$halfZ;
+
+		if($halfLongitudinal<=0.000001 || $halfTransverse<=0.000001){
+			return false;
+		}
+
+		// Обратное перемещение бокового материала к задней части.
+		$edge=min(1.0,abs($transverse)/$halfTransverse);
+		$tailShift=$tail*$halfLongitudinal*$edge*$edge;
+		$originalLongitudinal=$longitudinal+$tailShift;
+
+		// Восстанавливаем исходные координаты X/Z.
+		$originalX=$originalLongitudinal*$directionX-$transverse*$directionZ;
+		$originalZ=$originalLongitudinal*$directionZ+$transverse*$directionX;
+
+		// Скруглённая передняя часть поднимается вверх.
+		$u=max(0.0,min(1.0,$originalLongitudinal/$halfLongitudinal));
+		$v=min(1.0,abs($transverse)/$halfTransverse);
+		$lift=$front*$fragment->getHeight()*$u*$u*(1.0-$v*$v);
+
+		$originalY=$localY-$lift;
+
+		return abs($originalX)<=$halfX
+			&& abs($originalZ)<=$halfZ
+			&& abs($originalY)<=$halfY;
+	}
 
 	/* Рассчитывает ограничивающий AABB повёрнутого фрагмента. */
 	private function getFragmentBounds(LayerFragment $fragment): array{
@@ -172,37 +214,74 @@ final class BlockPlacementPass extends AbstractLandscapePass{
 		$halfY=$fragment->getHeight()/2.0;
 		$halfZ=$fragment->getDepth()/2.0;
 
+		$directionX=$fragment->getShapeDirectionX();
+		$directionZ=$fragment->getShapeDirectionZ();
+
+		$halfLongitudinal=abs($directionX)*$halfX+abs($directionZ)*$halfZ;
+		$tailShift=$fragment->getTailLength()*$halfLongitudinal;
+		$maxLift=$fragment->getFrontRoundness()*$fragment->getHeight();
+
+		$matrix=$fragment->getRotationMatrix();
+
 		$minX=INF;
 		$minY=INF;
 		$minZ=INF;
-
 		$maxX=-INF;
 		$maxY=-INF;
 		$maxZ=-INF;
 
-		$matrix=$fragment->getRotationMatrix();
-
 		for($ix=-1;$ix<=1;$ix+=2){
 			for($iy=-1;$iy<=1;$iy+=2){
 				for($iz=-1;$iz<=1;$iz+=2){
-					[$x,$y,$z]=$this->rotate(
-						$ix*$halfX,
-						$iy*$halfY,
-						$iz*$halfZ,
-						$matrix
-					);
+					$localX=$ix*$halfX;
+					$localY=$iy*$halfY;
+					$localZ=$iz*$halfZ;
 
-					$x+=$centerX;
-					$y+=$centerY;
-					$z+=$centerZ;
+					$longitudinal=$localX*$directionX+$localZ*$directionZ;
+					$transverse=-$localX*$directionZ+$localZ*$directionX;
 
-					$minX=min($minX,$x);
-					$minY=min($minY,$y);
-					$minZ=min($minZ,$z);
+					$halfTransverse=abs($directionZ)*$halfX+abs($directionX)*$halfZ;
+					$edge=$halfTransverse>0.000001
+						?min(1.0,abs($transverse)/$halfTransverse)
+						:0.0;
 
-					$maxX=max($maxX,$x);
-					$maxY=max($maxY,$y);
-					$maxZ=max($maxZ,$z);
+					// Проверяем исходное положение и положение после вытягивания хвоста.
+					for($tailState=0;$tailState<=1;++$tailState){
+						$shift=$tailState===1
+							?-$tailShift*$edge*$edge
+							:0.0;
+
+						$pointX=$localX+$directionX*$shift;
+						$pointZ=$localZ+$directionZ*$shift;
+
+						$lift=0.0;
+						if($longitudinal>0.0){
+							$u=min(1.0,$longitudinal/max(0.000001,$halfLongitudinal));
+							$lift=$maxLift*$u*$u*(1.0-$edge*$edge);
+						}
+
+						// Проверяем нижнюю и верхнюю границы после подъёма.
+						foreach([0.0,$lift] as $verticalShift){
+							[$worldX,$worldY,$worldZ]=$this->rotate(
+								$pointX,
+								$localY+$verticalShift,
+								$pointZ,
+								$matrix
+							);
+
+							$worldX+=$centerX;
+							$worldY+=$centerY;
+							$worldZ+=$centerZ;
+
+							$minX=min($minX,$worldX);
+							$minY=min($minY,$worldY);
+							$minZ=min($minZ,$worldZ);
+
+							$maxX=max($maxX,$worldX);
+							$maxY=max($maxY,$worldY);
+							$maxZ=max($maxZ,$worldZ);
+						}
+					}
 				}
 			}
 		}

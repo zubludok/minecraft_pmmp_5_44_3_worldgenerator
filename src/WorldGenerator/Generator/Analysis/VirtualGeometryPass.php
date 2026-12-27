@@ -96,13 +96,16 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 			if($layer->getHeight()<=0.0){
 				continue;
 			}
-
 			// История принадлежит конкретному слою.
 			$rotationMatrix=$this->resolveMovementRotation(
 				(string)($source["movementHistory"]??""),
 				$profile["tilt"]
 			);
-
+			$shape=$this->resolveMovementShape(
+				(string)($source["movementHistory"]??""),
+				$layer->getHardness(),
+				$layer->getBrittleness()
+			);
 			$this->createFragments(
 				$context,
 				$sector,
@@ -111,7 +114,8 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 				$currentY,
 				$sectorBaseY,
 				$rotationMatrix,
-				$eruptionCount
+				$eruptionCount,
+				$shape
 			);
 
 			$sector->addLayer($layer);
@@ -130,7 +134,8 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 		float $baseY,
 		float $sectorBaseY,
 		array $rotationMatrix,
-		int $eruptionCount
+		int $eruptionCount,
+		array $shape
 	): void{
         $components=$layer->getComponents();
         $totalAmount=0.0;
@@ -275,7 +280,12 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 					$volume,
 					$smoothness,
 					$outputRock==="EMPTY",
-					$fragmentRotationMatrix
+					$fragmentRotationMatrix,
+					$fragmentRotationMatrix,
+					$shape["directionX"],
+					$shape["directionZ"],
+					$shape["frontRoundness"],
+					$shape["tailLength"]
                 );
                 $layer->addFragment($fragment);
                 $remainingVolume-=$volume;
@@ -505,6 +515,64 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 				$t*$y*$z+$s*$x,
 				$t*$z*$z+$c
 			]
+		];
+	}
+	
+	private function resolveMovementShape(
+		string $history,
+		float $hardness,
+		float $brittleness
+	): array{
+		$directions=[
+			1=>[-1,-1],
+			2=>[0,-1],
+			3=>[1,-1],
+			4=>[1,0],
+			5=>[1,1],
+			6=>[0,1],
+			7=>[-1,1],
+			8=>[-1,0]
+		];
+
+		$sumX=0.0;
+		$sumZ=0.0;
+		$count=0;
+
+		foreach(explode(",",$history) as $entry){
+			$direction=$directions[(int)trim($entry)]??null;
+			if($direction===null){
+				continue;
+			}
+
+			$length=sqrt($direction[0]*$direction[0]+$direction[1]*$direction[1]);
+			if($length<=0.0){
+				continue;
+			}
+
+			$sumX+=$direction[0]/$length;
+			$sumZ+=$direction[1]/$length;
+			++$count;
+		}
+
+		$length=sqrt($sumX*$sumX+$sumZ*$sumZ);
+
+		if($count===0 || $length<=0.000001){
+			return [
+				"directionX"=>0.0,
+				"directionZ"=>0.0,
+				"frontRoundness"=>0.0,
+				"tailLength"=>0.0
+			];
+		}
+
+		// За три перемещения интенсивность достигает максимума.
+		$intensity=min(1.0,$count/3.0);
+
+		return [
+			"directionX"=>$sumX/$length,
+			"directionZ"=>$sumZ/$length,
+			"frontRoundness"=>$intensity*(1.0-max(0.0,min(1.0,$hardness))),
+			"tailLength"=>$intensity*max(0.0,min(1.0,$brittleness))
 		];
 	}
 }
