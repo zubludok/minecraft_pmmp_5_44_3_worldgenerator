@@ -97,12 +97,14 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 				continue;
 			}
 			// История принадлежит конкретному слою.
+			$movementHistory=$source["movementHistory"]??[];
+			if(!is_array($movementHistory))$movementHistory=[];
 			$rotationMatrix=$this->resolveMovementRotation(
-				(string)($source["movementHistory"]??""),
+				$movementHistory,
 				$profile["tilt"]
 			);
 			$shape=$this->resolveMovementShape(
-				(string)($source["movementHistory"]??""),
+				$movementHistory,
 				$layer->getHardness(),
 				$layer->getBrittleness()
 			);
@@ -372,53 +374,29 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 	/* Последовательно накапливает вращения вокруг глобальных осей.
 	 * Каждое событие применяется к уже накопленной ориентации
 	 * слева: result = eventRotation * result.
-	 * @return array<array<float>>
-	 */
-	private function resolveMovementRotation(string $history,float $tilt): array{
-		$directions=[
-			1=>[-1,-1],
-			2=>[0,-1],
-			3=>[1,-1],
-			4=>[1,0],
-			5=>[1,1],
-			6=>[0,1],
-			7=>[-1,1],
-			8=>[-1,0]
-		];
-
+	 * @return array<array<float>> */
+	private function resolveMovementRotation(array $history,float $tilt): array{
 		$result=[
 			[1.0,0.0,0.0],
 			[0.0,1.0,0.0],
 			[0.0,0.0,1.0]
 		];
 
-		if($history===""){
-			return $result;
-		}
-
-		foreach(explode(",",$history) as $entry){
-			$directionId=(int)trim($entry);
-			$direction=$directions[$directionId]??null;
-
-			if($direction===null){
-				continue;
-			}
-
-			[$movementX,$movementZ]=$direction;
-
-			$diagonal=($movementX!==0 && $movementZ!==0)?0.5:1.0;
-
+		foreach($history as $entry){
+			if(!is_array($entry) || count($entry)<3)continue;
+			$directionId=(float)$entry[2];
+			if($directionId<1.0 || $directionId>=9.0)continue;
+			[$movementX,$movementZ]=$this->resolveDirectionVector($directionId);
+			$length=sqrt($movementX*$movementX+$movementZ*$movementZ);
+			if($length<=0.000001)continue;
+			$movementX/=$length;
+			$movementZ/=$length;
+			$diagonal=($movementX!==0.0 && $movementZ!==0.0)?0.5:1.0;
 			$rotationX=deg2rad($tilt*$movementZ*$diagonal);
 			$rotationZ=deg2rad($tilt*$movementX*$diagonal);
-
-			$rotation=$this->multiplyMatrices(
-				$this->createRotationZ($rotationZ),
-				$this->createRotationX($rotationX)
-			);
-
+			$rotation=$this->multiplyMatrices($this->createRotationZ($rotationZ),$this->createRotationX($rotationX));
 			$result=$this->multiplyMatrices($rotation,$result);
 		}
-
 		return $result;
 	}
 
@@ -534,43 +512,25 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 	}
 	
 	private function resolveMovementShape(
-		string $history,
+		array $history,
 		float $hardness,
 		float $brittleness
 	): array{
-		$directions=[
-			1=>[-1,-1],
-			2=>[0,-1],
-			3=>[1,-1],
-			4=>[1,0],
-			5=>[1,1],
-			6=>[0,1],
-			7=>[-1,1],
-			8=>[-1,0]
-		];
-
 		$sumX=0.0;
 		$sumZ=0.0;
 		$count=0;
-
-		foreach(explode(",",$history) as $entry){
-			$direction=$directions[(int)trim($entry)]??null;
-			if($direction===null){
-				continue;
-			}
-
-			$length=sqrt($direction[0]*$direction[0]+$direction[1]*$direction[1]);
-			if($length<=0.0){
-				continue;
-			}
-
-			$sumX+=$direction[0]/$length;
-			$sumZ+=$direction[1]/$length;
+		foreach($history as $entry){
+			if(!is_array($entry) || count($entry)<3)continue;
+			$directionId=(float)$entry[2];
+			if($directionId<1.0 || $directionId>=9.0)continue;
+			[$directionX,$directionZ]=$this->resolveDirectionVector($directionId);
+			$length=sqrt($directionX*$directionX+$directionZ*$directionZ);
+			if($length<=0.000001)continue;
+			$sumX+=$directionX/$length;
+			$sumZ+=$directionZ/$length;
 			++$count;
 		}
-
 		$length=sqrt($sumX*$sumX+$sumZ*$sumZ);
-
 		if($count===0 || $length<=0.000001){
 			return [
 				"directionX"=>0.0,
@@ -579,15 +539,38 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 				"tailLength"=>0.0
 			];
 		}
-
-		// За три перемещения интенсивность достигает максимума.
 		$intensity=min(1.0,$count/3.0);
-
 		return [
 			"directionX"=>$sumX/$length,
 			"directionZ"=>$sumZ/$length,
 			"frontRoundness"=>$intensity*(1.0-max(0.0,min(1.0,$hardness))),
 			"tailLength"=>$intensity*max(0.0,min(1.0,$brittleness))
+		];
+	}
+	
+	private function resolveDirectionVector(float $directionId): array{
+		$directions=[
+			1=>[-1.0,-1.0],
+			2=>[0.0,-1.0],
+			3=>[1.0,-1.0],
+			4=>[1.0,0.0],
+			5=>[1.0,1.0],
+			6=>[0.0,1.0],
+			7=>[-1.0,1.0],
+			8=>[-1.0,0.0]
+		];
+
+		$directionId=fmod($directionId-1.0,8.0)+1.0;
+		$lower=(int)floor($directionId);
+		$upper=$lower===8?1:$lower+1;
+		$fraction=$directionId-$lower;
+
+		$a=$directions[$lower];
+		$b=$directions[$upper];
+
+		return [
+			$a[0]+($b[0]-$a[0])*$fraction,
+			$a[1]+($b[1]-$a[1])*$fraction
 		];
 	}
 }

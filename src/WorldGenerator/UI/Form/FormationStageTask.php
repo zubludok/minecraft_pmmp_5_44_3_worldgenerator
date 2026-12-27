@@ -32,50 +32,27 @@ final class FormationStageTask extends Task{
         try{
             $manager=$this->plugin->getWorldGeneratorManager();
             $result=$manager->advanceFormationStage(self::OPERATIONS_PER_TICK);
-
             $progress=max(0.0,min(1.0,$manager->getFormationProgress()));
             $status=$manager->getFormationStatus();
-
             $progressPercent=(int)floor($progress*100);
-            $lastPercent=$this->lastLoggedProgress<0
-                ? -5
-                : (int)floor($this->lastLoggedProgress*100);
-
-            if(
-                $status!==$this->lastLoggedStatus ||
-                $progressPercent>=$lastPercent+5 ||
-                $result!==null
-            ){
-                $this->plugin->getLogger()->info(
-                    "Формирование островов: ".$progressPercent."% — ".$status
-                );
-
+            $lastPercent=$this->lastLoggedProgress<0 ? -5 : (int)floor($this->lastLoggedProgress*100);
+            if($status!==$this->lastLoggedStatus || $progressPercent>=$lastPercent+5 || $result!==null){
+                $this->plugin->getLogger()->info("Формирование островов: ".$progressPercent."% — ".$status);
                 $this->lastLoggedProgress=$progress;
                 $this->lastLoggedStatus=$status;
             }
-
             if($result===null){
                 return;
             }
-
             $this->stop();
-
             if(!$this->player->isConnected()){
                 return;
             }
-
             if($result){
-                $this->player->sendMessage(
-                    "§aРазделение массы на острова завершено."
-                );
+                $this->player->sendMessage("§aРазделение массы на острова завершено.");
             }else{
-                $this->player->sendMessage(
-                    "§cНе удалось завершить разделение массы."
-                );
-
-                $this->plugin->getLogger()->warning(
-                    "Разделение массы завершилось без результата."
-                );
+                $this->player->sendMessage("§cНе удалось завершить разделение массы.");
+                $this->plugin->getLogger()->warning("Разделение массы завершилось без результата.");
             }
 
             $plugin=$this->plugin;
@@ -94,14 +71,9 @@ final class FormationStageTask extends Task{
 
         }catch(Throwable $e){
             $this->stop();
-
             $this->plugin->getLogger()->logException($e);
-
             if($this->player->isConnected()){
-                $this->player->sendMessage(
-                    "§cОшибка формирования островов: ".$e->getMessage()
-                );
-
+                $this->player->sendMessage("§cОшибка формирования островов: ".$e->getMessage());
                 DebugViewerForm::send($this->plugin,$this->player);
             }
         }
