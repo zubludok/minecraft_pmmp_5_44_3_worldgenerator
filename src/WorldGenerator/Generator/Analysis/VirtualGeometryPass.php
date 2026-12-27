@@ -281,7 +281,6 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 					$smoothness,
 					$outputRock==="EMPTY",
 					$fragmentRotationMatrix,
-					$fragmentRotationMatrix,
 					$shape["directionX"],
 					$shape["directionZ"],
 					$shape["frontRoundness"],
