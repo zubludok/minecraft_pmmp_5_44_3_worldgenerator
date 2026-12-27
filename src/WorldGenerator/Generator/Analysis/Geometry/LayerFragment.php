@@ -39,6 +39,9 @@ final class LayerFragment{
 	private array $volcanoPivot=[0.0,0.0,0.0];
 	private array $volcanoRotationMatrix=[];
 	private float $shapeHeight=0.0;
+	
+	float $shapeHeight=0.0,
+	array $sectorRotationMatrix=[]
 
     public function __construct(
         int $id,
@@ -105,7 +108,8 @@ final class LayerFragment{
 			$z+$depth/2.0
 		];
 
-		$this->sectorRotationMatrix=$this->normalizeMatrix($rotationMatrix!==[]?$rotationMatrix:$this->identityMatrix());
+		$this->sectorRotationMatrix=$this->normalizeMatrix(
+		$sectorRotationMatrix!==[]?$sectorRotationMatrix:($rotationMatrix!==[]?$rotationMatrix:$this->identityMatrix()));
 
 		$this->volcanoPivot=$volcanoPivot!==[]?array_map("floatval",$volcanoPivot):[
 			$x+$width/2.0,

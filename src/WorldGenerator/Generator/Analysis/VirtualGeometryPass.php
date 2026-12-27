@@ -267,7 +267,8 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 					$originalCenter,
 					$volcanoPivot,
 					$volcanoRotationMatrix,
-					$layer->getHeight()
+					$layer->getHeight(),
+					$sectorRotationMatrix
                 );
                 $layer->addFragment($fragment);
                 $remainingVolume-=$volume;
