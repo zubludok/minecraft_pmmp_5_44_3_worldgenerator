@@ -92,73 +92,30 @@ final class WorldSettingsMenu extends BaseForm{
                 $waterLevel=(int)($data[10]??$world->getWaterLevel());
                 $waterLevel=max(1,min($world->getWorldHeight()-1,$waterLevel));
                 $world->setWaterLevel($waterLevel);
-
+				
                 // Толщина водяного слоя
                 $aquiferLevel=(int)($data[12]??$world->getAquiferLevel());
                 $world->setAquiferLevel(max(1,min(100,$aquiferLevel)));
-
                 $player->sendMessage($t->get("menu.worldsettings.send1"));
                 FormNavigator::back($player);
             }
         );
-
         $form->setTitle("World Settings Menu");
-
-        // Заголовочная информация
         $form->addLabel($t->get("menu.worldsettings.addlabel1"));
-
-        $form->addInput(
-            $t->get("menu.worldsettings.addinput1"),
-            "",
-            $world->getName()
-        );
-
-        // Seed: третьим аргументом передаётся значение по умолчанию
-        $form->addInput(
-            $t->get("menu.worldsettings.addinput2"),
-            "",
-            (string)$world->getSeed()
-        );
-
+        $form->addInput($t->get("menu.worldsettings.addinput1"),"",$world->getName());
+        $form->addInput($t->get("menu.worldsettings.addinput2"),"",(string)$world->getSeed());
         $form->addLabel($t->get("menu.worldsettings.addlabel2"));
-
         $form->addSlider($t->get("menu.worldsettings.addslider1"),10,64,2,$world->getSectorCountX());
         $form->addSlider($t->get("menu.worldsettings.addslider2"),10,64,2,$world->getSectorCountZ());
         $form->addSlider($t->get("menu.worldsettings.addslider3"),16,320,1,$world->getWorldHeight());
-
-        $generationTypes=[
-            $t->get("menu.worldsettings.generationtypes1"),
-            $t->get("menu.worldsettings.generationtypes2")
-        ];
-
-        $generationIndex=match($world->getGenerationType()){
-            "continent"=>1,
-            default=>0
-        };
-
+        $generationTypes=[$t->get("menu.worldsettings.generationtypes1"),$t->get("menu.worldsettings.generationtypes2")];
+        $generationIndex=match($world->getGenerationType()){"continent"=>1,default=>0};
         $form->addDropdown($t->get("menu.worldsettings.adddropdown"),$generationTypes,$generationIndex);
-
         $form->addSlider($t->get("menu.worldsettings.addslider4"),1,20,1,$world->getIslandCount());
         $form->addSlider($t->get("menu.worldsettings.addslider5"),1,99,1,$world->getLandPercent());
-
-        $form->addSlider(
-            $t->get("menu.worldsettings.addslider6"),
-            1,
-            max(1,$world->getWorldHeight()-1),
-            1,
-            min($world->getWaterLevel(),max(1,$world->getWorldHeight()-1))
-        );
-
+        $form->addSlider($t->get("menu.worldsettings.addslider6"),1,max(1,$world->getWorldHeight()-1),1,min($world->getWaterLevel(),max(1,$world->getWorldHeight()-1)));
         $form->addLabel($t->get("menu.worldsettings.addlabel3"));
-
-        $form->addSlider(
-            $t->get("menu.worldsettings.addslider7"),
-            1,
-            10,
-            1,
-            $world->getAquiferLevel()
-        );
-
+        $form->addSlider($t->get("menu.worldsettings.addslider7"),1,10,1,$world->getAquiferLevel());
         $player->sendForm($form);
     }
 }

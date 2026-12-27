@@ -21,16 +21,10 @@ final class AnalyzerSettingsForm{
                 FormNavigator::back($player);
                 return;
             }
-
             $createWater=(bool)($data[0]??true);
-
             $this->plugin->getConfig()->set("analyzer-create-water",$createWater);
             $this->plugin->saveConfig();
-
-            $player->sendMessage(
-                "§aНастройки анализатора сохранены."
-            );
-
+            $player->sendMessage("§aНастройки анализатора сохранены.");
             FormNavigator::back($player);
         });
 

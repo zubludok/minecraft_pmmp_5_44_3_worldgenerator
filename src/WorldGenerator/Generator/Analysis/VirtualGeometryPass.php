@@ -76,12 +76,10 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 		$profile=TerrainDeformationProfile::get($sector->getStress());
 		$sectorBaseY=(float)$context->getFoundationHeight($sector->getX(),$sector->getZ());
 		$currentY=$sectorBaseY;
-
 		foreach($sourceLayers as $source){
 			if(!is_array($source) || ($source["type"]??"")==="technical"){
 				continue;
 			}
-
 			$layer=new TerrainLayer(
 				$source["components"]??[],
 				(float)($source["amount"]??0.0),
@@ -119,11 +117,9 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 				$eruptionCount,
 				$shape
 			);
-
 			$sector->addLayer($layer);
 			$currentY+=$layer->getHeight();
 		}
-
 		$sector->setHeight($currentY);
 		$sector->setFragmentation($profile["roughness"]);
 	}
@@ -229,47 +225,16 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 				if($eruptionCount>0 && ($chunkX!==1 || $chunkZ!==1)){
 					$directionX=$chunkX-1;
 					$directionZ=$chunkZ-1;
-
-					$localAxis=[
-						(float)$directionZ,
-						0.0,
-						(float)-$directionX
-					];
-
-					$worldAxis=$this->transformVector(
-						$localAxis,
-						$sectorRotationMatrix
-					);
-
-					$volcanoRotationMatrix=$this->createAxisRotation(
-						$worldAxis,
-						-deg2rad((float)$eruptionCount)
-					);
-
-					$chunkPivot=[
-						$sectorOriginX+$chunkX*16.0+8.0,
-						$sectorBaseY,
-						$sectorOriginZ+$chunkZ*16.0+8.0
-					];
-
-					$volcanoPivot=$this->transformPoint(
-						$chunkPivot,
-						$sectorPivot,
-						$sectorRotationMatrix
-					);
-
-					$center=$this->transformPoint(
-						$center,
-						$volcanoPivot,
-						$volcanoRotationMatrix
-					);
+					$localAxis=[(float)$directionZ,0.0,(float)-$directionX];
+					$worldAxis=$this->transformVector($localAxis,$sectorRotationMatrix);
+					$volcanoRotationMatrix=$this->createAxisRotation($worldAxis,-deg2rad((float)$eruptionCount));
+					$chunkPivot=[$sectorOriginX+$chunkX*16.0+8.0,$sectorBaseY,$sectorOriginZ+$chunkZ*16.0+8.0];
+					$volcanoPivot=$this->transformPoint($chunkPivot,$sectorPivot,$sectorRotationMatrix);
+					$center=$this->transformPoint($center,$volcanoPivot,$volcanoRotationMatrix);
 				}
 
 				// Итоговая ориентация: сначала сектор, затем вулкан.
-				$fragmentRotationMatrix=$this->multiplyMatrices(
-					$volcanoRotationMatrix,
-					$sectorRotationMatrix
-				);
+				$fragmentRotationMatrix=$this->multiplyMatrices($volcanoRotationMatrix,$sectorRotationMatrix);
 
 				// Возвращаем координаты нижнего угла фрагмента.
 				$x=$center[0]-$width/2.0;
@@ -381,7 +346,6 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 			[0.0,1.0,0.0],
 			[0.0,0.0,1.0]
 		];
-
 		foreach($history as $entry){
 			if(!is_array($entry) || count($entry)<3)continue;
 			$directionId=(float)$entry[2];
@@ -403,7 +367,6 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 	private function createRotationX(float $angle): array{
 		$cos=cos($angle);
 		$sin=sin($angle);
-
 		return [
 			[1.0,0.0,0.0],
 			[0.0,$cos,-$sin],
@@ -414,7 +377,6 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 	private function createRotationZ(float $angle): array{
 		$cos=cos($angle);
 		$sin=sin($angle);
-
 		return [
 			[$cos,-$sin,0.0],
 			[$sin,$cos,0.0],
@@ -422,16 +384,13 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 		];
 	}
 
-	/**
-	 * Умножение матриц 3x3.
-	 */
+	/* Умножение матриц 3x3. */
 	private function multiplyMatrices(array $a,array $b): array{
 		$result=[
 			[0.0,0.0,0.0],
 			[0.0,0.0,0.0],
 			[0.0,0.0,0.0]
 		];
-
 		for($row=0;$row<3;++$row){
 			for($column=0;$column<3;++$column){
 				for($i=0;$i<3;++$i){
@@ -439,7 +398,6 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 				}
 			}
 		}
-
 		return $result;
 	}
 	
@@ -559,18 +517,12 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 			7=>[-1.0,1.0],
 			8=>[-1.0,0.0]
 		];
-
 		$directionId=fmod($directionId-1.0,8.0)+1.0;
 		$lower=(int)floor($directionId);
 		$upper=$lower===8?1:$lower+1;
 		$fraction=$directionId-$lower;
-
 		$a=$directions[$lower];
 		$b=$directions[$upper];
-
-		return [
-			$a[0]+($b[0]-$a[0])*$fraction,
-			$a[1]+($b[1]-$a[1])*$fraction
-		];
+		return [$a[0]+($b[0]-$a[0])*$fraction,$a[1]+($b[1]-$a[1])*$fraction];
 	}
 }

@@ -23,7 +23,6 @@ final class SimulationCycleTask extends Task{
         private Player $player
     ){
         $simulation=$plugin->getWorldGeneratorManager()->getSimulationState();
-
         $this->stage=$simulation?->getStage()??-1;
         $this->cycle=$simulation?->getCycle()??-1;
     }
@@ -36,7 +35,7 @@ final class SimulationCycleTask extends Task{
         try{
             $manager=$this->plugin->getWorldGeneratorManager();
             $simulation=$manager->getSimulationState();
-
+            $translator=$this->plugin->getTranslator();
             if(
                 !$this->player->isConnected() ||
                 $simulation===null ||
@@ -52,9 +51,7 @@ final class SimulationCycleTask extends Task{
                     $this->finish();
                     return;
                 }
-
                 $simulation=$manager->getSimulationState();
-
                 if(
                     $simulation===null ||
                     $simulation->getStage()!==$this->stage ||
@@ -67,13 +64,9 @@ final class SimulationCycleTask extends Task{
             }
         }catch(Throwable $e){
             $this->plugin->getLogger()->logException($e);
-
             if($this->player->isConnected()){
-                $this->player->sendMessage(
-                    "§cОшибка симуляции: ".$e->getMessage()
-                );
+                $this->player->sendMessage($translator->get("menu.simulationcycletask.send1").$e->getMessage());
             }
-
             $this->finish();
         }
     }
@@ -82,19 +75,14 @@ final class SimulationCycleTask extends Task{
         if($this->finished){
             return;
         }
-
         $this->finished=true;
-
         try{
             $this->plugin->getWorldGeneratorManager()->persistSimulationState();
         }catch(Throwable $e){
             $this->plugin->getLogger()->logException($e);
         }
-
         $this->getHandler()?->cancel();
-
         DebugViewerForm::clearCycleTask($this->player);
-
         if($this->player->isConnected()){
             DebugViewerForm::send($this->plugin,$this->player);
         }

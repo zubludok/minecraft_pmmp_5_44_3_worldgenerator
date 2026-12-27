@@ -36,11 +36,12 @@ final class FormationStageTask extends Task{
             $status=$manager->getFormationStatus();
             $progressPercent=(int)floor($progress*100);
             $lastPercent=$this->lastLoggedProgress<0 ? -5 : (int)floor($this->lastLoggedProgress*100);
-            if($status!==$this->lastLoggedStatus || $progressPercent>=$lastPercent+5 || $result!==null){
-                $this->plugin->getLogger()->info("Формирование островов: ".$progressPercent."% — ".$status);
-                $this->lastLoggedProgress=$progress;
-                $this->lastLoggedStatus=$status;
-            }
+            $translator=$this->plugin->getTranslator();
+			if($status!==$this->lastLoggedStatus || $progressPercent>=$lastPercent+5 || $result!==null){
+				$this->plugin->getLogger()->info($translator->get("menu.formationstagetask.text1").$progressPercent."% — ".$status);
+				$this->lastLoggedProgress=$progress;
+				$this->lastLoggedStatus=$status;
+			}
             if($result===null){
                 return;
             }
@@ -48,12 +49,12 @@ final class FormationStageTask extends Task{
             if(!$this->player->isConnected()){
                 return;
             }
-            if($result){
-                $this->player->sendMessage("§aРазделение массы на острова завершено.");
-            }else{
-                $this->player->sendMessage("§cНе удалось завершить разделение массы.");
-                $this->plugin->getLogger()->warning("Разделение массы завершилось без результата.");
-            }
+			if($result){
+				$this->player->sendMessage($translator->get("menu.formationstagetask.send1"));
+			}else{
+				$this->player->sendMessage($translator->get("menu.formationstagetask.send3"));
+				$this->plugin->getLogger()->warning($translator->get("menu.formationstagetask.send2"));
+			}
 
             $plugin=$this->plugin;
             $player=$this->player;
@@ -73,7 +74,9 @@ final class FormationStageTask extends Task{
             $this->stop();
             $this->plugin->getLogger()->logException($e);
             if($this->player->isConnected()){
-                $this->player->sendMessage("§cОшибка формирования островов: ".$e->getMessage());
+                $this->player->sendMessage(
+					$this->plugin->getTranslator()->get("menu.formationstagetask.send2")
+				);
                 DebugViewerForm::send($this->plugin,$this->player);
             }
         }

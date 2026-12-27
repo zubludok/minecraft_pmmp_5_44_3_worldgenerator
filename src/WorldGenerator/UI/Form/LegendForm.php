@@ -12,7 +12,7 @@ final class LegendForm{
 
     public static function send(WorldGenerator $plugin,Player $player,string $mode): void{
         $translator = $plugin->getTranslator();
-        $config = DebugViewerStageRegistry::getLegendConfig($mode);
+        $config = DebugViewerStageRegistry::getLegendConfig($mode,static fn(string $key): string => $translator->get($key));
         $buttons = $config["buttons"];
         $form = new SimpleForm(
             function(Player $player, ?int $data) use($plugin,$mode,$buttons): void{
