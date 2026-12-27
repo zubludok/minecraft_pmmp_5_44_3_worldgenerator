@@ -44,7 +44,8 @@ final class FinalGenerationMenu{
 
 			// Назад
 			4 => function(Player $player) use($plugin): void{
-				FormNavigator::back($player);
+				FormNavigator::clear($player);
+				MainMenuForm::send($plugin,$player);
 			},
 		];
 
