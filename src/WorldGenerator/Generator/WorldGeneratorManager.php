@@ -70,15 +70,12 @@ final class WorldGeneratorManager{
 	
 	// Генерация
 	private ?GenerationContext $generationContext = null;
-	private bool $playableWorldCreated = false;
-	private string $worldCreationError = "";
+	private bool $playableWorldCreated=false;
+	private string $worldCreationErrorKey="";
+	private array $worldCreationErrorParams=[];
 	
 	private int $worldHeight = 320;
 	private int $seed = 0;
-	
-	// Ошибки
-	private string $worldCreationErrorKey="";
-	private array $worldCreationErrorParams=[]
 	
 	public function __construct(WorldGenerator $plugin){
 		$this->plugin=$plugin;
@@ -90,7 +87,7 @@ final class WorldGeneratorManager{
 		$this->seed = $context->getSeed();
 		$this->generationContext = $context;
 		$this->playableWorldCreated = false;
-		$this->worldCreationError = "";
+		$this->setWorldCreationError("");
 		$this->waterLevel = $context->getWaterLevel();
 		$objectLayoutGenerator=new ObjectLayoutGenerator($context->getSectorCountX(),$context->getSectorCountZ(),$context->getIslandCount());
 		$objectLayout = $objectLayoutGenerator->generate();
@@ -420,7 +417,7 @@ final class WorldGeneratorManager{
 			$this->simulationExporter = new DebugExporter($worldPath,$this->waterLevel,$this->worldHeight,$this->seed);
 			$this->climateDebugExporter = new ClimateDebugExporter($worldPath);
 			$this->playableWorldCreated = false;
-			$this->worldCreationError = "";
+			$this->setWorldCreationError("");
 			$this->plugin->getLogger()->info($t->get("menu.worldgeneratormanager.send5"). $this->generationContext->getWorldName());
 			return true;
 		}catch(\Throwable $e){
@@ -475,7 +472,7 @@ final class WorldGeneratorManager{
 			$options = WorldCreationOptions::create()->setGeneratorClass(LandscapeGenerator::class)->setSeed($context->getSeed())->setGeneratorOptions($optionsJson);
 			$created = $this->plugin->getServer()->getWorldManager()->generateWorld($context->getWorldName(),$options,true);
 			if(!$created){
-				this->setWorldCreationError("menu.worldgeneratormanager.send11");
+				$this->setWorldCreationError("menu.worldgeneratormanager.send11");
 				return false;
 			}
 			$this->playableWorldCreated=true;
