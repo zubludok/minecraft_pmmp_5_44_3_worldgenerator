@@ -12,7 +12,7 @@ use WorldGenerator\Language\Translator;
 final class PhenomenaForm{
 
     public static function send(WorldGenerator $plugin, Player $player): void{
-        $t = $plugin->getTranslator();
+        $t=$plugin->getTranslator($player);
         $form = new SimpleForm(
             function(Player $player, ?int $data) use($plugin): void{
                 // Единственная кнопка — возврат к карте.

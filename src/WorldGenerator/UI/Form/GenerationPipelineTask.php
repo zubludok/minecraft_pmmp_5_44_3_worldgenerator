@@ -48,7 +48,7 @@ final class GenerationPipelineTask extends Task{
             $this->plugin->getLogger()->logException($e);
             if($this->player->isConnected()){
                 $this->player->sendMessage(
-                    $this->plugin->getTranslator()->get("menu.generationpipelinetask.send1",["getname"=>$this->stage->getName(),"error"=>$e->getMessage()])
+                    $this->plugin->getTranslator($player)->get("menu.generationpipelinetask.send1",["getname"=>$this->stage->getName(),"error"=>$e->getMessage()])
                 );
                 DebugViewerForm::send($this->plugin,$this->player);
             }

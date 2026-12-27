@@ -18,7 +18,7 @@ final class FinalGenerationMenu{
 
 	public function send(Player $player): void{
 		$plugin = $this->plugin;
-		$t = $plugin->getTranslator();
+		$t=$plugin->getTranslator($player);
 
 		$actions = [
 			// Запуск анализатора

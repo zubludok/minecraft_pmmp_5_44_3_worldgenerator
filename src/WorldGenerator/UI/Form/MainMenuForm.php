@@ -13,7 +13,7 @@ use WorldGenerator\Language\Translator;
 final class MainMenuForm{
 	
 	public static function send(WorldGenerator $plugin, Player $player): void{
-		$t = $plugin->getTranslator();
+		$t=$plugin->getTranslator($player);
 
 		$actions = [
 			// Предгенерация

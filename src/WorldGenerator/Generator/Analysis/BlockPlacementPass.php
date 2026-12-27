@@ -134,7 +134,17 @@ final class BlockPlacementPass extends AbstractLandscapePass{
 			$this->transposeMatrix($volcanoMatrix)
 		);
 
-		// 2. Отменяем общее вращение сектора.
+		// 2. Отменяем индивидуальное вращение слоя.
+		$layerMatrix=$fragment->getLayerRotationMatrix();
+		$layerPivot=$fragment->getLayerPivot();
+
+		$point=$this->transformPoint(
+			$point,
+			$layerPivot,
+			$this->transposeMatrix($layerMatrix)
+		);
+
+		// 3. Отменяем общее вращение сектора.
 		$sectorPivot=$fragment->getSectorPivot();
 		$sectorMatrix=$fragment->getSectorRotationMatrix();
 
@@ -262,6 +272,12 @@ final class BlockPlacementPass extends AbstractLandscapePass{
 						$point,
 						$pivot,
 						$sectorMatrix
+					);
+
+					$point=$this->transformPoint(
+						$point,
+						$fragment->getLayerPivot(),
+						$fragment->getLayerRotationMatrix()
 					);
 
 					$point=$this->transformPoint(

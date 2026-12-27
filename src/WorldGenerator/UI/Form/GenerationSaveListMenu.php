@@ -16,7 +16,7 @@ final class GenerationSaveListMenu{
     ){}
 
     public function send(Player $player): void{
-        $translator=$this->plugin->getTranslator();
+        $t=$this->plugin->getTranslator($player);
         $basePath=rtrim($this->plugin->getDataFolder(),DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR."generations";
         $worldPaths=[];
 
@@ -39,7 +39,7 @@ final class GenerationSaveListMenu{
         );
 
         $form=new SimpleForm(
-            function(Player $player,?int $data) use($worldPaths,$translator): void{
+            function(Player $player,?int $data) use($worldPaths,$t): void{
                 if($data===null){
                     return;
                 }
@@ -52,30 +52,30 @@ final class GenerationSaveListMenu{
                 }
                 $selected=$worldPaths[$data];
                 $manager=$this->plugin->getWorldGeneratorManager();
-                $player->sendMessage($translator->get("menu.generationsavelistmenu.send1",["name"=>$selected["name"]]));
+                $player->sendMessage($t->get("menu.generationsavelistmenu.send1",["name"=>$selected["name"]]));
                 if(!$manager->loadGeneration($selected["path"])){
                     $error=$manager->getWorldCreationError();
-                    $player->sendMessage($translator->get("menu.generationsavelistmenu.send2",["error"=>$error]));
+                    $player->sendMessage($t->get("menu.generationsavelistmenu.send2",["error"=>$error]));
                     return;
                 }
                 if(!$manager->createPlayableWorld()){
                     $error=$manager->getWorldCreationError();
-                    $player->sendMessage($translator->get("menu.generationsavelistmenu.send3",["error"=>$error]));
+                    $player->sendMessage($t->get("menu.generationsavelistmenu.send3",["error"=>$error]));
                     return;
                 }
-                $player->sendMessage($translator->get("menu.generationsavelistmenu.send4",["name"=>$selected["name"]]));
+                $player->sendMessage($t->get("menu.generationsavelistmenu.send4",["name"=>$selected["name"]]));
             }
         );
-        $form->setTitle($translator->get("menu.generationsavelistmenu.title"));
+        $form->setTitle($t->get("menu.generationsavelistmenu.title"));
         if($worldPaths===[]){
-            $form->setContent($translator->get("menu.generationsavelistmenu.content1"));
+            $form->setContent($t->get("menu.generationsavelistmenu.content1"));
         }else{
-            $form->setContent($translator->get("menu.generationsavelistmenu.content2"));
+            $form->setContent($t->get("menu.generationsavelistmenu.content2"));
             foreach($worldPaths as $entry){
                 $form->addButton($entry["name"]);
             }
         }
-        $form->addButton($translator->get("menu.generationsavelistmenu.back"));
+        $form->addButton($t->get("menu.generationsavelistmenu.back"));
         $player->sendForm($form);
     }
 }

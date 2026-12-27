@@ -7,6 +7,7 @@ namespace WorldGenerator;
 use pocketmine\plugin\PluginBase;
 use pocketmine\world\generator\GeneratorManager;
 use pocketmine\world\generator\InvalidGeneratorOptionsException;
+use pocketmine\player\Player;
 
 use WorldGenerator\Command\GenWorldCommand;
 use WorldGenerator\Loader\ManagerLoader;
@@ -36,12 +37,13 @@ final class WorldGenerator extends PluginBase{
     private WorldGeneratorManager $worldGeneratorManager;
     private PackManager $packManager;
     private UIManager $uiManager;
-	private Translator $translator;
+	
+	/** @var array<string,Translator> */
+	private array $translators=[];
 	
     // Инициализация плагина
     protected function onEnable(): void{
 		$this->saveDefaultConfig();
-		$this->translator = new Translator($this,(string) $this->getConfig()->get("language", "ru"));
         ManagerLoader::load($this);
 		GeneratorManager::getInstance()->addGenerator(
 			LandscapeGenerator::class,
@@ -84,5 +86,20 @@ final class WorldGenerator extends PluginBase{
     // Глобальный экземпляр
     public static function getInstance(): WorldGenerator{return self::$instance;}
 	public function getSessionManager(): \WorldGenerator\Config\SessionManager{return $this->configManager->getSessionManager();}
-	public function getTranslator(): Translator{return $this->translator;}
+	
+	public function getTranslator(?Player $player=null): Translator{
+		$language=strtolower((string)$this->getConfig()->get("language","ru"));
+		if($player!==null){
+			$locale=strtolower(str_replace("-","_",$player->getLocale()));
+			if(str_starts_with($locale,"en")){
+				$language="en";
+			}elseif(str_starts_with($locale,"ru")){
+				$language="ru";
+			}
+		}
+		if(!isset($this->translators[$language])){
+			$this->translators[$language]=new Translator($this,$language);
+		}
+		return $this->translators[$language];
+	}
 }

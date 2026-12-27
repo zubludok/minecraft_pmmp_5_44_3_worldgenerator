@@ -15,7 +15,7 @@ final class AdditionalGenerationForm extends BaseForm{
 	public function send(Player $player): void{
 		$preset=$this->getPreset($player);
 		$generator=$preset->getGenerator();
-		$t=$this->plugin->getTranslator();
+		$t=$this->plugin->getTranslator($player);
 		$settings=$generator->getFormationSettings();
 
 		$form=new CustomForm(

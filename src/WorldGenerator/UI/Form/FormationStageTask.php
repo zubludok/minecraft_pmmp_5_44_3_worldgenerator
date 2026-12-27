@@ -36,9 +36,9 @@ final class FormationStageTask extends Task{
             $status=$manager->getFormationStatus();
             $progressPercent=(int)floor($progress*100);
             $lastPercent=$this->lastLoggedProgress<0 ? -5 : (int)floor($this->lastLoggedProgress*100);
-            $translator=$this->plugin->getTranslator();
+            $t=$this->plugin->getTranslator($player);
 			if($status!==$this->lastLoggedStatus || $progressPercent>=$lastPercent+5 || $result!==null){
-				$this->plugin->getLogger()->info($translator->get("menu.formationstagetask.text1").$progressPercent."% — ".$status);
+				$this->plugin->getLogger()->info($t->get("menu.formationstagetask.text1").$progressPercent."% — ".$status);
 				$this->lastLoggedProgress=$progress;
 				$this->lastLoggedStatus=$status;
 			}
@@ -50,10 +50,10 @@ final class FormationStageTask extends Task{
                 return;
             }
 			if($result){
-				$this->player->sendMessage($translator->get("menu.formationstagetask.send1"));
+				$this->player->sendMessage($t->get("menu.formationstagetask.send1"));
 			}else{
-				$this->player->sendMessage($translator->get("menu.formationstagetask.send3"));
-				$this->plugin->getLogger()->warning($translator->get("menu.formationstagetask.send2"));
+				$this->player->sendMessage($t->get("menu.formationstagetask.send3"));
+				$this->plugin->getLogger()->warning($t->get("menu.formationstagetask.send2"));
 			}
 
             $plugin=$this->plugin;
@@ -75,7 +75,7 @@ final class FormationStageTask extends Task{
             $this->plugin->getLogger()->logException($e);
             if($this->player->isConnected()){
                 $this->player->sendMessage(
-					$this->plugin->getTranslator()->get("menu.formationstagetask.send2")
+					$this->plugin->getTranslator($player)->get("menu.formationstagetask.send2")
 				);
                 DebugViewerForm::send($this->plugin,$this->player);
             }

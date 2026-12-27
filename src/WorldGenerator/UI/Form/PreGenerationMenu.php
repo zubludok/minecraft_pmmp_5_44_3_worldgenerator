@@ -18,10 +18,10 @@ final class PreGenerationMenu{
 	public function __construct(private WorldGenerator $plugin){}
 
 	public function send(Player $player): void{
-		$plugin = $this->plugin;
-		$session = $plugin->getSessionManager()->get($player);
-		$preset  = $session->getPreset();
-		$t = $plugin->getTranslator();
+		$plugin=$this->plugin;
+		$session=$plugin->getSessionManager()->get($player);
+		$preset=$session->getPreset();
+		$t=$plugin->getTranslator($player);
 
 		$actions = [
 			// 0. Предгенерация мира

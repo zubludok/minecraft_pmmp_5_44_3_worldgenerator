@@ -17,7 +17,7 @@ final class PresetListMenu extends BaseForm{
 		$plugin = $this->plugin;
 		$presetManager = $plugin->getConfigManager()->getPresetManager();
 		$presets = $presetManager->getList();
-		$t = $plugin->getTranslator();
+		$t=$plugin->getTranslator($player);
 		$form = new SimpleForm(
 			function(Player $player,?int $data) use($plugin,$presets,$presetManager,$t): void{
 				if($data===null){

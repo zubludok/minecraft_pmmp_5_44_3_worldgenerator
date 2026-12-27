@@ -17,7 +17,7 @@ final class AnalyzerPresetListMenu{
     public function __construct(private WorldGenerator $plugin){}
 
     public function send(Player $player): void{
-		$t = $this->plugin->getTranslator();
+		$t=$this->plugin->getTranslator($player);
         $basePath = rtrim($this->plugin->getDataFolder(),DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . "generations";
         $maps = [];
         if(is_dir($basePath)){

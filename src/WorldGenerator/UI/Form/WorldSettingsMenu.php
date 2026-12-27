@@ -15,7 +15,7 @@ final class WorldSettingsMenu extends BaseForm{
     public function send(Player $player): void{
         $preset=$this->getPreset($player);
         $world=$preset->getWorld();
-        $t=$this->plugin->getTranslator();
+        $t=$this->plugin->getTranslator($player);
 
         $form=new CustomForm(
             function(Player $player, ?array $data) use($preset,$t): void{

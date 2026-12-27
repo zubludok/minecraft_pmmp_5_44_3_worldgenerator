@@ -20,7 +20,7 @@ final class ClimateSettingsForm{
         $manager = $plugin->getWorldGeneratorManager();
         $context = $manager->getGenerationContext();
         $simulation = $manager->getSimulationState();
-        $t = $plugin->getTranslator();
+        $t=$plugin->getTranslator($player);
         if($context === null || $simulation === null){
             $player->sendMessage($t->get("menu.climatesettingsform.send1"));
             return;
@@ -48,7 +48,7 @@ final class ClimateSettingsForm{
     // Этап 3: годовые климатические карты.
     private static function sendYearSettings(WorldGenerator $plugin,Player $player): void{
         $context = $plugin->getWorldGeneratorManager()->getGenerationContext();
-        $t = $plugin->getTranslator();
+        $t=$plugin->getTranslator($player);
         if($context === null){
             $player->sendMessage($t->get("menu.climatesettingsform.send1"));
             return;
@@ -99,7 +99,7 @@ final class ClimateSettingsForm{
     // Этап 4: сезонные карты и влажность.
     private static function sendSeasonSettings(WorldGenerator $plugin,Player $player): void{
         $context = $plugin->getWorldGeneratorManager()->getGenerationContext();
-        $t = $plugin->getTranslator();
+        $t=$plugin->getTranslator($player);
         if($context === null){
             $player->sendMessage($t->get("menu.climatesettingsform.send1"));
             return;
@@ -148,7 +148,7 @@ final class ClimateSettingsForm{
     // Этап 5: дневные и ночные карты.
     private static function sendDayNightSettings(WorldGenerator $plugin,Player $player): void{
         $context = $plugin->getWorldGeneratorManager()->getGenerationContext();
-        $t = $plugin->getTranslator();
+        $t=$plugin->getTranslator($player);
         if($context === null){
             $player->sendMessage($t->get("menu.climatesettingsform.send1"));
             return;
@@ -173,7 +173,7 @@ final class ClimateSettingsForm{
     // Этап 6: климатические явления.
     private static function sendPhenomenonSettings(WorldGenerator $plugin,Player $player): void{
         $context = $plugin->getWorldGeneratorManager()->getGenerationContext();
-        $t = $plugin->getTranslator();
+        $t=$plugin->getTranslator($player);
         if($context === null){
             $player->sendMessage($t->get("menu.climatesettingsform.send1"));
             return;
@@ -205,7 +205,7 @@ final class ClimateSettingsForm{
      * @param array<string, array{year:string, season:string, hemisphere:string}> $humidityKeys */
     private static function sendParameterForm(WorldGenerator $plugin,Player $player,string $title,array $parameters,string $group,array $humidityKeys = []): void{
         $keys = array_keys($parameters);
-        $t = $plugin->getTranslator();
+        $t=$plugin->getTranslator($player);
 		$form = new CustomForm(
             function(Player $player, ?array $data) use($plugin,$keys,$parameters,$group,$humidityKeys,$t): void{
                 if($data === null){

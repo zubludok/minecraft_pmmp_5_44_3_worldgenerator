@@ -36,6 +36,8 @@ final class LayerFragment{
 	private array $sectorPivot=[0.0,0.0,0.0];
 	private array $originalCenter=[0.0,0.0,0.0];
 	private array $sectorRotationMatrix=[];
+	private array $layerPivot=[0.0,0.0,0.0];
+	private array $layerRotationMatrix=[];
 	private array $volcanoPivot=[0.0,0.0,0.0];
 	private array $volcanoRotationMatrix=[];
 	private float $shapeHeight=0.0;
@@ -66,7 +68,9 @@ final class LayerFragment{
 		array $volcanoPivot=[],
 		array $volcanoRotationMatrix=[],
 		float $shapeHeight=0.0,
-		array $sectorRotationMatrix=[]
+		array $sectorRotationMatrix=[],
+		array $layerPivot=[],
+		array $layerRotationMatrix=[]
     ){
         $this->id=$id;
         $this->rock=$rock;
@@ -106,9 +110,9 @@ final class LayerFragment{
 			$z+$depth/2.0
 		];
 
-		$this->sectorRotationMatrix=$this->normalizeMatrix(
-		$sectorRotationMatrix!==[]?$sectorRotationMatrix:($rotationMatrix!==[]?$rotationMatrix:$this->identityMatrix()));
-
+		$this->sectorRotationMatrix=$this->normalizeMatrix($sectorRotationMatrix!==[]?$sectorRotationMatrix:($rotationMatrix!==[]?$rotationMatrix:$this->identityMatrix()));
+		$this->layerPivot=$layerPivot!==[]?array_map("floatval",$layerPivot):$this->originalCenter;
+		$this->layerRotationMatrix=$this->normalizeMatrix($layerRotationMatrix!==[]?$layerRotationMatrix:$this->identityMatrix());
 		$this->volcanoPivot=$volcanoPivot!==[]?array_map("floatval",$volcanoPivot):[
 			$x+$width/2.0,
 			$y+1.0+$height/2.0,
@@ -214,4 +218,6 @@ final class LayerFragment{
 	public function getVolcanoPivot(): array{return $this->volcanoPivot;}
 	public function getVolcanoRotationMatrix(): array{return $this->volcanoRotationMatrix;}
 	public function getShapeHeight(): float{return $this->shapeHeight;}
+	public function getLayerPivot(): array{return $this->layerPivot;}
+	public function getLayerRotationMatrix(): array{return $this->layerRotationMatrix;}
 }

@@ -35,7 +35,7 @@ final class SimulationCycleTask extends Task{
         try{
             $manager=$this->plugin->getWorldGeneratorManager();
             $simulation=$manager->getSimulationState();
-            $translator=$this->plugin->getTranslator();
+            $t=$this->plugin->getTranslator($player);
             if(
                 !$this->player->isConnected() ||
                 $simulation===null ||
@@ -65,7 +65,7 @@ final class SimulationCycleTask extends Task{
         }catch(Throwable $e){
             $this->plugin->getLogger()->logException($e);
             if($this->player->isConnected()){
-                $this->player->sendMessage($translator->get("menu.simulationcycletask.send1").$e->getMessage());
+                $this->player->sendMessage($t->get("menu.simulationcycletask.send1").$e->getMessage());
             }
             $this->finish();
         }

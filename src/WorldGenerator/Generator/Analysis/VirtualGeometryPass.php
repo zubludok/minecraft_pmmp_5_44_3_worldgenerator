@@ -52,12 +52,14 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 				(int)($state["fragmentId"]??-1),
 				(bool)($state["land"]??false)
 			);
-
+			$sectorProfile=TerrainDeformationProfile::get($sector->getStress());
+			$sectorRotationMatrix=$this->resolveSectorRotation($state,$sectorProfile["tilt"]);
 			$this->buildLayers(
 				$context,
 				$sector,
 				$state["layers"]??[],
-				$eruptionCount
+				$eruptionCount,
+				$sectorRotationMatrix
 			);
 
 			$map->addSector($sector);
@@ -71,7 +73,8 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 		LandscapeAnalysisContext $context,
 		TerrainSector $sector,
 		array $sourceLayers,
-		int $eruptionCount
+		int $eruptionCount,
+		array $sectorRotationMatrix
 	): void{
 		$profile=TerrainDeformationProfile::get($sector->getStress());
 		$sectorBaseY=(float)$context->getFoundationHeight($sector->getX(),$sector->getZ());
@@ -97,9 +100,9 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 			// История принадлежит конкретному слою.
 			$movementHistory=$source["movementHistory"]??[];
 			if(!is_array($movementHistory))$movementHistory=[];
-			$rotationMatrix=$this->resolveMovementRotation(
+			$layerRotationMatrix=$this->resolveMovementRotation(
 				$movementHistory,
-				$profile["tilt"]
+				$layer->getStress()
 			);
 			$shape=$this->resolveMovementShape(
 				$movementHistory,
@@ -113,7 +116,8 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 				$profile,
 				$currentY,
 				$sectorBaseY,
-				$rotationMatrix,
+				$sectorRotationMatrix,
+				$layerRotationMatrix,
 				$eruptionCount,
 				$shape
 			);
@@ -131,12 +135,35 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 		array $profile,
 		float $baseY,
 		float $sectorBaseY,
-		array $rotationMatrix,
+		array $sectorRotationMatrix,
+		array $layerRotationMatrix,
 		int $eruptionCount,
 		array $shape
 	): void{
         $components=$layer->getComponents();
         $totalAmount=0.0;
+		$sectorOriginX=$sector->getX()*self::SECTOR_SIZE;
+		$sectorOriginZ=$sector->getZ()*self::SECTOR_SIZE;
+
+		$sectorPivot=[
+			$sectorOriginX+24.0,
+			$sectorBaseY,
+			$sectorOriginZ+24.0
+		];
+
+		// Центр всего слоя, а не отдельного фрагмента.
+		$originalLayerPivot=[
+			$sectorOriginX+24.0,
+			$baseY+$layer->getHeight()/2.0,
+			$sectorOriginZ+24.0
+		];
+
+		// Индивидуальный центр слоя после общего вращения сектора.
+		$layerPivot=$this->transformPoint(
+			$originalLayerPivot,
+			$sectorPivot,
+			$sectorRotationMatrix
+		);
         foreach($components as $component){
             $totalAmount+=$component["amount"];
         }
@@ -182,59 +209,94 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 				);
 				$y+=$localFoundationY-$sectorBaseY;
 				
-				// Исходный центр фрагмента до любых преобразований.
+				// Исходный центр фрагмента.
 				$centerX=$x+$width/2.0;
 				$centerY=$y+1.0+$height/2.0;
 				$centerZ=$z+$depth/2.0;
-
 				$originalCenter=[$centerX,$centerY,$centerZ];
 
-				$sectorOriginX=$sector->getX()*self::SECTOR_SIZE;
-				$sectorOriginZ=$sector->getZ()*self::SECTOR_SIZE;
-
-				$sectorPivot=[
-					$sectorOriginX+24.0,
-					$sectorBaseY,
-					$sectorOriginZ+24.0
-				];
-
-				// Общее вращение всего сектора.
-				$sectorRotationMatrix=$rotationMatrix;
-
-				// Отдельное вращение от вулкана.
-				$volcanoRotationMatrix=[
-					[1.0,0.0,0.0],
-					[0.0,1.0,0.0],
-					[0.0,0.0,1.0]
-				];
-
-				$volcanoPivot=$originalCenter;
-
-				// Поворачиваем положение фрагмента относительно общего центра сектора.
+				// 1. Общее вращение сектора.
 				$center=$this->transformPoint(
 					$originalCenter,
 					$sectorPivot,
 					$sectorRotationMatrix
 				);
 
-				// Определяем исходный чанк фрагмента.
-				$chunkX=max(0,min(2,(int)floor(($centerX-$sectorOriginX)/16.0)));
-				$chunkZ=max(0,min(2,(int)floor(($centerZ-$sectorOriginZ)/16.0)));
+				// 2. Индивидуальное вращение всего слоя.
+				$center=$this->transformPoint(
+					$center,
+					$layerPivot,
+					$layerRotationMatrix
+				);
 
-				// Вулканический наклон остаётся независимым.
+				// Вулканическое вращение остаётся последним и локальным для чанка.
+				$volcanoRotationMatrix=[
+					[1.0,0.0,0.0],
+					[0.0,1.0,0.0],
+					[0.0,0.0,1.0]
+				];
+
+				$volcanoPivot=$center;
+
+				$chunkX=max(0,min(2,(int)floor(($center[0]-$sectorOriginX)/16.0)));
+				$chunkZ=max(0,min(2,(int)floor(($center[2]-$sectorOriginZ)/16.0)));
+
 				if($eruptionCount>0 && ($chunkX!==1 || $chunkZ!==1)){
 					$directionX=$chunkX-1;
 					$directionZ=$chunkZ-1;
-					$localAxis=[(float)$directionZ,0.0,(float)-$directionX];
-					$worldAxis=$this->transformVector($localAxis,$sectorRotationMatrix);
-					$volcanoRotationMatrix=$this->createAxisRotation($worldAxis,-deg2rad((float)$eruptionCount));
-					$chunkPivot=[$sectorOriginX+$chunkX*16.0+8.0,$sectorBaseY,$sectorOriginZ+$chunkZ*16.0+8.0];
-					$volcanoPivot=$this->transformPoint($chunkPivot,$sectorPivot,$sectorRotationMatrix);
-					$center=$this->transformPoint($center,$volcanoPivot,$volcanoRotationMatrix);
+
+					$localAxis=[
+						(float)$directionZ,
+						0.0,
+						(float)-$directionX
+					];
+
+					$worldAxis=$this->transformVector(
+						$localAxis,
+						$sectorRotationMatrix
+					);
+					$worldAxis=$this->transformVector(
+						$worldAxis,
+						$layerRotationMatrix
+					);
+
+					$volcanoRotationMatrix=$this->createAxisRotation(
+						$worldAxis,
+						-deg2rad((float)$eruptionCount)
+					);
+
+					$chunkPivot=[
+						$sectorOriginX+$chunkX*16.0+8.0,
+						$sectorBaseY,
+						$sectorOriginZ+$chunkZ*16.0+8.0
+					];
+
+					$volcanoPivot=$this->transformPoint(
+						$chunkPivot,
+						$sectorPivot,
+						$sectorRotationMatrix
+					);
+					$volcanoPivot=$this->transformPoint(
+						$volcanoPivot,
+						$layerPivot,
+						$layerRotationMatrix
+					);
+
+					$center=$this->transformPoint(
+						$center,
+						$volcanoPivot,
+						$volcanoRotationMatrix
+					);
 				}
 
-				// Итоговая ориентация: сначала сектор, затем вулкан.
-				$fragmentRotationMatrix=$this->multiplyMatrices($volcanoRotationMatrix,$sectorRotationMatrix);
+				// Полная ориентация: сектор -> слой -> вулкан.
+				$fragmentRotationMatrix=$this->multiplyMatrices(
+					$volcanoRotationMatrix,
+					$this->multiplyMatrices(
+						$layerRotationMatrix,
+						$sectorRotationMatrix
+					)
+				);
 
 				// Возвращаем координаты нижнего угла фрагмента.
 				$x=$center[0]-$width/2.0;
@@ -268,7 +330,9 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 					$volcanoPivot,
 					$volcanoRotationMatrix,
 					$layer->getHeight(),
-					$sectorRotationMatrix
+					$sectorRotationMatrix,
+					$layerPivot,
+					$layerRotationMatrix
                 );
                 $layer->addFragment($fragment);
                 $remainingVolume-=$volume;
@@ -525,5 +589,35 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 		$a=$directions[$lower];
 		$b=$directions[$upper];
 		return [$a[0]+($b[0]-$a[0])*$fraction,$a[1]+($b[1]-$a[1])*$fraction];
+	}
+	
+	// Метод расчёта секторного вращения
+	private function resolveSectorRotation(array $state,float $stress): array{
+		$history=$state["movementHistory"]??[];
+		if(is_array($history) && $history!==[]){
+			return $this->resolveMovementRotation($history,$stress);
+		}
+		$movement=$state["movement"]["current"]??null;
+		if(!is_array($movement)){
+			return $this->identityMatrix();
+		}
+		$x=(float)($movement["x"]??0.0);
+		$z=(float)($movement["z"]??0.0);
+		$length=sqrt($x*$x+$z*$z);
+		if($length<=0.000001 || $stress<=0.0){
+			return $this->identityMatrix();
+		}
+		$x/=$length;
+		$z/=$length;
+		$axis=[-$z,0.0,$x];
+		return $this->createAxisRotation($axis,deg2rad($stress));
+	}
+
+	private function identityMatrix(): array{
+		return [
+			[1.0,0.0,0.0],
+			[0.0,1.0,0.0],
+			[0.0,0.0,1.0]
+		];
 	}
 }

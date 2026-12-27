@@ -16,7 +16,7 @@ final class WorldListMenu extends BaseForm{
     public function send(Player $player): void{
         $worldPath=Server::getInstance()->getDataPath()."worlds/";
         $worlds=[];
-		$t = $this->plugin->getTranslator();
+		$t=$this->plugin->getTranslator($player);
 		
         foreach(scandir($worldPath) as $file){
             if($file==="."||$file===".."){continue;}

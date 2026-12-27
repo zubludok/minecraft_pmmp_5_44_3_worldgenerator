@@ -27,7 +27,7 @@ final class SavedPreGenerationMenu{
 		$session = $plugin->getSessionManager()->get($player);
 		$preset  = $session->getPreset();
         $world = $preset->getWorld(); 
-		$t = $plugin->getTranslator();
+		$t=$plugin->getTranslator($player);
 		
 		if(is_dir($generationsPath)){
 			$entries = scandir($generationsPath);
