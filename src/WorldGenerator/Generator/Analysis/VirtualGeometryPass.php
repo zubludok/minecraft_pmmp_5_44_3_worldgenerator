@@ -48,6 +48,12 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
                 (bool)($state["land"]??false)
             );
 			$profile=TerrainDeformationProfile::get($sector->getStress());
+			$this->buildLayers(
+				$context,
+				$sector,
+				$state["layers"]??[],
+				$eruptionCount
+			);
 			$rotationMatrix=$this->resolveMovementRotation(
 				(string)($source["movementHistory"]??""),
 				$profile["tilt"]
@@ -72,30 +78,39 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 		LandscapeAnalysisContext $context,
 		TerrainSector $sector,
 		array $sourceLayers,
-		array $rotationMatrix,
 		int $eruptionCount
 	): void{
 		$profile=TerrainDeformationProfile::get($sector->getStress());
 		$sectorBaseY=(float)$context->getFoundationHeight($sector->getX(),$sector->getZ());
 		$currentY=$sectorBaseY;
-        foreach($sourceLayers as $source){
-            if(!is_array($source) || ($source["type"]??"")==="technical"){
-                continue;
-            }
-            $layer=new TerrainLayer(
-                $source["components"]??[],
-                (float)($source["amount"]??0.0),
-                (float)($source["compression"]??0.0),
-                (float)($source["stress"]??0.0),
-                (float)($source["fraction"]??0.0),
-                (float)($source["waterImpact"]??0.0),
-                (float)($source["waterContent"]??0.0),
-                $this->registry
-            );
-            if($layer->getHeight()<=0.0){
-                continue;
-            }
-            $this->createFragments(
+
+		foreach($sourceLayers as $source){
+			if(!is_array($source) || ($source["type"]??"")==="technical"){
+				continue;
+			}
+
+			$layer=new TerrainLayer(
+				$source["components"]??[],
+				(float)($source["amount"]??0.0),
+				(float)($source["compression"]??0.0),
+				(float)($source["stress"]??0.0),
+				(float)($source["fraction"]??0.0),
+				(float)($source["waterImpact"]??0.0),
+				(float)($source["waterContent"]??0.0),
+				$this->registry
+			);
+
+			if($layer->getHeight()<=0.0){
+				continue;
+			}
+
+			// История принадлежит конкретному слою.
+			$rotationMatrix=$this->resolveMovementRotation(
+				(string)($source["movementHistory"]??""),
+				$profile["tilt"]
+			);
+
+			$this->createFragments(
 				$context,
 				$sector,
 				$layer,
@@ -105,12 +120,14 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 				$rotationMatrix,
 				$eruptionCount
 			);
-            $sector->addLayer($layer);
-            $currentY+=$layer->getHeight();
-        }
-        $sector->setHeight($currentY);
-        $sector->setFragmentation($profile["roughness"]);
-    }
+
+			$sector->addLayer($layer);
+			$currentY+=$layer->getHeight();
+		}
+
+		$sector->setHeight($currentY);
+		$sector->setFragmentation($profile["roughness"]);
+	}
 
     private function createFragments(
 		LandscapeAnalysisContext $context,
@@ -182,6 +199,7 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 					$sectorBaseY,
 					$sectorOriginZ+24.0
 				];
+				$fragmentRotationMatrix=$rotationMatrix;
 
 				// Сначала поворачиваем положение фрагмента вместе со всем сектором.
 				$center=$this->transformPoint(
@@ -207,7 +225,7 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 					];
 
 					// Ось тоже должна повернуться вместе с сектором.
-					$worldAxis=$this->transformVector($localAxis,$rotationMatrix);
+					$worldAxis=$this->transformVector($localAxis,$fragmentRotationMatrix);
 
 					// Один градус за каждое извержение.
 					$volcanoRotation=$this->createAxisRotation(
@@ -226,7 +244,7 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 					$worldChunkPivot=$this->transformPoint(
 						$chunkPivot,
 						$sectorPivot,
-						$rotationMatrix
+						$fragmentRotationMatrix
 					);
 
 					// Наклоняем внешний чанк относительно его собственного основания.
@@ -237,9 +255,9 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 					);
 
 					// Итоговая ориентация: вулканический наклон * вращение сектора.
-					$rotationMatrix=$this->multiplyMatrices(
+					$fragmentRotationMatrix=$this->multiplyMatrices(
 						$volcanoRotation,
-						$rotationMatrix
+						$fragmentRotationMatrix
 					);
 				}
 
@@ -264,7 +282,7 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 					$volume,
 					$smoothness,
 					$outputRock==="EMPTY",
-					$rotationMatrix
+					$fragmentRotationMatrix
                 );
                 $layer->addFragment($fragment);
                 $remainingVolume-=$volume;
@@ -338,7 +356,7 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 	 * слева: result = eventRotation * result.
 	 * @return array<array<float>>
 	 */
-	private function resolveMovementRotation(array $history,float $tilt): array{
+	private function resolveMovementRotation(string $history,float $tilt): array{
 		$directions=[
 			1=>[-1,-1],
 			2=>[0,-1],
@@ -356,18 +374,25 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 			[0.0,0.0,1.0]
 		];
 
-		foreach($history as $entry){
-			if(!is_array($entry) || !isset($entry[2])){
-				continue;
-			}
-			$direction=$directions[(int)$entry[2]]??null;
+		if($history===""){
+			return $result;
+		}
+
+		foreach(explode(",",$history) as $entry){
+			$directionId=(int)trim($entry);
+			$direction=$directions[$directionId]??null;
+
 			if($direction===null){
 				continue;
 			}
+
 			[$movementX,$movementZ]=$direction;
+
 			$diagonal=($movementX!==0 && $movementZ!==0)?0.5:1.0;
+
 			$rotationX=deg2rad($tilt*$movementZ*$diagonal);
 			$rotationZ=deg2rad($tilt*$movementX*$diagonal);
+
 			$rotation=$this->multiplyMatrices(
 				$this->createRotationZ($rotationZ),
 				$this->createRotationX($rotationX)
