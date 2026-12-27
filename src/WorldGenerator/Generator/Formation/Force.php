@@ -95,7 +95,6 @@ final class Force{
 			$targetZ=$nextZ+$localZ;
 			$source=$map->get($sourceX,$sourceZ);
 			$target=$map->get($targetX,$targetZ);
-			$source->recordForceMovement($stage,$step,$movement);
 /* 			if($source===null || $target===null){
 				echo "[Formation][STEP ".$step."][TOTAL ".$totalSteps."] ".
 					"MOVEMENT_STOPPED: BOUNDARY ".

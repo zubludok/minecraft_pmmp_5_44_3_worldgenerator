@@ -15,6 +15,7 @@ final class RockLayer{
     private float $waterImpact=0.0;
     private float $waterContent=0.0;
 	private float $development=0.0;
+	private string $movementHistory="";
 	
     /** @param RockComponent[] $components */
     public function __construct(array $components){
@@ -36,6 +37,7 @@ final class RockLayer{
         $copy->setWaterImpact($this->waterImpact);
         $copy->setWaterContent($this->waterContent);
 		$copy->setDevelopment($this->development);
+		$this->copyMovementHistoryTo($copy);
         return $copy;
     }
 
@@ -135,6 +137,7 @@ final class RockLayer{
         $result->setWaterContent($this->waterContent*$ratio);
         $this->waterContent*=(1.0-$ratio);
 		$result->setDevelopment($this->development);
+		$this->copyMovementHistoryTo($result);
         return $result;
     }
 
@@ -158,6 +161,7 @@ final class RockLayer{
         $result->setWaterContent($this->waterContent*$ratio);
         $this->waterContent*=(1.0-$ratio);
 		$result->setDevelopment($this->development);
+		$this->copyMovementHistoryTo($result);
         return $result;
     }
 
@@ -186,6 +190,7 @@ final class RockLayer{
         $result->setWaterContent($this->waterContent*$layerRatio);
         $this->waterContent*=(1.0-$layerRatio);
 		$result->setDevelopment($this->development);
+		$this->copyMovementHistoryTo($result);
         return $result;
     }
 
@@ -200,6 +205,10 @@ final class RockLayer{
         $this->waterImpact=($this->waterImpact*$a+$other->waterImpact*$b)/$total;
         $this->stress=($this->stress*$a+$other->stress*$b)/$total;
         $this->waterContent=min($total,$this->waterContent+$other->waterContent);
+		if($other->movementHistory!==""){
+			if($this->movementHistory!=="")$this->movementHistory.=",";
+			$this->movementHistory.=$other->movementHistory;
+		}
         foreach($other->components as $component){
             $this->addComponent($component->getRock(),$component->getMass());
         }
@@ -217,6 +226,28 @@ final class RockLayer{
         }
         return true;
     }
+	
+	public function recordMovementDirection(int $direction): void{
+		if($direction<1 || $direction>8)return;
+		$this->movementHistory.=$this->movementHistory!==""?",":"";
+		$this->movementHistory.=(string)$direction;
+	}
+
+	public function getMovementHistory(): string{
+		return $this->movementHistory;
+	}
+
+	public function setMovementHistory(string $history): void{
+		$directions=array_filter(
+			explode(",",$history),
+			static fn(string $value):bool=>ctype_digit($value) && (int)$value>=1 && (int)$value<=8
+		);
+		$this->movementHistory=implode(",", $directions);
+	}
+	
+	private function copyMovementHistoryTo(self $target): void{
+		$target->movementHistory=$this->movementHistory;
+	}
 
     public function getCompression(): float{return $this->compression;}
     public function setCompression(float $v): void{$this->compression=max(0.0,$v);}

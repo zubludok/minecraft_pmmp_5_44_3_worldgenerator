@@ -71,6 +71,22 @@ final class GeologicalEngine{
 
 			// Извлекаем заданное количество, не округляя до целого слоя.
 			$solidLayers=$transfer["source"]->extractSolidMass($transfer["amount"]);
+			$direction=match($movement->getX().":".$movement->getZ()){
+				"-1:-1"=>1,
+				"0:-1"=>2,
+				"1:-1"=>3,
+				"1:0"=>4,
+				"1:1"=>5,
+				"0:1"=>6,
+				"-1:1"=>7,
+				"-1:0"=>8,
+				default=>0
+			};
+			if($direction!==0){
+				foreach($solidLayers as $layer){
+					$layer->recordMovementDirection($direction);
+				}
+			}
 			$waterLayers=$transfer["source"]->extractWater();
 
 			if(!$waterTransfer->isEmpty()){

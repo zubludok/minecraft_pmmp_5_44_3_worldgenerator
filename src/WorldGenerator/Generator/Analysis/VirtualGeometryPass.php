@@ -49,7 +49,7 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
             );
 			$profile=TerrainDeformationProfile::get($sector->getStress());
 			$rotationMatrix=$this->resolveMovementRotation(
-				$state["movementHistory"]??[],
+				(string)($source["movementHistory"]??""),
 				$profile["tilt"]
 			);
 
