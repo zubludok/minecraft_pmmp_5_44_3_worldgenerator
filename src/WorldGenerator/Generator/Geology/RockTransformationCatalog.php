@@ -62,8 +62,8 @@ final class RockTransformationCatalog{
 		return [
 			"TUFF"=>["tuff_a"=>4,"tuff_b"=>3,"tuff_c"=>2,"tuff_d"=>1,"tuff_e"=>1],
 			"BASALT"=>["basalt_a"=>4,"basalt_b"=>3,"basalt_c"=>2,"basalt_d"=>1,"basalt_e"=>1],
-			"OREFERROUS"=>["cuprum"=>2,"stannum"=>1,"plumbum"=>2,"ferrum"=>500,"zinc"=>3,"chrome"=>4,"manganese"=>20,"wolframium"=>1,"aluminum"=>800,"cobalt"=>1],
-			"OREPRECIOUS"=>["mercury"=>85,"nickel"=>250,"silver"=>75,"aurum"=>4],
+			"OREFERROUS"=>["ferrou_a"=>2,"ferrou_d"=>1,"ferrou_e"=>2,"ferrou_f"=>500,"ferrou_g"=>3,"ferrou_i"=>4,"ferrou_j"=>20,"ferrou_k"=>1,"ferrou_l"=>800,"ferrou_m"=>1],
+			"OREPRECIOUS"=>["ferrou_n"=>85,"ferrou_h"=>250,"ferrou_c"=>75,"ferrou_b"=>4],
 			"MINERALS"=>["onyx"=>90,"jasper"=>110,"obsidian"=>9,"malachit"=>25,"lazurite"=>8,"turquoise"=>1,"sulfur"=>320,"jade"=>10]
 		];
 	}
