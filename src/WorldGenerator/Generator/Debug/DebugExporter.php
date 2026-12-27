@@ -271,7 +271,8 @@ final class DebugExporter{
 				"stress"=>round($layer->getStress(),2),
 				"fraction"=>round($layer->getFraction(),2),
 				"waterImpact"=>round($layer->getWaterImpact(),2),
-				"waterContent"=>round($layer->getWaterContent(),2)
+				"waterContent"=>round($layer->getWaterContent(),2),
+				"movementHistory"=>$layer->getMovementHistory()
 			];
 		}
 		return $layers;

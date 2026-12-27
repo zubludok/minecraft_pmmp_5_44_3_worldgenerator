@@ -32,6 +32,13 @@ final class LayerFragment{
 	private float $shapeDirectionZ=0.0;
 	private float $frontRoundness=0.0;
 	private float $tailLength=0.0;
+	
+	private array $sectorPivot=[0.0,0.0,0.0];
+	private array $originalCenter=[0.0,0.0,0.0];
+	private array $sectorRotationMatrix=[];
+	private array $volcanoPivot=[0.0,0.0,0.0];
+	private array $volcanoRotationMatrix=[];
+	private float $shapeHeight=0.0;
 
     public function __construct(
         int $id,
@@ -53,7 +60,12 @@ final class LayerFragment{
 		float $shapeDirectionX=0.0,
 		float $shapeDirectionZ=0.0,
 		float $frontRoundness=0.0,
-		float $tailLength=0.0
+		float $tailLength=0.0,
+		array $sectorPivot=[],
+		array $originalCenter=[],
+		array $volcanoPivot=[],
+		array $volcanoRotationMatrix=[],
+		float $shapeHeight=0.0
     ){
         $this->id=$id;
         $this->rock=$rock;
@@ -81,6 +93,28 @@ final class LayerFragment{
 		}
 		$this->frontRoundness=max(0.0,min(1.0,$frontRoundness));
 		$this->tailLength=max(0.0,min(1.0,$tailLength));
+		$this->sectorPivot=$sectorPivot!==[]?array_map("floatval",$sectorPivot):[
+			$x+$width/2.0,
+			$y+1.0+$height/2.0,
+			$z+$depth/2.0
+		];
+
+		$this->originalCenter=$originalCenter!==[]?array_map("floatval",$originalCenter):[
+			$x+$width/2.0,
+			$y+1.0+$height/2.0,
+			$z+$depth/2.0
+		];
+
+		$this->sectorRotationMatrix=$this->normalizeMatrix($rotationMatrix!==[]?$rotationMatrix:$this->identityMatrix());
+
+		$this->volcanoPivot=$volcanoPivot!==[]?array_map("floatval",$volcanoPivot):[
+			$x+$width/2.0,
+			$y+1.0+$height/2.0,
+			$z+$depth/2.0
+		];
+
+		$this->volcanoRotationMatrix=$this->normalizeMatrix($volcanoRotationMatrix!==[]?$volcanoRotationMatrix:$this->identityMatrix());
+		$this->shapeHeight=max(0.0,$shapeHeight>0.0?$shapeHeight:$height);
     }
 
     public function getId(): int{return $this->id;}
@@ -171,4 +205,11 @@ final class LayerFragment{
 	public function getShapeDirectionZ(): float{return $this->shapeDirectionZ;}
 	public function getFrontRoundness(): float{return $this->frontRoundness;}
 	public function getTailLength(): float{return $this->tailLength;}
+	
+	public function getSectorPivot(): array{return $this->sectorPivot;}
+	public function getOriginalCenter(): array{return $this->originalCenter;}
+	public function getSectorRotationMatrix(): array{return $this->sectorRotationMatrix;}
+	public function getVolcanoPivot(): array{return $this->volcanoPivot;}
+	public function getVolcanoRotationMatrix(): array{return $this->volcanoRotationMatrix;}
+	public function getShapeHeight(): float{return $this->shapeHeight;}
 }

@@ -183,12 +183,14 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 					(int)floor($z+$depth/2.0)
 				);
 				$y+=$localFoundationY-$sectorBaseY;
-				// Исходный центр фрагмента.
+				
+				// Исходный центр фрагмента до любых преобразований.
 				$centerX=$x+$width/2.0;
 				$centerY=$y+1.0+$height/2.0;
 				$centerZ=$z+$depth/2.0;
 
-				// Общий центр сектора.
+				$originalCenter=[$centerX,$centerY,$centerZ];
+
 				$sectorOriginX=$sector->getX()*self::SECTOR_SIZE;
 				$sectorOriginZ=$sector->getZ()*self::SECTOR_SIZE;
 
@@ -197,73 +199,82 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 					$sectorBaseY,
 					$sectorOriginZ+24.0
 				];
-				$fragmentRotationMatrix=$rotationMatrix;
 
-				// Сначала поворачиваем положение фрагмента вместе со всем сектором.
+				// Общее вращение всего сектора.
+				$sectorRotationMatrix=$rotationMatrix;
+
+				// Отдельное вращение от вулкана.
+				$volcanoRotationMatrix=[
+					[1.0,0.0,0.0],
+					[0.0,1.0,0.0],
+					[0.0,0.0,1.0]
+				];
+
+				$volcanoPivot=$originalCenter;
+
+				// Поворачиваем положение фрагмента относительно общего центра сектора.
 				$center=$this->transformPoint(
-					[$centerX,$centerY,$centerZ],
+					$originalCenter,
 					$sectorPivot,
-					$rotationMatrix
+					$sectorRotationMatrix
 				);
 
-				// Определяем исходный чанк фрагмента внутри сектора.
+				// Определяем исходный чанк фрагмента.
 				$chunkX=max(0,min(2,(int)floor(($centerX-$sectorOriginX)/16.0)));
 				$chunkZ=max(0,min(2,(int)floor(($centerZ-$sectorOriginZ)/16.0)));
 
-				// Дополнительный наклон внешних восьми чанков.
+				// Вулканический наклон остаётся независимым.
 				if($eruptionCount>0 && ($chunkX!==1 || $chunkZ!==1)){
 					$directionX=$chunkX-1;
 					$directionZ=$chunkZ-1;
 
-					// Ось вращения перпендикулярна направлению от центра наружу.
 					$localAxis=[
 						(float)$directionZ,
 						0.0,
 						(float)-$directionX
 					];
 
-					// Ось тоже должна повернуться вместе с сектором.
-					$worldAxis=$this->transformVector($localAxis,$fragmentRotationMatrix);
+					$worldAxis=$this->transformVector(
+						$localAxis,
+						$sectorRotationMatrix
+					);
 
-					// Один градус за каждое извержение.
-					$volcanoRotation=$this->createAxisRotation(
+					$volcanoRotationMatrix=$this->createAxisRotation(
 						$worldAxis,
 						-deg2rad((float)$eruptionCount)
 					);
 
-					// Центр соответствующего чанка до общего вращения.
 					$chunkPivot=[
 						$sectorOriginX+$chunkX*16.0+8.0,
 						$sectorBaseY,
 						$sectorOriginZ+$chunkZ*16.0+8.0
 					];
 
-					// Переносим центр чанка вместе с сектором.
-					$worldChunkPivot=$this->transformPoint(
+					$volcanoPivot=$this->transformPoint(
 						$chunkPivot,
 						$sectorPivot,
-						$fragmentRotationMatrix
+						$sectorRotationMatrix
 					);
 
-					// Наклоняем внешний чанк относительно его собственного основания.
 					$center=$this->transformPoint(
 						$center,
-						$worldChunkPivot,
-						$volcanoRotation
-					);
-
-					// Итоговая ориентация: вулканический наклон * вращение сектора.
-					$fragmentRotationMatrix=$this->multiplyMatrices(
-						$volcanoRotation,
-						$fragmentRotationMatrix
+						$volcanoPivot,
+						$volcanoRotationMatrix
 					);
 				}
+
+				// Итоговая ориентация: сначала сектор, затем вулкан.
+				$fragmentRotationMatrix=$this->multiplyMatrices(
+					$volcanoRotationMatrix,
+					$sectorRotationMatrix
+				);
 
 				// Возвращаем координаты нижнего угла фрагмента.
 				$x=$center[0]-$width/2.0;
 				$y=$center[1]-1.0-$height/2.0;
 				$z=$center[2]-$depth/2.0;
-                $fragmentAmount=$component["amount"]*($volume/$componentVolume);
+
+				$fragmentAmount=$component["amount"]*($volume/$componentVolume);
                 $fragment=new LayerFragment(
 					$this->nextFragmentId++,
 					$outputRock,
@@ -284,7 +295,12 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 					$shape["directionX"],
 					$shape["directionZ"],
 					$shape["frontRoundness"],
-					$shape["tailLength"]
+					$shape["tailLength"],
+					$sectorPivot,
+					$originalCenter,
+					$volcanoPivot,
+					$volcanoRotationMatrix,
+					$layer->getHeight()
                 );
                 $layer->addFragment($fragment);
                 $remainingVolume-=$volume;

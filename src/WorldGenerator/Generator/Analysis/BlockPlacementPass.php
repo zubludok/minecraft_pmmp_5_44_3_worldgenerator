@@ -103,11 +103,11 @@ final class BlockPlacementPass extends AbstractLandscapePass{
                 for($y=$minY;$y<=$maxY;++$y){
                     for($z=$minZ;$z<=$maxZ;++$z){
                         if(!$this->containsBlock(
-                            $fragment,
-                            $x+0.5-$centerX,
-                            $y+0.5-$centerY,
-                            $z+0.5-$centerZ
-                        )){
+							$fragment,
+							$x+0.5,
+							$y+0.5,
+							$z+0.5
+						)){
                             continue;
                         }
                         $world->setBlockAt($x,$y,$z,$block);
@@ -120,16 +120,31 @@ final class BlockPlacementPass extends AbstractLandscapePass{
 	/* Проверяет, находится ли центр блока внутри повёрнутого фрагмента. */
 	private function containsBlock(
 		LayerFragment $fragment,
-		float $x,
-		float $y,
-		float $z
+		float $worldX,
+		float $worldY,
+		float $worldZ
 	): bool{
-		$matrix=$fragment->getRotationMatrix();
+		// 1. Отменяем вулканический наклон.
+		$volcanoMatrix=$fragment->getVolcanoRotationMatrix();
+		$volcanoPivot=$fragment->getVolcanoPivot();
 
-		// Переход из мировых координат в локальные координаты после наклона.
-		$localX=$matrix[0][0]*$x+$matrix[1][0]*$y+$matrix[2][0]*$z;
-		$localY=$matrix[0][1]*$x+$matrix[1][1]*$y+$matrix[2][1]*$z;
-		$localZ=$matrix[0][2]*$x+$matrix[1][2]*$y+$matrix[2][2]*$z;
+		$point=$this->transformPoint(
+			[$worldX,$worldY,$worldZ],
+			$volcanoPivot,
+			$this->transposeMatrix($volcanoMatrix)
+		);
+
+		// 2. Отменяем общее вращение сектора.
+		$sectorPivot=$fragment->getSectorPivot();
+		$sectorMatrix=$fragment->getSectorRotationMatrix();
+
+		$point=$this->transformPoint(
+			$point,
+			$sectorPivot,
+			$this->transposeMatrix($sectorMatrix)
+		);
+
+		$originalCenter=$fragment->getOriginalCenter();
 
 		$halfX=$fragment->getWidth()/2.0;
 		$halfY=$fragment->getHeight()/2.0;
@@ -139,85 +154,93 @@ final class BlockPlacementPass extends AbstractLandscapePass{
 		$directionZ=$fragment->getShapeDirectionZ();
 		$front=$fragment->getFrontRoundness();
 		$tail=$fragment->getTailLength();
+
+		$localX=$point[0]-$originalCenter[0];
+		$localY=$point[1]-$originalCenter[1];
+		$localZ=$point[2]-$originalCenter[2];
 
 		if(($front<=0.000001 && $tail<=0.000001) || ($directionX===0.0 && $directionZ===0.0)){
 			return abs($localX)<=$halfX && abs($localY)<=$halfY && abs($localZ)<=$halfZ;
 		}
 
-		// Продольная и поперечная оси движения.
-		$longitudinal=$localX*$directionX+$localZ*$directionZ;
-		$transverse=-$localX*$directionZ+$localZ*$directionX;
+		// Деформация рассчитывается относительно всего сектора 48×48.
+		$sectorX=$point[0]-$sectorPivot[0];
+		$sectorZ=$point[2]-$sectorPivot[2];
 
-		$halfLongitudinal=abs($directionX)*$halfX+abs($directionZ)*$halfZ;
-		$halfTransverse=abs($directionZ)*$halfX+abs($directionX)*$halfZ;
+		$longitudinal=$sectorX*$directionX+$sectorZ*$directionZ;
+		$transverse=-$sectorX*$directionZ+$sectorZ*$directionX;
+
+		$halfLongitudinal=24.0*(abs($directionX)+abs($directionZ));
+		$halfTransverse=24.0*(abs($directionX)+abs($directionZ));
 
 		if($halfLongitudinal<=0.000001 || $halfTransverse<=0.000001){
 			return false;
 		}
 
-		// Сначала восстанавливаем исходную продольную координату.
-		// Боковые части после деформации смещены назад.
+		// Восстанавливаем исходную продольную координату.
 		$transverseRatio=min(1.0,abs($transverse)/$halfTransverse);
 		$tailShift=$tail*$halfLongitudinal*$transverseRatio*$transverseRatio;
 		$originalLongitudinal=$longitudinal+$tailShift;
 
-		// Коэффициент сжатия поперечного сечения.
-		// Сзади он сильнее, спереди постепенно стремится к единице.
-		$rearFactor=max(0.0,min(1.0,0.5-$originalLongitudinal/(2.0*$halfLongitudinal)));
+		$rearFactor=max(
+			0.0,
+			min(1.0,0.5-$originalLongitudinal/(2.0*$halfLongitudinal))
+		);
+
 		$compressionFactor=max(0.35,1.0-0.65*$tail*$rearFactor);
 
-		// Восстанавливаем исходную ширину.
 		$originalTransverse=$transverse/$compressionFactor;
 
-		// Скругление передней части.
+		// Общее скругление передней части пласта.
 		$u=max(0.0,min(1.0,$originalLongitudinal/$halfLongitudinal));
 		$v=min(1.0,abs($originalTransverse)/$halfTransverse);
-		$lift=$front*$fragment->getHeight()*$u*$u*(1.0-$v*$v);
 
-		// Высота компенсирует сжатие ширины.
-		$originalY=($localY-$lift)*$compressionFactor;
+		$lift=$front*$fragment->getShapeHeight()*$u*$u*(1.0-$v*$v);
 
-		// Возвращаем координаты в исходную систему фрагмента.
-		$originalX=$originalLongitudinal*$directionX-$originalTransverse*$directionZ;
-		$originalZ=$originalLongitudinal*$directionZ+$originalTransverse*$directionX;
+		$originalY=$localY-$lift;
+		$originalY*=$compressionFactor;
 
-		return abs($originalX)<=$halfX && abs($originalZ)<=$halfZ && abs($originalY)<=$halfY;
+		// Возвращаем координаты в исходную систему сектора.
+		$originalSectorX=$originalLongitudinal*$directionX-$originalTransverse*$directionZ;
+		$originalSectorZ=$originalLongitudinal*$directionZ+$originalTransverse*$directionX;
+
+		$originalX=$sectorPivot[0]+$originalSectorX-$originalCenter[0];
+		$originalZ=$sectorPivot[2]+$originalSectorZ-$originalCenter[2];
+
+		return abs($originalX)<=$halfX &&
+			abs($originalY)<=$halfY &&
+			abs($originalZ)<=$halfZ;
 	}
 
 	/* Рассчитывает ограничивающий AABB повёрнутого фрагмента. */
 	private function getFragmentBounds(LayerFragment $fragment): array{
-		$centerX=$fragment->getX()+$fragment->getWidth()/2.0;
-		$centerY=$fragment->getY()+1.0+$fragment->getHeight()/2.0;
-		$centerZ=$fragment->getZ()+$fragment->getDepth()/2.0;
+		$center=$fragment->getOriginalCenter();
+		$pivot=$fragment->getSectorPivot();
+
 		$halfX=$fragment->getWidth()/2.0;
 		$halfY=$fragment->getHeight()/2.0;
 		$halfZ=$fragment->getDepth()/2.0;
+
 		$directionX=$fragment->getShapeDirectionX();
 		$directionZ=$fragment->getShapeDirectionZ();
+
 		$tail=$fragment->getTailLength();
 		$front=$fragment->getFrontRoundness();
-		$halfLongitudinal=abs($directionX)*$halfX+abs($directionZ)*$halfZ;
-		$halfTransverse=abs($directionZ)*$halfX+abs($directionX)*$halfZ;
 
-		// Максимальное продольное вытягивание назад.
-		$extendedLongitudinal=$halfLongitudinal*(1.0+$tail);
+		$shift=$tail*24.0*(abs($directionX)+abs($directionZ));
 
-		// Максимальное сжатие ширины компенсируется увеличением высоты.
+		$expandX=abs($directionX)*$shift;
+		$expandZ=abs($directionZ)*$shift;
+
 		$minimumCompression=max(0.35,1.0-0.65*$tail);
-		$extendedHalfY=$halfY/$minimumCompression+$front*$fragment->getHeight();
 
-		// Переводим расширенную область из осей движения в X/Z.
-		$extendedHalfX=$extendedLongitudinal*abs($directionX)+$halfTransverse*abs($directionZ);
-		$extendedHalfZ=$extendedLongitudinal*abs($directionZ)+$halfTransverse*abs($directionX);
+		$halfY=$halfY/$minimumCompression+$front*$fragment->getShapeHeight();
+		$halfX+=$expandX;
+		$halfZ+=$expandZ;
 
-		// При отсутствии деформации используем обычные размеры.
-		if($directionX===0.0 && $directionZ===0.0){
-			$extendedHalfX=$halfX;
-			$extendedHalfZ=$halfZ;
-			$extendedHalfY=$halfY;
-		}
-
-		$matrix=$fragment->getRotationMatrix();
+		$sectorMatrix=$fragment->getSectorRotationMatrix();
+		$volcanoMatrix=$fragment->getVolcanoRotationMatrix();
+		$volcanoPivot=$fragment->getVolcanoPivot();
 
 		$minX=INF;
 		$minY=INF;
@@ -229,24 +252,31 @@ final class BlockPlacementPass extends AbstractLandscapePass{
 		for($ix=-1;$ix<=1;$ix+=2){
 			for($iy=-1;$iy<=1;$iy+=2){
 				for($iz=-1;$iz<=1;$iz+=2){
-					[$worldX,$worldY,$worldZ]=$this->rotate(
-						$ix*$extendedHalfX,
-						$iy*$extendedHalfY,
-						$iz*$extendedHalfZ,
-						$matrix
+					$point=[
+						$center[0]+$ix*$halfX,
+						$center[1]+$iy*$halfY,
+						$center[2]+$iz*$halfZ
+					];
+
+					$point=$this->transformPoint(
+						$point,
+						$pivot,
+						$sectorMatrix
 					);
 
-					$worldX+=$centerX;
-					$worldY+=$centerY;
-					$worldZ+=$centerZ;
+					$point=$this->transformPoint(
+						$point,
+						$volcanoPivot,
+						$volcanoMatrix
+					);
 
-					$minX=min($minX,$worldX);
-					$minY=min($minY,$worldY);
-					$minZ=min($minZ,$worldZ);
+					$minX=min($minX,$point[0]);
+					$minY=min($minY,$point[1]);
+					$minZ=min($minZ,$point[2]);
 
-					$maxX=max($maxX,$worldX);
-					$maxY=max($maxY,$worldY);
-					$maxZ=max($maxZ,$worldZ);
+					$maxX=max($maxX,$point[0]);
+					$maxY=max($maxY,$point[1]);
+					$maxZ=max($maxZ,$point[2]);
 				}
 			}
 		}
@@ -278,4 +308,28 @@ final class BlockPlacementPass extends AbstractLandscapePass{
     private function chunkKey(int $x,int $z): string{
         return $x.":".$z;
     }
+	
+	private function transformPoint(
+		array $point,
+		array $pivot,
+		array $matrix
+	): array{
+		$x=$point[0]-$pivot[0];
+		$y=$point[1]-$pivot[1];
+		$z=$point[2]-$pivot[2];
+
+		return [
+			$pivot[0]+$matrix[0][0]*$x+$matrix[0][1]*$y+$matrix[0][2]*$z,
+			$pivot[1]+$matrix[1][0]*$x+$matrix[1][1]*$y+$matrix[1][2]*$z,
+			$pivot[2]+$matrix[2][0]*$x+$matrix[2][1]*$y+$matrix[2][2]*$z
+		];
+	}
+
+	private function transposeMatrix(array $matrix): array{
+		return [
+			[$matrix[0][0],$matrix[1][0],$matrix[2][0]],
+			[$matrix[0][1],$matrix[1][1],$matrix[2][1]],
+			[$matrix[0][2],$matrix[1][2],$matrix[2][2]]
+		];
+	}
 }
