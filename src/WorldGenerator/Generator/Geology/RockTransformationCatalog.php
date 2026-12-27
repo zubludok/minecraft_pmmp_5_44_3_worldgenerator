@@ -12,15 +12,15 @@ final class RockTransformationCatalog{
 	fraction — фракционный состав;
 	waterImpact — воздействие воды;
 	waterContent — содержание воды.
-	@return array */
-/* 	Пример прямого правила
+	@return array
+	Пример прямого правила
 	["type"=>"direct","from"=>"BASALT","to"=>"GABBRO","conditions"=>["stress"=>["min"=>1.0,"max"=>2.0],"compression"=>["min"=>1.0]]]
 	Пример комплексного правила
-	["type"=>"complex","from"=>"MINERALS","to"=>"QUARTZ","conditions"=>[],"neighbours"=>["mode"=>"above","composition"=>["GRANITE"=>0.8,"DIORITE"=>0.5]]] */
+	["type"=>"complex","from"=>"MINERALS","to"=>"QUARTZ","conditions"=>[],"neighbours"=>["mode"=>"above","composition"=>["GRANITE"=>0.8,"DIORITE"=>0.5]]]
 	
-    /* above — слой сверху.
-     * below — слой снизу.
-     * both — оба слоя одновременно. */
+    above — слой сверху.
+    below — слой снизу.
+    both — оба слоя одновременно. */
 	 
 /* 	Через Stress можно ограничить шаг до начала преобразований, и конечный шаг, после которого преобразования не будет происходить. */
 	public static function getRules(): array{

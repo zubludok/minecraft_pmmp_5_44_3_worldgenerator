@@ -61,7 +61,7 @@ final class Force{
 	}
 
 	// Выполняет один шаг силы с переносом массы всех клеток формы.
-	public function step(MassMap $map,int $step,int $totalSteps=0): bool{
+	public function step(MassMap $map,int $step,int $totalSteps=0,int $stage=1): bool{
 		$this->lastAffectedCells=[];
 		$requestedMovement=$this->movement->next(
 			$map->getSizeX(),
@@ -95,6 +95,7 @@ final class Force{
 			$targetZ=$nextZ+$localZ;
 			$source=$map->get($sourceX,$sourceZ);
 			$target=$map->get($targetX,$targetZ);
+			$source->recordForceMovement($stage,$step,$movement);
 /* 			if($source===null || $target===null){
 				echo "[Formation][STEP ".$step."][TOTAL ".$totalSteps."] ".
 					"MOVEMENT_STOPPED: BOUNDARY ".

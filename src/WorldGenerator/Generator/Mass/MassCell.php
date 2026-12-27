@@ -51,7 +51,10 @@ final class MassCell{
 	
 	private bool $land=false;
 	private TechnicalLayer $technicalLayer;
-
+	
+	/** @var array<int,array{0:int,1:int,2:int}> [stage,step,direction] */
+	private array $movementHistory=[];
+	
     public function __construct(
         int $x,
         int $z,

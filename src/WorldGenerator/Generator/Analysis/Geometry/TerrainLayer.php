@@ -31,7 +31,10 @@ final class TerrainLayer{
 
     /** @var LayerFragment[] */
     private array $fragments=[];
-
+	
+	private float $hardness=0.0;
+	private float $brittleness=0.0;
+	
     public function __construct(
         array $components,
         float $amount,
@@ -66,14 +69,23 @@ final class TerrainLayer{
             }
 
             $density=$registry->get($rock)->getDensity();
-
+			$rockType=$registry->get($rock);
+			$this->hardness+=$mass*$rockType->getHardness();
+			$this->brittleness+=$mass*$rockType->getBrittleness();
             if(!isset($this->components[$rock])){
                 $this->components[$rock]=[
                     "amount"=>0.0,
                     "density"=>$density
                 ];
             }
-
+			$totalMass=0.0;
+			foreach($this->components as $component){
+				$totalMass+=$component["amount"];
+			}
+			if($totalMass>0.0){
+				$this->hardness/=$totalMass;
+				$this->brittleness/=$totalMass;
+			}
             $this->components[$rock]["amount"]+=$mass;
         }
 
@@ -193,4 +205,7 @@ final class TerrainLayer{
 
     /** @return LayerFragment[] */
     public function getFragments(): array{return $this->fragments;}
+	
+	public function getHardness(): float{return $this->hardness;}
+	public function getBrittleness(): float{return $this->brittleness;}
 }
