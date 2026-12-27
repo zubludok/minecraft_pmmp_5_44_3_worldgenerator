@@ -76,6 +76,10 @@ final class WorldGeneratorManager{
 	private int $worldHeight = 320;
 	private int $seed = 0;
 	
+	// Ошибки
+	private string $worldCreationErrorKey="";
+	private array $worldCreationErrorParams=[]
+	
 	public function __construct(WorldGenerator $plugin){
 		$this->plugin=$plugin;
 		$this->rockRegistry = new RockRegistry();
@@ -372,24 +376,24 @@ final class WorldGeneratorManager{
 		$this->climateTemperatureMap = null;
 		$this->climateDebugExporter = null;
 		$this->playableWorldCreated = false;
-		$this->worldCreationError = "";
+		$this->setWorldCreationError("");
 		// На этом этапе контекст ещё не восстановлен.
 		$this->simulationExporter = new DebugExporter($worldPath,$this->waterLevel,$this->worldHeight,$this->seed);
 		$payload = $this->simulationExporter->importGenerationSave();
 		if($payload === null){
-			$this->worldCreationError = $t->get("menu.worldgeneratormanager.send1");
+			$this->setWorldCreationError("menu.worldgeneratormanager.send1");
 			return false;
 		}
 		$meta = $payload["meta"] ?? null;
 		$state = $payload["state"] ?? null;
 		if(!is_array($meta) || !is_array($state)){
-			$this->worldCreationError = $t->get("menu.worldgeneratormanager.send2");
+			$this->setWorldCreationError("menu.worldgeneratormanager.send2");
 			return false;
 		}
 		// Для полноценного восстановления необходим сохранённый пресет.
 		$presetData = $meta["preset"] ?? null;
 		if(!is_array($presetData)){
-			$this->worldCreationError = $t->get("menu.worldgeneratormanager.send3");
+			$this->setWorldCreationError("menu.worldgeneratormanager.send3");
 			return false;
 		}
 		try{
@@ -406,7 +410,7 @@ final class WorldGeneratorManager{
 			$simulation=$this->getSimulationSerializer()->stateFromArray($state,$this->waterLevel);
 			if($simulation === null){
 				$this->generationContext = null;
-				$this->worldCreationError = $t->get("menu.worldgeneratormanager.send4");
+				$this->setWorldCreationError("menu.worldgeneratormanager.send4");
 				return false;
 			}
 			$this->simulationState = $simulation;
@@ -420,9 +424,9 @@ final class WorldGeneratorManager{
 			$this->plugin->getLogger()->info($t->get("menu.worldgeneratormanager.send5"). $this->generationContext->getWorldName());
 			return true;
 		}catch(\Throwable $e){
-			$this->generationContext = null;
-			$this->worldCreationError = $t->get("menu.worldgeneratormanager.send6") . $e->getMessage();
-			$this->plugin->getLogger()->error($this->worldCreationError);
+			$this->generationContext=null;
+			$this->setWorldCreationError("menu.worldgeneratormanager.send6",["error"=>$e->getMessage()]);
+			$this->plugin->getLogger()->error($t->get("menu.worldgeneratormanager.send6",["error"=>$e->getMessage()]));
 			return false;
 		}
 	}
@@ -436,27 +440,28 @@ final class WorldGeneratorManager{
 	// Создаёт игровой мир на основе завершённой симуляции.
 	public function createPlayableWorld(Player $player): bool{
 		$t=$this->plugin->getTranslator($player);
+		$this->setWorldCreationError("");
 		if($this->playableWorldCreated){
 			return true;
 		}
 		$context = $this->generationContext;
 		$simulation = $this->simulationState;
 		if($context === null || $simulation === null){
-			$this->worldCreationError = $t->get("menu.worldgeneratormanager.send7");
+			$this->setWorldCreationError("menu.worldgeneratormanager.send7");
 			return false;
 		}
 		if($simulation->getStage() !== SimulationState::STAGE_PHENOMENA){
-			$this->worldCreationError = $t->get("menu.worldgeneratormanager.send8");
+			$this->setWorldCreationError("menu.worldgeneratormanager.send8");
 			return false;
 		}
 		$formationPath = $this->worldPath. DIRECTORY_SEPARATOR. "debug". DIRECTORY_SEPARATOR. "formation.json";
 		if(!is_file($formationPath) || !is_readable($formationPath)){
-			$this->worldCreationError = $t->get("menu.worldgeneratormanager.send9");
+			$this->setWorldCreationError("menu.worldgeneratormanager.send9");
 			return false;
 		}
 		$json = file_get_contents($formationPath);
 		if($json === false || !is_array(json_decode($json, true))){
-			$this->worldCreationError = $t->get("menu.worldgeneratormanager.send10");
+			$this->setWorldCreationError("menu.worldgeneratormanager.send10");
 			return false;
 		}
 
@@ -470,21 +475,32 @@ final class WorldGeneratorManager{
 			$options = WorldCreationOptions::create()->setGeneratorClass(LandscapeGenerator::class)->setSeed($context->getSeed())->setGeneratorOptions($optionsJson);
 			$created = $this->plugin->getServer()->getWorldManager()->generateWorld($context->getWorldName(),$options,true);
 			if(!$created){
-				$this->worldCreationError = $t->get("menu.worldgeneratormanager.send11");return false;
+				this->setWorldCreationError("menu.worldgeneratormanager.send11");
+				return false;
 			}
-			$this->playableWorldCreated = true;
-			$this->worldCreationError = "";
-			$this->plugin->getLogger()->info("menu.worldgeneratormanager.send12", ["getWorldName" => $context->getWorldName()]);
+			$this->playableWorldCreated=true;
+			$this->setWorldCreationError("");
+			$this->plugin->getLogger()->info($t->get("menu.worldgeneratormanager.send12",["getworldname"=>$context->getWorldName()]));
 			return true;
 		}catch(\Throwable $e){
-			$this->worldCreationError = "menu.worldgeneratormanager.send13" . $e->getMessage();
-			$this->plugin->getLogger()->error($this->worldCreationError);
+			$this->setWorldCreationError("menu.worldgeneratormanager.send13",["error"=>$e->getMessage()]);
+			$this->plugin->getLogger()->error(
+				$t->get("menu.worldgeneratormanager.send13",["error"=>$e->getMessage()])
+			);
 			return false;
 		}
 	}
 
 	public function isPlayableWorldCreated(): bool{return $this->playableWorldCreated;}
-	public function getWorldCreationError(): string{return $this->worldCreationError;}
+	public function getWorldCreationError(Player $player): string{
+		if($this->worldCreationErrorKey===""){
+			return "";
+		}
+		return $this->plugin->getTranslator($player)->get(
+			$this->worldCreationErrorKey,
+			$this->worldCreationErrorParams
+		);
+	}
 	
 	public function updateClimateSettings(array $values, Player $player): bool{
 		$t=$this->plugin->getTranslator($player);
@@ -607,6 +623,11 @@ final class WorldGeneratorManager{
 		}
 
 		return $this->persistSimulationState();
+	}
+	
+	private function setWorldCreationError(string $key,array $params=[]): void{
+		$this->worldCreationErrorKey=$key;
+		$this->worldCreationErrorParams=$params;
 	}
 /*  FormationState::stress — общее напряжение всей клетки.
 	FormationState::deformation — общая реакция клетки на нагрузку.

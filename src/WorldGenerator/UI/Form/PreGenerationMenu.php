@@ -87,7 +87,7 @@ final class PreGenerationMenu{
 			}
 		});
 
-		$form->setTitle($t->get("Pre Generation Menu"));
+		$form->setTitle("Pre Generation Menu");
 		$form->setContent($t->get("menu.pregeneration.setcontent", ["getname" => $preset->getWorld()->getName(), "getseed" => $preset->getWorld()->getSeed()]));
 		$form->addButton($t->get("menu.pregeneration.addbutton0"));
 		$form->addButton($t->get("menu.pregeneration.addbutton1"));
