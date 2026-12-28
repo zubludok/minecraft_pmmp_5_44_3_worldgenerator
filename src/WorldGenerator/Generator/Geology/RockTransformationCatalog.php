@@ -34,16 +34,22 @@ final class RockTransformationCatalog{
 			["type"=>"complex","from"=>"calcite_b",		"to"=>"tuff_c","conditions"=>["compression"=>["min"=>10.0]],"neighbours"=>["mode"=>"below","composition"=>["WATER"=>0.5]]],
 			
 			// Базальт
-			["type"=>"direct","from"=>"tuff_a","to"=>"basalt_a",	"conditions"=>["compression"=>["min"=>4.0,"max"=>6.9],"compression"=>["min"=>5.0,"max"=>9.0]]],
-			["type"=>"direct","from"=>"tuff_a","to"=>"basalt_b",	"conditions"=>["compression"=>["min"=>7.0,"max"=>10.9],"compression"=>["min"=>10.0,"max"=>12.0]]],
-			["type"=>"direct","from"=>"tuff_b","to"=>"basalt_b",	"conditions"=>["compression"=>["min"=>11.0,"max"=>12.9],"compression"=>["min"=>13.0,"max"=>18.0]]],
-			["type"=>"direct","from"=>"tuff_b","to"=>"basalt_c",	"conditions"=>["compression"=>["min"=>13.0,"max"=>20.0],"compression"=>["min"=>19.0,"max"=>20.0]]],
-			["type"=>"direct","from"=>"tuff_c","to"=>"basalt_c",	"conditions"=>["compression"=>["min"=>20.1,"max"=>29.9],"compression"=>["min"=>23.0,"max"=>24.0]]],
-			["type"=>"direct","from"=>"tuff_c","to"=>"basalt_d",	"conditions"=>["compression"=>["min"=>30.0,"max"=>45.9],"compression"=>["min"=>25.0,"max"=>27.0]]],
-			["type"=>"direct","from"=>"tuff_d","to"=>"basalt_d",	"conditions"=>["compression"=>["min"=>46.0,"max"=>49.9],"compression"=>["min"=>28.0,"max"=>29.0]]],
-			["type"=>"direct","from"=>"tuff_d","to"=>"basalt_e",	"conditions"=>["compression"=>["min"=>50.0,"max"=>52.9],"compression"=>["min"=>30.0,"max"=>31.0]]],
-			["type"=>"direct","from"=>"tuff_e","to"=>"basalt_e",	"conditions"=>["compression"=>["min"=>53.0,"max"=>58.0],"compression"=>["min"=>32.0,"max"=>34.0]]],
-			["type"=>"direct","from"=>"tuff_e","to"=>"basalt_e",	"conditions"=>["compression"=>["min"=>58.1,"max"=>61.0],"compression"=>["min"=>35.0,"max"=>38.0]]],
+			["type"=>"direct","from"=>"BASALT","to"=>"basalt_a",	"conditions"=>["compression"=>["min"=>2.0,"max"=>2.9]]],
+			["type"=>"direct","from"=>"BASALT","to"=>"basalt_b",	"conditions"=>["compression"=>["min"=>3.0,"max"=>3.9]]],
+			["type"=>"direct","from"=>"BASALT","to"=>"basalt_c",	"conditions"=>["compression"=>["min"=>4.0,"max"=>4.9]]],
+			["type"=>"direct","from"=>"BASALT","to"=>"basalt_d",	"conditions"=>["compression"=>["min"=>5.0,"max"=>5.9]]],
+			["type"=>"direct","from"=>"BASALT","to"=>"basalt_e",	"conditions"=>["compression"=>["min"=>6.0,"max"=>6.9]]],
+			
+			["type"=>"direct","from"=>"tuff_a","to"=>"basalt_a",	"conditions"=>["compression"=>["min"=>5.0,"max"=>9.0]]],
+			["type"=>"direct","from"=>"tuff_a","to"=>"basalt_b",	"conditions"=>["compression"=>["min"=>10.0,"max"=>12.0]]],
+			["type"=>"direct","from"=>"tuff_b","to"=>"basalt_b",	"conditions"=>["compression"=>["min"=>13.0,"max"=>18.0]]],
+			["type"=>"direct","from"=>"tuff_b","to"=>"basalt_c",	"conditions"=>["compression"=>["min"=>19.0,"max"=>20.0]]],
+			["type"=>"direct","from"=>"tuff_c","to"=>"basalt_c",	"conditions"=>["compression"=>["min"=>23.0,"max"=>24.0]]],
+			["type"=>"direct","from"=>"tuff_c","to"=>"basalt_d",	"conditions"=>["compression"=>["min"=>25.0,"max"=>27.0]]],
+			["type"=>"direct","from"=>"tuff_d","to"=>"basalt_d",	"conditions"=>["compression"=>["min"=>28.0,"max"=>29.0]]],
+			["type"=>"direct","from"=>"tuff_d","to"=>"basalt_e",	"conditions"=>["compression"=>["min"=>30.0,"max"=>31.0]]],
+			["type"=>"direct","from"=>"tuff_e","to"=>"basalt_e",	"conditions"=>["compression"=>["min"=>32.0,"max"=>34.0]]],
+			["type"=>"direct","from"=>"tuff_e","to"=>"basalt_e",	"conditions"=>["compression"=>["min"=>35.0,"max"=>38.0]]],
 			
 			
 			["type"=>"direct","from"=>"basalt_a","to"=>"granit_a",	"conditions"=>["compression"=>["min"=>40.0,"max"=>49.9],"fraction"=>["max"=>0.1]]],
