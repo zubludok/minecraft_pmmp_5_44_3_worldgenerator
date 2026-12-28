@@ -22,7 +22,7 @@ final class FormationState{
     public function setStress(float $stress): void{$this->stress=max(0.0,$stress);}
 
     public function getDeformation(): float{return $this->deformation;}
-    public function setDeformation(float $deformation): void{$this->deformation=max(0.0,min(1.0,$deformation));}
+    public function setDeformation(float $deformation): void{$this->deformation=max(0.0,min(1.5,$deformation));}
 
     public function getDirectionChanges(): int{return $this->directionChanges;}
     public function addDirectionChange(): void{$this->directionChanges++;}

@@ -54,7 +54,9 @@ final class FormationSettingsForm{
 
 				"forceEdgePercent"=>(int)($data[18]??18),
 				"forceMiddlePercent"=>(int)($data[19]??22),
-				"forceCenterPercent"=>(int)($data[20]??65)
+				"forceCenterPercent"=>(int)($data[20]??65),
+				"forceBoundaryDeformationLevel"=>(int)($data[21]??1),
+				"forceBoundaryDeformationIncrement"=>(int)($data[22]??1)
 			];
 
 			if(!$plugin->getWorldGeneratorManager()->updateFormationSettings($values)){
@@ -92,7 +94,8 @@ final class FormationSettingsForm{
 		$form->addSlider($t->get("menu.formationsettingsform.slider11"),0,100,1,(int)$settings->getForceEdgePercent());
 		$form->addSlider($t->get("menu.formationsettingsform.slider12"),0,100,1,(int)$settings->getForceMiddlePercent());
 		$form->addSlider($t->get("menu.formationsettingsform.slider13"),0,100,1,(int)$settings->getForceCenterPercent());
-
+		$form->addSlider($t->get("menu.formationsettingsform.slider14"),1,10,1,$settings->getForceBoundaryDeformationLevel());
+		$form->addSlider($t->get("menu.formationsettingsform.slider15"),1,10,1,$settings->getForceBoundaryDeformationIncrementLevel());
 		$player->sendForm($form);
 	}
 }

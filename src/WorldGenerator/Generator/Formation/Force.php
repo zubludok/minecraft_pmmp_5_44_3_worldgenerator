@@ -206,14 +206,6 @@ final class Force{
 			return $movement;
 		}
 		$allDeformed=true;
-		foreach($contacts as $contact){
-			$state=$contact["cell"]->getFormationState();
-			$deformation=min(1.0,$state->getDeformation()+0.1);
-			$state->setDeformation($deformation);
-			if($deformation<0.5){
-				$allDeformed=false;
-			}
-		}
 		echo "[Formation] BOUNDARY: contact=".count($contacts)." deformation=".($allDeformed?"READY":"ACCUMULATING").PHP_EOL;
 		if($allDeformed){
 			$remove=[];
@@ -223,7 +215,6 @@ final class Force{
 			$this->shape->removeCells($remove);
 			echo "[Formation] BOUNDARY: смято клеток=".count($remove)." осталось=".$this->shape->getCellCount().PHP_EOL;
 		}
-
 		return $movement->invertZ();
 	}
 
