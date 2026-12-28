@@ -89,8 +89,8 @@ final class FormationSettings{
 		$this->forceEdgePercent=$this->clampInt($values["forceEdgePercent"]??$this->forceEdgePercent,0,100);
 		$this->forceMiddlePercent=$this->clampInt($values["forceMiddlePercent"]??$this->forceMiddlePercent,0,100);
 		$this->forceCenterPercent=$this->clampInt($values["forceCenterPercent"]??$this->forceCenterPercent,0,100);
-		$this->forceBoundaryDeformationLevel=$this->clampInt($values["forceBoundaryDeformationLevel"]??$this->forceBoundaryDeformationLevel,1,10);
-		$this->forceBoundaryDeformationIncrement=$this->clampInt($values["forceBoundaryDeformationIncrement"]??$this->forceBoundaryDeformationIncrement,1,10);
+		$this->forceBoundaryDeformationLevel=$this->clampInt($values["forceBoundaryDeformationLevel"]??$this->forceBoundaryDeformationLevel,1,9);
+		$this->forceBoundaryDeformationIncrement=$this->clampInt($values["forceBoundaryDeformationIncrement"]??$this->forceBoundaryDeformationIncrement,0,10);
 	}
 
 	private function clampInt(mixed $value,int $min,int $max): int{return max($min,min($max,(int)$value));}
@@ -138,7 +138,7 @@ final class FormationSettings{
 	}
 	
 	public function getForceBoundaryDeformationLevel(): int{return $this->forceBoundaryDeformationLevel;}
-	public function getForceBoundaryDeformationThreshold(): float{return 0.5+($this->forceBoundaryDeformationLevel-1)/9.0;}
+	public function getForceBoundaryDeformationThreshold(): float{return $this->forceBoundaryDeformationLevel/10.0;}
 	public function getForceBoundaryDeformationIncrementLevel(): int{return $this->forceBoundaryDeformationIncrement;}
-	public function getForceBoundaryDeformationIncrement(): float{return $this->forceBoundaryDeformationIncrement/10.0;}
+	public function getForceBoundaryDeformationIncrement(): float{return $this->forceBoundaryDeformationIncrement*0.05;}
 }

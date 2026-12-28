@@ -94,8 +94,8 @@ final class FormationSettingsForm{
 		$form->addSlider($t->get("menu.formationsettingsform.slider11"),0,100,1,(int)$settings->getForceEdgePercent());
 		$form->addSlider($t->get("menu.formationsettingsform.slider12"),0,100,1,(int)$settings->getForceMiddlePercent());
 		$form->addSlider($t->get("menu.formationsettingsform.slider13"),0,100,1,(int)$settings->getForceCenterPercent());
-		$form->addSlider($t->get("menu.formationsettingsform.slider14"),1,10,1,$settings->getForceBoundaryDeformationLevel());
-		$form->addSlider($t->get("menu.formationsettingsform.slider15"),1,10,1,$settings->getForceBoundaryDeformationIncrementLevel());
+		$form->addSlider($t->get("menu.formationsettingsform.slider14"),1,9,1,$settings->getForceBoundaryDeformationLevel());
+		$form->addSlider($t->get("menu.formationsettingsform.slider15"),0,10,1,$settings->getForceBoundaryDeformationIncrementLevel());
 		$player->sendForm($form);
 	}
 }
