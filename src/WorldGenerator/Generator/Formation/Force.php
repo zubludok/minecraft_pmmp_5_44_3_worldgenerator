@@ -188,34 +188,69 @@ final class Force{
 		if($movement->getZ()===0){
 			return $movement;
 		}
+
 		$nextZ=$this->z+$movement->getZ();
 		$contacts=[];
+
 		foreach($this->shape->getCells() as $cell){
 			$localX=$cell[0];
 			$localZ=$cell[1];
 			$targetZ=$nextZ+$localZ;
+
 			if($targetZ<0 || $targetZ>=$map->getSizeZ()){
 				$sourceX=$this->wrapX($this->x+$localX,$map->getSizeX());
 				$sourceZ=$this->z+$localZ;
 				$source=$map->get($sourceX,$sourceZ);
+
 				if($source!==null){
-					$contacts[$sourceX.":".$sourceZ]=["cell"=>$source,"local"=>[$cell[0],$cell[1]]];
+					$contacts[$sourceX.":".$sourceZ]=[
+						"cell"=>$source,
+						"local"=>[$localX,$localZ]
+					];
 				}
 			}
 		}
+
 		if($contacts===[]){
 			return $movement;
 		}
+
+		$threshold=$this->settings->getForceBoundaryDeformationThreshold();
+		$increment=$this->settings->getForceBoundaryDeformationIncrement();
 		$allDeformed=true;
-		echo "[Formation] BOUNDARY: contact=".count($contacts)." deformation=".($allDeformed?"READY":"ACCUMULATING").PHP_EOL;
+
+		foreach($contacts as $contact){
+			$state=$contact["cell"]->getFormationState();
+			$deformation=min(1.5,$state->getDeformation()+$increment);
+			$state->setDeformation($deformation);
+
+			if($deformation+0.000001<$threshold){
+				$allDeformed=false;
+			}
+		}
+
+		echo "[Formation] BOUNDARY: contact=".count($contacts).
+			" deformation=".($allDeformed?"READY":"ACCUMULATING").
+			" threshold=".$threshold.
+			" increment=".$increment.
+			PHP_EOL;
+
 		if($allDeformed){
 			$remove=[];
+
 			foreach($contacts as $contact){
 				$remove[]=$contact["local"];
 			}
+
 			$this->shape->removeCells($remove);
-			echo "[Formation] BOUNDARY: смято клеток=".count($remove)." осталось=".$this->shape->getCellCount().PHP_EOL;
+
+			$this->mapCellIndexKey=null;
+
+			echo "[Formation] BOUNDARY: смято клеток=".count($remove).
+				" осталось=".$this->shape->getCellCount().
+				PHP_EOL;
 		}
+
 		return $movement->invertZ();
 	}
 
