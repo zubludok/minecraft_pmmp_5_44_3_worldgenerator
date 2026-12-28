@@ -49,10 +49,10 @@ final class FormationSimulation{
 		$cell=$this->map->get($x,$z);
 		return $cell?->getFormationEventCount()??0;
 	}
-	public function stepForce(int $step,int $totalSteps,int $stage=1): bool{
+	public function stepForce(int $step,int $totalSteps,int $stage=1,?MovementVector $manualMovement=null): bool{
 		$volcanoProcess=new VolcanoProcess($this->settings);
 		$volcanoProcess->apply($this->map,$this->seed+$step,$this->waterLevel,false);
-		return $this->force->step($this->map,$step,$totalSteps,$stage);
+		return $this->force->step($this->map,$step,$totalSteps,$stage,$manualMovement);
 	}
 
 	public function getLastMovement(): MovementVector{return $this->force->getLastMovement();}

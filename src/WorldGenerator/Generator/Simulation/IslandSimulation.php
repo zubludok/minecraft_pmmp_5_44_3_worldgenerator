@@ -32,6 +32,8 @@ final class IslandSimulation{
     /** @var Fragment[] */
     private array $fragments=[];
     private int $fragmentIndex=0;
+	/** @var array<int,bool> Острова, уже перемещённые вручную в текущем цикле */
+	private array $manualMovedFragments=[];
     private float $minTransfer=15.0;
     private float $maxTransfer=30.0;
 	
@@ -73,6 +75,7 @@ final class IslandSimulation{
 	public function setFragments(array $fragments): void{
 		$this->fragments=$fragments;
 		$this->fragmentIndex=0;
+		$this->manualMovedFragments=[];
 		$total=0;
 		echo "[Islands][INITIAL] ";
 		foreach($this->fragments as $fragment){
@@ -103,11 +106,37 @@ final class IslandSimulation{
 		$this->stepFragment($fragment, $totalSteps);
 		++$this->fragmentIndex;
 		if($this->fragmentIndex >= count($this->fragments)){
-			$this->fragmentIndex = 0;
-			$this->cycleCompleted = true;
+			$this->fragmentIndex=0;
+			$this->cycleCompleted=true;
+			$this->manualMovedFragments=[];
 		}
 		return true;
 	}
+		// Перемещает выбранный остров вручную, не меняя автоматическую очередь.
+		public function stepManual(int $fragmentIndex,int $totalSteps,MovementVector $movement): bool{
+			$this->cycleCompleted=false;
+			if(!isset($this->fragments[$fragmentIndex])){
+				return false;
+			}
+			$volcanoProcess=new VolcanoProcess($this->formationSettings);
+			$volcanoProcess->apply(
+				$this->map,
+				$this->seed+$totalSteps+1000000,
+				$this->waterLevel,
+				true
+			);
+			$fragment=$this->fragments[$fragmentIndex];
+			if(!$this->stepFragment($fragment,$totalSteps,$movement)){
+				return false;
+			}
+			$this->manualMovedFragments[$fragmentIndex]=true;
+			// Ручной цикл завершается, когда каждый остров получил хотя бы один ход.
+			if(count($this->manualMovedFragments)>=count($this->fragments)){
+				$this->cycleCompleted=true;
+				$this->manualMovedFragments=[];
+			}
+			return true;
+		}
 
     public function setFragmentDirections(): void{
         $centerX=intdiv($this->map->getSizeX(),2);
@@ -134,8 +163,11 @@ final class IslandSimulation{
         }
     }
 
-    private function stepFragment(Fragment $fragment,int $totalSteps): bool{
-        $directionX=$fragment->getDirectionX();
+    private function stepFragment(Fragment $fragment,int $totalSteps,?MovementVector $manualMovement=null): bool{
+        if($manualMovement!==null){
+			$fragment->setDirection($manualMovement->getX(),$manualMovement->getZ());
+		}
+		$directionX=$fragment->getDirectionX();
         $directionZ=$fragment->getDirectionZ();
         if($directionX===0 && $directionZ===0){
             return false;
@@ -331,4 +363,19 @@ final class IslandSimulation{
 	public function getFragmentIndex(): int{return $this->fragmentIndex;}
 	public function setFragmentIndex(int $index): void{$this->fragmentIndex=$index;}
 	public function setCycleCompleted(bool $completed): void{$this->cycleCompleted=$completed;}
+	
+	/** @return list<int> */
+	public function getManualMovedFragments(): array{
+		return array_map("intval",array_keys($this->manualMovedFragments));
+	}
+
+	public function setManualMovedFragments(array $indices): void{
+		$this->manualMovedFragments=[];
+		foreach($indices as $index){
+			$index=(int)$index;
+			if(isset($this->fragments[$index])){
+				$this->manualMovedFragments[$index]=true;
+			}
+		}
+	}
 }

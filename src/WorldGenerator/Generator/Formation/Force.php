@@ -61,9 +61,9 @@ final class Force{
 	}
 
 	// Выполняет один шаг силы с переносом массы всех клеток формы.
-	public function step(MassMap $map,int $step,int $totalSteps=0,int $stage=1): bool{
+	public function step(MassMap $map,int $step,int $totalSteps=0,int $stage=1,?MovementVector $manualMovement=null): bool{
 		$this->lastAffectedCells=[];
-		$requestedMovement=$this->movement->next(
+		$requestedMovement=$manualMovement??$this->movement->next(
 			$map->getSizeX(),
 			$map->getSizeZ(),
 			$this->randomizer

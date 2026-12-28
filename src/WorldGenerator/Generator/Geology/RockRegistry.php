@@ -24,13 +24,13 @@ final class RockRegistry{
 		SEDIMENTARY - содержащий отложения
 		SEDIMENT - осадок
 		METAMORPHIC - метаморфический */
+		
 		/** @var array<string,RockType> */
     private array $rocks=[];
 
     public function __construct(){ 
 		//				id				category		  density	 strength   hardness compressibility brittleness cohesion initial generated solid
 		// Первичные материалы	
-		// tuff, basalt, granit, diorite, andesite, gabbro, gneiss, calcite, quartzites, limestone, marble, shale, sand, sandstone, gravel, clay. ferrou_a, "ferrou_d", ferrou_e, ferrou_f, ferrou_g, ferrou_i, ferrou_j, ferrou_k, ferrou_l, ferrou_m, ferrou_b, ferrou_c, ferrou_h, ferrou_n, mineral_a, mineral_b, mineral_c, mineral_d, mineral_e, mineral_f, mineral_g, mineral_h, dirt, tourbe, coal, coal_grey
 		// Туфф
 		$this->register("TUFF",			"VOLCANIC",			2.2,		0.62,		0.55,		0.35,		0.55,		0.55,	true,	true);
 		$this->register("tuff_a",		"TUFF",				0.7,		0.62,		0.55,		0.35,		0.55,		0.55,	true,	true);
@@ -82,98 +82,98 @@ final class RockRegistry{
 		// Гнейс
 		$this->register("GNEISS",		"METAMORPHIC",		2.6,		0.81,		0.97,		0.07,		0.75,		0.94,	false,	true);
 		$this->register("gneiss_a",		"GNEISS",			2.5,		0.81,		0.97,		0.07,		0.75,		0.94,	false,	true);
-		$this->register("gneiss_b",		"GNEISS",			2.5,		0.81,		0.97,		0.07,		0.75,		0.94,	false,	true);
+		$this->register("gneissb",		"GNEISS",			2.5,		0.81,		0.97,		0.07,		0.75,		0.94,	false,	true);
 		$this->register("gneiss_c",		"GNEISS",			2.5,		0.81,		0.97,		0.07,		0.75,		0.94,	false,	true);
 		$this->register("gneiss_d",		"GNEISS",			2.6,		0.82,		0.97,		0.07,		0.75,		0.94,	false,	true);
-		$this->register("gneiss_e",		"GNEISS",			2.6,		0.82,		0.97,		0.07,		0.75,		0.94,	false,	true);
+		$this->register("gneisse",		"GNEISS",			2.6,		0.82,		0.97,		0.07,		0.75,		0.94,	false,	true);
 		$this->register("gneiss_f",		"GNEISS",			2.6,		0.82,		0.97,		0.07,		0.75,		0.94,	false,	true);
 		$this->register("gneiss_g",		"GNEISS",			2.7,		0.83,		0.97,		0.07,		0.75,		0.94,	false,	true);
-		$this->register("gneiss_h",		"GNEISS",			2.7,		0.83,		0.97,		0.07,		0.75,		0.94,	false,	true);
+		$this->register("gneissh",		"GNEISS",			2.7,		0.83,		0.97,		0.07,		0.75,		0.94,	false,	true);
 		$this->register("gneiss_i",		"GNEISS",			2.7,		0.83,		0.97,		0.07,		0.75,		0.94,	false,	true);
         
 		// Кальцит
-		$this->register("CALCITE",		"SEDIMENTARY",		2.8,		0.33,		0.40,		0.30,		0.45,		0.60,	true,	true);	// 
-		$this->register("calcite_a",	"CALCITE",			2.7,		0.33,		0.40,		0.30,		0.45,		0.60,	true,	true);	// 
-		$this->register("calcite_b",	"CALCITE",			2.7,		0.32,		0.40,		0.30,		0.45,		0.60,	true,	true);	// 
-		$this->register("calcite_c",	"CALCITE",			2.8,		0.31,		0.40,		0.30,		0.45,		0.60,	true,	true);	// 
-		$this->register("calcite_d",	"CALCITE",			2.8,		0.30,		0.40,		0.30,		0.45,		0.60,	true,	true);	// 
-		$this->register("calcite_e",	"CALCITE",			2.9,		0.34,		0.40,		0.30,		0.45,		0.60,	true,	true);	// 
-		$this->register("calcite_f",	"CALCITE",			2.9,		0.35,		0.40,		0.30,		0.45,		0.60,	true,	true);	// 
+		$this->register("CALCITE",		"SEDIMENTARY",		2.8,		0.33,		0.20,		0.30,		0.45,		0.60,	true,	true);	// 
+		$this->register("calcite_a",	"CALCITE",			2.7,		0.33,		0.20,		0.30,		0.45,		0.60,	true,	true);	// 
+		$this->register("calcite_b",	"CALCITE",			2.7,		0.32,		0.18,		0.30,		0.45,		0.60,	true,	true);	// 
+		$this->register("calcite_c",	"CALCITE",			2.8,		0.31,		0.16,		0.30,		0.45,		0.60,	true,	true);	// 
+		$this->register("calcite_d",	"CALCITE",			2.8,		0.30,		0.15,		0.30,		0.45,		0.60,	true,	true);	// 
+		$this->register("calcite_e",	"CALCITE",			2.9,		0.34,		0.17,		0.30,		0.45,		0.60,	true,	true);	// 
+		$this->register("calcite_f",	"CALCITE",			2.9,		0.35,		0.16,		0.30,		0.45,		0.60,	true,	true);	// 
         
 		// Кварцит
-		$this->register("QUARTZITES",	"METAMORPHIC",		2.8,		0.95,		1.00,		0.04,		0.85,		0.96,	false,	true);
-		$this->register("quartzites_a",	"QUARTZITES",		2.5,		0.95,		1.00,		0.04,		0.85,		0.96,	false,	true);
-		$this->register("quartzites_b",	"QUARTZITES",		2.6,		0.96,		1.00,		0.04,		0.85,		0.96,	false,	true);
-		$this->register("quartzites_c",	"QUARTZITES",		2.7,		0.97,		1.00,		0.04,		0.85,		0.96,	false,	true);
-		$this->register("quartzites_d",	"QUARTZITES",		2.8,		0.98,		1.00,		0.04,		0.85,		0.96,	false,	true);
-		$this->register("quartzites_e",	"QUARTZITES",		2.9,		0.99,		1.00,		0.04,		0.85,		0.96,	false,	true);
-		$this->register("quartzites_f",	"QUARTZITES",		3.0,		1.00,		1.00,		0.04,		0.85,		0.96,	false,	true);
+		$this->register("QUARTZITES",	"METAMORPHIC",		2.8,		0.95,		0.40,		0.04,		0.85,		0.96,	false,	true);
+		$this->register("quartzites_a",	"QUARTZITES",		2.5,		0.95,		0.25,		0.04,		0.85,		0.96,	false,	true);
+		$this->register("quartzites_b",	"QUARTZITES",		2.6,		0.96,		0.30,		0.04,		0.85,		0.96,	false,	true);
+		$this->register("quartzites_c",	"QUARTZITES",		2.7,		0.97,		0.35,		0.04,		0.85,		0.96,	false,	true);
+		$this->register("quartzites_d",	"QUARTZITES",		2.8,		0.98,		0.40,		0.04,		0.85,		0.96,	false,	true);
+		$this->register("quartzites_e",	"QUARTZITES",		2.9,		0.99,		0.45,		0.04,		0.85,		0.96,	false,	true);
+		$this->register("quartzites_f",	"QUARTZITES",		3.0,		1.00,		0.50,		0.04,		0.85,		0.96,	false,	true);
         
 		// Известняк
-		$this->register("LIMESTONE",	"SEDIMENTARY",		2.7,		0.69,		0.50,		0.30,		0.40,		0.75,	true,	true);
-		$this->register("limestone_a",	"LIMESTONE",		2.6,		0.69,		0.50,		0.30,		0.40,		0.75,	true,	true);
-		$this->register("limestone_b",	"LIMESTONE",		2.6,		0.70,		0.50,		0.30,		0.40,		0.75,	true,	true);
-		$this->register("limestone_c",	"LIMESTONE",		2.7,		0.71,		0.50,		0.30,		0.40,		0.75,	true,	true);
-		$this->register("limestone_d",	"LIMESTONE",		2.8,		0.72,		0.50,		0.30,		0.40,		0.75,	true,	true);
+		$this->register("LIMESTONE",	"SEDIMENTARY",		2.7,		0.69,		0.25,		0.30,		0.40,		0.75,	true,	true);
+		$this->register("limestone_a",	"LIMESTONE",		2.6,		0.69,		0.25,		0.30,		0.40,		0.75,	true,	true);
+		$this->register("limestone_b",	"LIMESTONE",		2.6,		0.70,		0.34,		0.30,		0.40,		0.75,	true,	true);
+		$this->register("limestone_c",	"LIMESTONE",		2.7,		0.71,		0.35,		0.30,		0.40,		0.75,	true,	true);
+		$this->register("limestone_d",	"LIMESTONE",		2.8,		0.72,		0.36,		0.30,		0.40,		0.75,	true,	true);
         
 		// Мрамор
-		$this->register("MARBLE",		"METAMORPHIC",		2.7,		0.71,		0.93,		0.10,		0.55,		0.90,	false,	true);
-		$this->register("marble_a",		"MARBLE",			2.6,		0.71,		0.93,		0.10,		0.55,		0.90,	false,	true);
-		$this->register("marble_b",		"MARBLE",			2.6,		0.72,		0.93,		0.10,		0.55,		0.90,	false,	true);
-		$this->register("marble_c",		"MARBLE",			2.7,		0.73,		0.93,		0.10,		0.55,		0.90,	false,	true);
-		$this->register("marble_d",		"MARBLE",			2.7,		0.74,		0.93,		0.10,		0.55,		0.90,	false,	true);
-		$this->register("marble_e",		"MARBLE",			2.8,		0.75,		0.93,		0.10,		0.55,		0.90,	false,	true);
-		$this->register("marble_f",		"MARBLE",			2.9,		0.76,		0.93,		0.10,		0.55,		0.90,	false,	true);
+		$this->register("MARBLE",		"METAMORPHIC",		2.7,		0.71,		0.33,		0.10,		0.55,		0.90,	false,	true);
+		$this->register("marble_a",		"MARBLE",			2.6,		0.71,		0.33,		0.10,		0.55,		0.90,	false,	true);
+		$this->register("marble_b",		"MARBLE",			2.6,		0.72,		0.34,		0.10,		0.55,		0.90,	false,	true);
+		$this->register("marble_c",		"MARBLE",			2.7,		0.73,		0.35,		0.10,		0.55,		0.90,	false,	true);
+		$this->register("marble_d",		"MARBLE",			2.7,		0.74,		0.36,		0.10,		0.55,		0.90,	false,	true);
+		$this->register("marble_e",		"MARBLE",			2.8,		0.75,		0.37,		0.10,		0.55,		0.90,	false,	true);
+		$this->register("marble_f",		"MARBLE",			2.9,		0.76,		0.38,		0.10,		0.55,		0.90,	false,	true);
         
 		// Сланец
-		$this->register("SHALE",		"SEDIMENTARY",		2.8,		0.43,		0.33,		0.45,		0.70,		0.65,	false,	true);
-		$this->register("shales_a",		"SHALE",			2.7,		0.43,		0.33,		0.45,		0.70,		0.65,	false,	true);
-		$this->register("shales_b",		"SHALE",			2.7,		0.44,		0.33,		0.45,		0.70,		0.65,	false,	true);
-		$this->register("shales_c",		"SHALE",			2.8,		0.45,		0.33,		0.45,		0.70,		0.65,	false,	true);
-		$this->register("shales_d",		"SHALE",			2.8,		0.46,		0.33,		0.45,		0.70,		0.65,	false,	true);
-		$this->register("shales_e",		"SHALE",			2.9,		0.47,		0.33,		0.45,		0.70,		0.65,	false,	true);
+		$this->register("SHALE",		"SEDIMENTARY",		2.8,		0.43,		0.25,		0.45,		0.70,		0.65,	false,	true);
+		$this->register("shales_a",		"SHALE",			2.7,		0.43,		0.26,		0.45,		0.70,		0.65,	false,	true);
+		$this->register("shales_b",		"SHALE",			2.7,		0.44,		0.25,		0.45,		0.70,		0.65,	false,	true);
+		$this->register("shales_c",		"SHALE",			2.8,		0.45,		0.24,		0.45,		0.70,		0.65,	false,	true);
+		$this->register("shales_d",		"SHALE",			2.8,		0.46,		0.24,		0.45,		0.70,		0.65,	false,	true);
+		$this->register("shales_e",		"SHALE",			2.9,		0.47,		0.23,		0.45,		0.70,		0.65,	false,	true);
         
 		// Песок
-		$this->register("SAND",			"SEDIMENT",			1.7,		0.05,		0.10,		0.80,		0.15,		0.10,	true,	true);
-		$this->register("sand_w",		"SAND",				1.3,		0.05,		0.10,		0.80,		0.15,		0.10,	true,	true);
-		$this->register("sand_b",		"SAND",				1.7,		0.05,		0.10,		0.80,		0.15,		0.10,	true,	true);
-		$this->register("sand_c",		"SAND",				2.1,		0.05,		0.10,		0.80,		0.15,		0.10,	true,	true);
+		$this->register("SAND",			"SEDIMENT",			1.7,		0.05,		0.02,		0.80,		0.15,		0.10,	true,	true);
+		$this->register("sand_w",		"SAND",				1.3,		0.05,		0.02,		0.80,		0.15,		0.10,	true,	true);
+		$this->register("sand_b",		"SAND",				1.7,		0.05,		0.02,		0.80,		0.15,		0.10,	true,	true);
+		$this->register("sand_c",		"SAND",				2.1,		0.05,		0.02,		0.80,		0.15,		0.10,	true,	true);
         
 		// Песчаник
-		$this->register("SANDSTONE",	"SEDIMENTARY",		2.4,		0.52,		0.47,		0.35,		0.35,		0.70,	false,	true);
-		$this->register("sandstone_a",	"SANDSTONE",		2.2,		0.53,		0.47,		0.35,		0.35,		0.70,	false,	true);
-		$this->register("sandstone_b",	"SANDSTONE",		2.3,		0.54,		0.47,		0.35,		0.35,		0.70,	false,	true);
-		$this->register("sandstone_c",	"SANDSTONE",		2.4,		0.55,		0.47,		0.35,		0.35,		0.70,	false,	true);
-		$this->register("sandstone_d",	"SANDSTONE",		2.5,		0.56,		0.47,		0.35,		0.35,		0.70,	false,	true);
+		$this->register("SANDSTONE",	"SEDIMENTARY",		2.4,		0.52,		0.24,		0.35,		0.35,		0.70,	false,	true);
+		$this->register("sandstone_a",	"SANDSTONE",		2.2,		0.53,		0.25,		0.35,		0.35,		0.70,	false,	true);
+		$this->register("sandstone_b",	"SANDSTONE",		2.3,		0.54,		0.26,		0.35,		0.35,		0.70,	false,	true);
+		$this->register("sandstone_c",	"SANDSTONE",		2.4,		0.55,		0.27,		0.35,		0.35,		0.70,	false,	true);
+		$this->register("sandstone_d",	"SANDSTONE",		2.5,		0.56,		0.28,		0.35,		0.35,		0.70,	false,	true);
         
 		// Гравий
-		$this->register("GRAVEL",		"SEDIMENT",			1.4,		0.10,		0.20,		0.65,		0.25,		0.20,	true,	true);
-		$this->register("gravel",		"GRAVEL",			1.4,		0.10,		0.20,		0.65,		0.25,		0.20,	true,	true);
+		$this->register("GRAVEL",		"SEDIMENT",			1.4,		0.10,		0.05,		0.65,		0.25,		0.20,	true,	true);
+		$this->register("gravel",		"GRAVEL",			1.4,		0.10,		0.05,		0.65,		0.25,		0.20,	true,	true);
         
 		// Глина
-		$this->register("CLAY",			"SEDIMENT",			1.8,		0.20,		0.13,		0.75,		0.20,		0.70,	true,	true);
-		$this->register("clay_a",		"CLAY",				1.6,		0.20,		0.13,		0.75,		0.20,		0.70,	true,	true);
-		$this->register("clay_b",		"CLAY",				1.7,		0.21,		0.13,		0.75,		0.20,		0.70,	true,	true);
-		$this->register("clay_c",		"CLAY",				1.8,		0.19,		0.13,		0.75,		0.20,		0.70,	true,	true);
-		$this->register("clay_d",		"CLAY",				1.9,		0.21,		0.13,		0.75,		0.20,		0.70,	true,	true);
-		$this->register("clay_e",		"CLAY",				2.0,		0.20,		0.13,		0.75,		0.20,		0.70,	true,	true);
-		$this->register("clay_f",		"CLAY",				2.1,		0.12,		0.13,		0.75,		0.20,		0.70,	true,	true);
-		$this->register("clay_g",		"CLAY",				2.2,		0.19,		0.13,		0.75,		0.20,		0.70,	true,	true);
-		$this->register("clay_h",		"CLAY",				2.2,		0.18,		0.13,		0.75,		0.20,		0.70,	true,	true);
-		$this->register("clay_i",		"CLAY",				2.2,		0.20,		0.13,		0.75,		0.20,		0.70,	true,	true);
+		$this->register("CLAY",			"SEDIMENT",			1.8,		0.20,		0.08,		0.75,		0.20,		0.70,	true,	true);
+		$this->register("clay_a",		"CLAY",				1.6,		0.20,		0.09,		0.75,		0.20,		0.70,	true,	true);
+		$this->register("clay_b",		"CLAY",				1.7,		0.21,		0.09,		0.75,		0.20,		0.70,	true,	true);
+		$this->register("clay_c",		"CLAY",				1.8,		0.19,		0.08,		0.75,		0.20,		0.70,	true,	true);
+		$this->register("clay_d",		"CLAY",				1.9,		0.21,		0.11,		0.75,		0.20,		0.70,	true,	true);
+		$this->register("clay_e",		"CLAY",				2.0,		0.20,		0.10,		0.75,		0.20,		0.70,	true,	true);
+		$this->register("clay_f",		"CLAY",				2.1,		0.12,		0.06,		0.75,		0.20,		0.70,	true,	true);
+		$this->register("clay_g",		"CLAY",				2.2,		0.19,		0.08,		0.75,		0.20,		0.70,	true,	true);
+		$this->register("clay_h",		"CLAY",				2.2,		0.18,		0.09,		0.75,		0.20,		0.70,	true,	true);
+		$this->register("clay_i",		"CLAY",				2.2,		0.20,		0.10,		0.75,		0.20,		0.70,	true,	true);
         
 		// Чёрные металлы
-		$this->register("OREFERROUS",	"METAMORPHIC",		5.0,		0.50,		0.55,		0.12,		0.55,		0.7,	true,	true);
-		$this->register("ferrou_a",		"OREFERROUS",		8.6,		0.78,		0.55,		0.12,		0.55,		0.7,	true,	true);	// cu prum
-		$this->register("ferrou_d",		"OREFERROUS",		7.3,		0.73,		0.55,		0.12,		0.55,		0.7,	true,	true);	// st annum
-		$this->register("ferrou_e",		"OREFERROUS",		11.3,		0.58,		0.55,		0.12,		0.55,		0.7,	true,	true);	// pl umbum
-		$this->register("ferrou_f",		"OREFERROUS",		7.3,		0.85,		0.55,		0.12,		0.55,		0.7,	true,	true);	// fe rrum
-		$this->register("ferrou_g",		"OREFERROUS",		7.1,		0.75,		0.55,		0.12,		0.55,		0.7,	true,	true);	// zi nc
-		$this->register("ferrou_i",		"OREFERROUS",		7.2,		0.88,		0.55,		0.12,		0.55,		0.7,	true,	true);	// ch rome
-		$this->register("ferrou_j",		"OREFERROUS",		7.3,		0.82,		0.55,		0.12,		0.55,		0.7,	true,	true);	// ma nganese
-		$this->register("ferrou_k",		"OREFERROUS",		19.3,		0.92,		0.55,		0.12,		0.55,		0.7,	true,	true);	// wo lframium
-		$this->register("ferrou_l",		"OREFERROUS",		2.7,		0.68,		0.55,		0.12,		0.55,		0.7,	true,	true);	// al uminum
-		$this->register("ferrou_m",		"OREFERROUS",		8.9,		0.72,		0.55,		0.12,		0.55,		0.7,	true,	true);	// co balt
+		$this->register("OREFERROUS",	"METAMORPHIC",		5.0,		0.50,		0.25,		0.12,		0.55,		0.7,	true,	true);
+		$this->register("ferrou_a",		"OREFERROUS",		8.6,		0.78,		0.39,		0.12,		0.55,		0.7,	true,	true);	// cu prum
+		$this->register("ferrou_d",		"OREFERROUS",		7.3,		0.73,		0.38,		0.12,		0.55,		0.7,	true,	true);	// st annum
+		$this->register("ferrou_e",		"OREFERROUS",		11.3,		0.58,		0.29,		0.12,		0.55,		0.7,	true,	true);	// pl umbum
+		$this->register("ferrou_f",		"OREFERROUS",		7.3,		0.85,		0.42,		0.12,		0.55,		0.7,	true,	true);	// fe rrum
+		$this->register("ferrou_g",		"OREFERROUS",		7.1,		0.75,		0.39,		0.12,		0.55,		0.7,	true,	true);	// zi nc
+		$this->register("ferrou_i",		"OREFERROUS",		7.2,		0.88,		0.44,		0.12,		0.55,		0.7,	true,	true);	// ch rome
+		$this->register("ferrou_j",		"OREFERROUS",		7.3,		0.82,		0.41,		0.12,		0.55,		0.7,	true,	true);	// ma nganese
+		$this->register("ferrou_k",		"OREFERROUS",		19.3,		0.92,		0.46,		0.12,		0.55,		0.7,	true,	true);	// wo lframium
+		$this->register("ferrou_l",		"OREFERROUS",		2.7,		0.68,		0.34,		0.12,		0.55,		0.7,	true,	true);	// al uminum
+		$this->register("ferrou_m",		"OREFERROUS",		8.9,		0.72,		0.36,		0.12,		0.55,		0.7,	true,	true);	// co balt
         
 		// Благородные металлы
 		$this->register("OREPRECIOUS",	"METAMORPHIC",		17.0,		0.50,		0.55,		0.12,		0.55,		0.7,	true,	true);	// Золото, серебро, платина ..
@@ -183,24 +183,24 @@ final class RockRegistry{
 		$this->register("ferrou_n",		"OREPRECIOUS",		13.5,		0.45,		0.55,		0.12,		0.55,		0.7,	true,	true);	// me rcury
         
 		// Минералы
-		$this->register("MINERALS",		"METAMORPHIC",		2.8,		0.70,		1.00,		0.04,		0.85,		0.96,	true,	true);	// Минералы, кварц, алмаз ...
-		$this->register("mineral_a",	"MINERALS",			2.7,		0.75,		1.00,		0.04,		0.85,		0.96,	true,	true);	// on yx
-		$this->register("mineral_b",	"MINERALS",			2.8,		0.75,		1.00,		0.04,		0.85,		0.96,	true,	true);	// ja sper
-		$this->register("mineral_c",	"MINERALS",			2.6,		0.30,		1.00,		0.04,		0.85,		0.96,	true,	true);	// ob sidian
-		$this->register("mineral_d",	"MINERALS",			4.0,		0.40,		1.00,		0.04,		0.85,		0.96,	true,	true);	// ma lachit
-		$this->register("mineral_e",	"MINERALS",			1.0,		0.35,		1.00,		0.04,		0.85,		0.96,	true,	true);	// la zurite
-		$this->register("mineral_f",	"MINERALS",			2.2,		0.30,		1.00,		0.04,		0.85,		0.96,	true,	true);	// tu rquoise
-		$this->register("mineral_g",	"MINERALS",			2.8,		0.40,		1.00,		0.04,		0.85,		0.96,	true,	true);	// su lfur
-		$this->register("mineral_h",	"MINERALS",			3.0,		0.40,		1.00,		0.04,		0.85,		0.96,	true,	true);	// ja de
+		$this->register("MINERALS",		"METAMORPHIC",		2.8,		0.70,		0.35,		0.04,		0.85,		0.96,	true,	true);	// Минералы, кварц, алмаз ...
+		$this->register("mineral_a",	"MINERALS",			2.7,		0.75,		0.36,		0.04,		0.85,		0.96,	true,	true);	// on yx
+		$this->register("mineral_b",	"MINERALS",			2.8,		0.75,		0.37,		0.04,		0.85,		0.96,	true,	true);	// ja sper
+		$this->register("mineral_c",	"MINERALS",			2.6,		0.30,		0.15,		0.04,		0.85,		0.96,	true,	true);	// ob sidian
+		$this->register("mineral_d",	"MINERALS",			4.0,		0.40,		0.20,		0.04,		0.85,		0.96,	true,	true);	// ma lachit
+		$this->register("mineral_e",	"MINERALS",			1.0,		0.35,		0.17,		0.04,		0.85,		0.96,	true,	true);	// la zurite
+		$this->register("mineral_f",	"MINERALS",			2.2,		0.30,		0.15,		0.04,		0.85,		0.96,	true,	true);	// tu rquoise
+		$this->register("mineral_g",	"MINERALS",			2.8,		0.40,		0.19,		0.04,		0.85,		0.96,	true,	true);	// su lfur
+		$this->register("mineral_h",	"MINERALS",			3.0,		0.40,		0.21,		0.04,		0.85,		0.96,	true,	true);	// ja de
         
 		// Земля
 		$this->register("DIRT",			"SEDIMENT",			1.2,		0.15,		0.07,		0.90,		0.10,		0.75,	false,	true);
-		$this->register("tourbe_a",		"SEDIMENT",			0.3,		0.10,		0.10,		0.80,		0.10,		0.55,	false,	true);	// Сухой Торф
-		$this->register("tourbeb",		"SEDIMENT",			0.6,		0.15,		0.10,		0.80,		0.10,		0.55,	false,	true);	// Влажный Торф
+		$this->register("tourbe_a",		"SEDIMENT",			0.3,		0.10,		0.05,		0.80,		0.10,		0.55,	false,	true);	// Сухой Торф
+		$this->register("tourbeb",		"SEDIMENT",			0.6,		0.15,		0.07,		0.80,		0.10,		0.55,	false,	true);	// Влажный Торф
         
-		$this->register("petroleum_a",	"SEDIMENT",			0.9,		0.01,		0.10,		0.80,		0.10,		0.55,	false,	true);
-		$this->register("coal_g",		"SEDIMENT",			0.8,		0.35,		0.10,		0.80,		0.10,		0.55,	false,	true);
-		$this->register("coal_l",		"SEDIMENT",			0.8,		0.35,		0.10,		0.80,		0.10,		0.55,	false,	true);
+		$this->register("petroleum_a",	"SEDIMENT",			0.9,		0.01,		0.01,		0.80,		0.10,		0.55,	false,	true);
+		$this->register("coal_g",		"SEDIMENT",			0.8,		0.35,		0.17,		0.80,		0.10,		0.55,	false,	true);
+		$this->register("coal_l",		"SEDIMENT",			0.8,		0.35,		0.18,		0.80,		0.10,		0.55,	false,	true);
  
 		// Комплексные
 		

@@ -31,6 +31,7 @@ use WorldGenerator\Generator\Simulation\SimulationState;
 use WorldGenerator\Generator\Simulation\SimulationSerializer;
 
 use WorldGenerator\Generator\Generators\LandscapeGenerator;
+use WorldGenerator\Generator\Movement\MovementVector;
 
 use WorldGenerator\Language\Translator;
 
@@ -158,6 +159,55 @@ final class WorldGeneratorManager{
 			if(!$simulation->stepIslands()){return false;}
 			$simulation->registerStep();
 			if($simulation->getIslandSimulation()->isCycleCompleted()){$simulation->nextCycle();}
+		}else{
+			return false;
+		}
+		if($persist){
+			$this->persistSimulationState();
+		}elseif($this->simulationExporter!==null){
+			$this->simulationExporter->exportFormation(
+				$simulation->getMap(),
+				$this->climateLandscapeMap
+			);
+		}
+		return true;
+	}
+	
+	// Выполняет один ручной ход Force или выбранного острова.
+	public function manualSimulationStep(
+		int $directionX,
+		int $directionZ,
+		?int $fragmentIndex=null,
+		bool $persist=true
+	): bool{
+		if($this->simulationState===null){
+			return false;
+		}
+		$simulation=$this->simulationState;
+		if(!$simulation->isRunning()){
+			$simulation->start();
+		}
+		if(!$simulation->canStep()){
+			return false;
+		}
+		$movement=new MovementVector($directionX,$directionZ);
+		$stage=$simulation->getStage();
+		if($stage===SimulationState::STAGE_FORMATION){
+			if(!$simulation->stepForce($movement)){
+				return false;
+			}
+			$simulation->registerStep();
+			if($simulation->getStepsInCycle()>=$simulation->getCycleAxisSize()){
+				$simulation->nextCycle();
+			}
+		}elseif($stage===SimulationState::STAGE_ISLANDS){
+			if($fragmentIndex===null || !$simulation->stepIslandsManual($fragmentIndex,$movement)){
+				return false;
+			}
+			$simulation->registerStep();
+			if($simulation->getIslandSimulation()->isCycleCompleted()){
+				$simulation->nextCycle();
+			}
 		}else{
 			return false;
 		}

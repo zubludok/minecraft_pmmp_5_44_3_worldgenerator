@@ -24,7 +24,10 @@ final class MapViewport{
     private int $z = 0;
     private int $size = 10;
     private int $step = 10;
-
+	
+	private bool $manualForceMode=false;
+	private int $selectedIslandIndex=0;
+	
     private ?SimulationState $simulation = null;
     private ?ClimateTemperatureMap $climateTemperatureMap = null;
     
@@ -99,9 +102,14 @@ final class MapViewport{
 			'fragment_id' => $cell->getFragmentId(),
 			'terrain_objects' => $structureType,
 			'volcano_type'=>$volcanoType,
-			'force' => $stage===SimulationState::STAGE_FORMATION
+			'force'=>(
+				$stage===SimulationState::STAGE_FORMATION
 				&& $this->simulation!==null
-				&& $this->simulation->getForce()->containsMapCell($x,$z,$this->map),
+				&& $this->simulation->getForce()->containsMapCell($x,$z,$this->map)
+			) || (
+				$stage===SimulationState::STAGE_ISLANDS
+				&& $this->isSelectedIslandCell($x,$z)
+			),
 		];
 		$key = $x . ':' . $z;
 		$phenomenon = null;
@@ -286,6 +294,21 @@ final class MapViewport{
 		$oldStage = $this->simulation?->getStage();
 		$newStage = $simulation?->getStage();
 		$this->simulation = $simulation;
+		if($oldStage!==$newStage){
+			$this->selectedIslandIndex=0;
+		}
+		if(!in_array($newStage,[
+			SimulationState::STAGE_FORMATION,
+			SimulationState::STAGE_ISLANDS
+		],true)){
+			$this->manualForceMode=false;
+		}
+		if($newStage===SimulationState::STAGE_ISLANDS){
+			$count=count($simulation?->getFragments()??[]);
+			$this->selectedIslandIndex=$count>0?$this->selectedIslandIndex%$count:0;
+		}else{
+			$this->selectedIslandIndex=0;
+		}
 		if($oldStage !== $newStage){
 			$this->displayMode = 0;
 			if(!($oldStage === SimulationState::STAGE_SEASONS && $newStage === SimulationState::STAGE_DAY_NIGHT)){
@@ -360,5 +383,36 @@ final class MapViewport{
 		}
 		return $result;
 	}
+	
+	public function isManualForceMode(): bool{return $this->manualForceMode;}
+	public function toggleManualForceMode(): void{$this->manualForceMode=!$this->manualForceMode;}
+	public function getSelectedIslandIndex(): int{return $this->selectedIslandIndex;}
+	public function selectPreviousIsland(): void{
+		$count=count($this->simulation?->getFragments()??[]);
+		if($count>0){
+			$this->selectedIslandIndex=($this->selectedIslandIndex-1+$count)%$count;
+		}
+	}
 
+	public function selectNextIsland(): void{
+		$count=count($this->simulation?->getFragments()??[]);
+		if($count>0){
+			$this->selectedIslandIndex=($this->selectedIslandIndex+1)%$count;
+		}
+	}
+
+	// Проверяет, принадлежит ли сектор выбранному острову.
+	private function isSelectedIslandCell(int $x,int $z): bool{
+		$fragments=$this->simulation?->getFragments()??[];
+		$fragment=$fragments[$this->selectedIslandIndex]??null;
+		if($fragment===null){
+			return false;
+		}
+		foreach($fragment->getCells() as $cell){
+			if($cell->getX()===$x && $cell->getZ()===$z){
+				return true;
+			}
+		}
+		return false;
+	}
 }

@@ -392,6 +392,7 @@ final class SimulationSerializer{
 			"fragmentIndex" => $islands->getFragmentIndex(),
 			"cycleCompleted" => $islands->isCycleCompleted(),
 			"fragments" => $fragments,
+			"manualMovedFragments"=>$islands->getManualMovedFragments(),
 		];
 	}
 
@@ -415,6 +416,7 @@ final class SimulationSerializer{
 		$islands->setFragments($fragments);
 		$islands->setFragmentIndex((int)$data["fragmentIndex"]);
 		$islands->setCycleCompleted((bool)$data["cycleCompleted"]);
+		$islands->setManualMovedFragments($data["manualMovedFragments"]??[]);
 	}
 
 	// ObjectLayout

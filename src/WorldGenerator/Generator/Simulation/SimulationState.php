@@ -19,7 +19,7 @@ use WorldGenerator\Generator\Climate\ClimateDayNightGenerator;
 use WorldGenerator\Generator\Climate\ClimateHumidityMap;
 use WorldGenerator\Generator\Climate\ClimateHumidityCalculator;
 use WorldGenerator\Generator\Geology\OrganicLayerRule;
-
+use WorldGenerator\Generator\Movement\MovementVector;
 use WorldGenerator\Generator\Objects\ObjectLayout;
 use WorldGenerator\Generator\Formation\Force;
 use WorldGenerator\Generator\Formation\FormationSettings;
@@ -185,20 +185,37 @@ final class SimulationState{
 		return false;
 	}
 	
-    public function stepForce(): bool{
-        $result = $this->formation->stepForce($this->step,$this->totalSteps);
-        if(!$result){
-            return false;
-        }
-        $this->cycleAxisMovement += abs($this->formation->getLastMovement()->getX());
-        return true;
-    }
+	public function stepForce(?MovementVector $manualMovement=null): bool{
+		$result=$this->formation->stepForce($this->step,$this->totalSteps,1,$manualMovement);
+		if(!$result){
+			return false;
+		}
+		$this->cycleAxisMovement+=abs($this->formation->getLastMovement()->getX());
+		return true;
+	}
 
 	public function stepIslands(): bool{
 		$result=$this->islands->step($this->totalSteps);
 		if($result && $this->islands->isCycleCompleted()){
 			$spawnEnabled=$this->formationSettings->isOrganicRespawnEnabled();
 			$this->organicLayerRule->advance($this->map,$this->organicPhase,$spawnEnabled,$this->cycle+1,$this->step+1);
+			$this->organicPhase=($this->organicPhase+1)%4;
+		}
+		return $result;
+	}
+	
+	// Перемещает выбранный остров вручную.
+	public function stepIslandsManual(int $fragmentIndex,MovementVector $movement): bool{
+		$result=$this->islands->stepManual($fragmentIndex,$this->totalSteps,$movement);
+		if($result && $this->islands->isCycleCompleted()){
+			$spawnEnabled=$this->formationSettings->isOrganicRespawnEnabled();
+			$this->organicLayerRule->advance(
+				$this->map,
+				$this->organicPhase,
+				$spawnEnabled,
+				$this->cycle+1,
+				$this->step+1
+			);
 			$this->organicPhase=($this->organicPhase+1)%4;
 		}
 		return $result;

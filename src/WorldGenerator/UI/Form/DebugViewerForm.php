@@ -92,12 +92,19 @@ final class DebugViewerForm{
 						self::openCellPositionForm($plugin, $player);
 						return;
 					
-                    case 102:	// Просмотр Влево
-                        $viewport->move(-1, 0);
-                        self::send($plugin, $player);
-                        return;
-						
-					case 103:return; // Заглушка
+                    case 102:	// Просмотр в лево или ручное перемещение в лево
+						self::handleMovementButton($plugin,$player,-1,0);
+						return;
+
+					case 103:	// Переключение на ручное управление force
+						if(in_array($stage,[
+							SimulationState::STAGE_FORMATION,
+							SimulationState::STAGE_ISLANDS
+						],true)){
+							$viewport->toggleManualForceMode();
+						}
+						self::send($plugin,$player);
+						return;
 					
                     case 104:	// Предыдущий режим отображения.
                         $viewport->previousDisplayMode();
@@ -123,28 +130,30 @@ final class DebugViewerForm{
 						}
 						return;
 						
-                    case 107:	// Просмотр Вверх.
-                        $viewport->move(0, -1);
-                        self::send($plugin, $player);
-                        return;
+                    case 107:	// Просмотр Вверх или ручное перемещение в Вверх
+						self::handleMovementButton($plugin,$player,0,-1);
+						return;
 						
                     case 108:	// Открыть координаты просмтора
                         self::openPositionForm($plugin, $player);
                         return;
 
-                    case 109:	// Просмотр Вниз
-                        $viewport->move(0, 1);
-                        self::send($plugin, $player);
-                        return;
+                    case 109:	// Просмотр Вниз или ручное перемещение в Вниз
+						self::handleMovementButton($plugin,$player,0,1);
+						return;
 					
 					case 110: // Легенда режима
 						$mode = $viewport->getCurrentDisplayMode();
 						LegendForm::send($plugin, $player, $mode);
 						return;
 						
-					case 111: // Выбор сезона
-						$viewport->nextSeason();
-						self::send($plugin, $player);
+					case 111:	// 2 этап: выбор предыдущего острова, на этапах климата выбор года.
+						if($stage===SimulationState::STAGE_ISLANDS){
+							$viewport->selectPreviousIsland();
+						}else{
+							$viewport->nextSeason();
+						}
+						self::send($plugin,$player);
 						return;
 						
 					// Третья колонка
@@ -225,10 +234,9 @@ final class DebugViewerForm{
                         self::openSettingsForm($plugin, $player);
                         return;
 					
-                    case 114: // Просмтор в Право
-                        $viewport->move(1, 0);
-                        self::send($plugin, $player);
-                        return;
+                    case 114:	// Просмотр в право или ручное перемещение в право.
+						self::handleMovementButton($plugin,$player,1,0);
+						return;
 					
 					case 115: // Настройки климата
 						if(in_array($stage,[
@@ -246,9 +254,13 @@ final class DebugViewerForm{
                         self::send($plugin, $player);
                         return;
 					
-                    case 117: // День/ночь    
-						$viewport->toggleDaytime();
-						self::send($plugin, $player);
+                    case 117:	// 2 этап: выбор следующего острова, на этапах климата выбор дня/ночи.
+						if($stage===SimulationState::STAGE_ISLANDS){
+							$viewport->selectNextIsland();
+						}else{
+							$viewport->toggleDaytime();
+						}
+						self::send($plugin,$player);
 						return;
 						
                     // Нижнее меню
@@ -333,6 +345,16 @@ final class DebugViewerForm{
 			'sand_storm' => 'textures/ui/phenomena_storm',
 			default => 'textures/ui/legend_default'
 		};
+		$manualStage=in_array($stage,[
+			SimulationState::STAGE_FORMATION,
+			SimulationState::STAGE_ISLANDS
+		],true);
+		$manualMode=$manualStage && $viewport->isManualForceMode();
+		$manualTexture=$manualMode?'textures/ui/manual_on':'textures/ui/manual_off';
+		$leftTexture=$manualMode?'textures/ui/man_for_l':'textures/ui/arrow_l';
+		$upTexture=$manualMode?'textures/ui/man_for_u':'textures/ui/arrow_u';
+		$downTexture=$manualMode?'textures/ui/man_for_d':'textures/ui/arrow_d';
+		$rightTexture=$manualMode?'textures/ui/man_for_r':'textures/ui/arrow_r';
 		
 		// Сама форма
         $form->setTitle("Map Viewer Form");
@@ -361,8 +383,12 @@ final class DebugViewerForm{
 			$form->addButton(""); // Заглушка
 		}
 		$form->addButton("☐", 0, "textures/ui/cell_v"); 		// Кнопка 101
-        $form->addButton("☐", 0, "textures/ui/arrow_l"); 		// Кнопка 102
-		$form->addButton(""); 									// Заглушка кнопка 103
+        $form->addButton("☐",0,$leftTexture);					// Кнопка 102
+		if($manualStage){
+			$form->addButton("☐",0,$manualTexture); 			// Кнопка 103
+		}else{
+			$form->addButton(""); // Заглушка
+		}
         $form->addButton("☐", 0, "textures/ui/arrow_f_l"); 		// Кнопка 104
 		if(in_array($stage, [ 									// Кнопка 105
 			SimulationState::STAGE_FORMATION,
@@ -388,18 +414,19 @@ final class DebugViewerForm{
 		}else{
 			$form->addButton("☐", 0, $cicleTexture);	// Цикл
 		}
-        $form->addButton("☐", 0, "textures/ui/arrow_u");		// Кнопка 107
+        $form->addButton("☐", 0, $upTexture);					// Кнопка 107
         $form->addButton("☐", 0, "textures/ui/xyc");			// Кнопка 108
-        $form->addButton("☐", 0, "textures/ui/arrow_d");		// Кнопка 109
+        $form->addButton("☐", 0, $downTexture);					// Кнопка 109
         $form->addButton("☐", 0, $legendTexture);				// Кнопка 110
-		if(in_array($stage, [ 									// Кнопка 111
+		if($stage===SimulationState::STAGE_ISLANDS){			// Кнопка 111
+			$form->addButton("☐",0,"textures/ui/prev_land"); // выбор предыдущего острова
+		}elseif(in_array($stage,[
 			SimulationState::STAGE_FORMATION,
-			SimulationState::STAGE_ISLANDS,
-			SimulationState::STAGE_YEARS,
-		], true)){
+			SimulationState::STAGE_YEARS
+		],true)){
 			$form->addButton(""); // Заглушка
 		}else{
-			$form->addButton("☐", 0, $seasonsTexture);	// Смена сезона
+			$form->addButton("☐",0,$seasonsTexture); // Выбор сезона
 		}		
 		// 3 колонка
 		if(in_array($stage, [ 									// Кнопка 112
@@ -416,7 +443,7 @@ final class DebugViewerForm{
 			$form->addButton(""); // Заглушка
 		}
         $form->addButton("☐", 0, "textures/ui/ew");				// Кнопка 113
-        $form->addButton("☐", 0, "textures/ui/arrow_r");		// Кнопка 114
+        $form->addButton("☐", 0, $rightTexture);				// Кнопка 114
 		if(in_array($stage, [									// Кнопка 115
 			SimulationState::STAGE_FORMATION,
 			SimulationState::STAGE_ISLANDS,
@@ -430,15 +457,16 @@ final class DebugViewerForm{
 			$form->addButton("");
 		}
         $form->addButton("☐", 0, "textures/ui/arrow_f_r");		// Кнопка 116
-		if(in_array($stage, [ 									// Кнопка 117
+		if($stage===SimulationState::STAGE_ISLANDS){			// Кнопка 117
+			$form->addButton("☐",0,"textures/ui/next_land"); // выбор следующего острова
+		}elseif(in_array($stage,[
 			SimulationState::STAGE_FORMATION,
-			SimulationState::STAGE_ISLANDS,
 			SimulationState::STAGE_YEARS,
-			SimulationState::STAGE_SEASONS,
-		], true)){
+			SimulationState::STAGE_SEASONS
+		],true)){
 			$form->addButton(""); // Заглушка
 		}else{
-			$form->addButton("☐", 0, $daynighttexture);	// Смена суток
+			$form->addButton("☐",0,$daynighttexture); // Выбор дня/ночи
 		}
         $form->addButton("Назад");								// Кнопка 118
 		
@@ -798,5 +826,27 @@ final class DebugViewerForm{
 		$form->addSlider("Координата X",0,$maxX,1,min($viewport->getX(), $maxX));
 		$form->addSlider("Координата Z",0,$maxZ,1,min($viewport->getZ(), $maxZ));
 		$player->sendForm($form);
+	}
+	
+	private static function handleMovementButton(
+		WorldGenerator $plugin,
+		Player $player,
+		int $directionX,
+		int $directionZ
+	): void{
+		$viewport=self::$viewports[$player->getName()]??null;
+		$simulation=$plugin->getWorldGeneratorManager()->getSimulationState();
+		if($viewport===null || $simulation===null){
+			self::send($plugin,$player);
+			return;
+		}
+		$stage=$simulation->getStage();
+		if($viewport->isManualForceMode() && in_array($stage,[SimulationState::STAGE_FORMATION,SimulationState::STAGE_ISLANDS],true)){
+			$fragmentIndex=$stage===SimulationState::STAGE_ISLANDS?$viewport->getSelectedIslandIndex():null;
+			$plugin->getWorldGeneratorManager()->manualSimulationStep($directionX,$directionZ,$fragmentIndex);
+		}else{
+			$viewport->move($directionX,$directionZ);
+		}
+		self::send($plugin,$player);
 	}
 }
