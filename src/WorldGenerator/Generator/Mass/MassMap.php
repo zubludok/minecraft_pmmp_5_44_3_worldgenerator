@@ -53,4 +53,14 @@ final class MassMap{
         }
         $this->cells[$x][$z]=$cell;
     }
+	
+	/* Возвращает все клетки карты.
+	 * @return \Generator<int,MassCell> */
+	public function getAllCells(): \Generator{
+		for($x=0;$x<$this->sizeX;$x++){
+			for($z=0;$z<$this->sizeZ;$z++){
+				yield $this->cells[$x][$z];
+			}
+		}
+	}
 }
