@@ -58,9 +58,7 @@ final class RockTransformationCatalog{
 			
 			["type"=>"direct","from"=>"granit_a","to"=>"sand_o",	"conditions"=>["compression"=>["min"=>40.0,"max"=>49.0],"fraction"=>["min"=>0.3]]],
 			["type"=>"direct","from"=>"granit_b","to"=>"sand_o",	"conditions"=>["compression"=>["min"=>50.0,"max"=>59.0],"fraction"=>["min"=>0.3]]],
-			["type"=>"direct","from"=>"granit_c","to"=>"sand_o",	"conditions"=>["compression"=>["min"=>60.0,"max"=>69.0],"fraction"=>["min"=>0.3]]],
-			
-			["type"=>"direct","from"=>"BASALT","to"=>"basalt_b",	"conditions"=>["stress"=>["min"=>3.0,"max"=>100.0],"compression"=>["min"=>10.0,"max"=>11.0]]]
+			["type"=>"direct","from"=>"granit_c","to"=>"sand_o",	"conditions"=>["compression"=>["min"=>60.0,"max"=>69.0],"fraction"=>["min"=>0.3]]]
 
 		];
 	}
