@@ -547,7 +547,7 @@ final class DebugViewerForm{
 	// Форма открытой клетки, тут вообще всё
 	private static function openCellDetails(WorldGenerator $plugin,Player $player,int $x,int $z): void{
 		$t=$plugin->getTranslator($player);
-		$tr=static fn(string $key): string=>$t->get("menu.debugviewer.detail.".$key);
+		$tr=static fn(string $key): string=>$t->get("menu.debugviewer.".$key);
 
 		$viewport=self::$viewports[$player->getName()] ?? null;
 		if($viewport===null){
@@ -560,13 +560,13 @@ final class DebugViewerForm{
 		}
 
 		$simulation=$plugin->getWorldGeneratorManager()->getSimulationState();
-		$missing=$tr("menu.debugviewer.missing");
+		$missing=$tr("missing");
 		$format=static function(mixed $value,int $precision=2) use($missing,$tr): string{
 			if($value===null){
 				return $missing;
 			}
 			if(is_bool($value)){
-				return $value ? $tr("menu.debugviewer.yes") : $tr("menu.debugviewer.no");
+				return $value ? $tr("yes") : $tr("no");
 			}
 			if(is_int($value) || is_float($value)){
 				return (string) round((float) $value,$precision);
@@ -586,54 +586,54 @@ final class DebugViewerForm{
 		$content="";
 
 		// Координаты
-		$content.="§l§6".$tr("menu.debugviewer.coordinates")."§r\n";
+		$content.="§l§6".$tr("coordinates")."§r\n";
 		$content.=$tr("x").": ".$x."\n";
 		$content.=$tr("z").": ".$z."\n";
 
 		// Этап симуляции
 		$stageName=match($simulation?->getStage()){
-			SimulationState::STAGE_FORMATION=>$tr("menu.debugviewer.stage.formation"),
-			SimulationState::STAGE_ISLANDS=>$tr("menu.debugviewer.stage.islands"),
-			SimulationState::STAGE_YEARS=>$tr("menu.debugviewer.stage.years"),
-			SimulationState::STAGE_SEASONS=>$tr("menu.debugviewer.stage.seasons"),
-			SimulationState::STAGE_DAY_NIGHT=>$tr("menu.debugviewer.stage.day_night"),
-			SimulationState::STAGE_PHENOMENA=>$tr("menu.debugviewer.stage.phenomena"),
+			SimulationState::STAGE_FORMATION=>$tr("stage.formation"),
+			SimulationState::STAGE_ISLANDS=>$tr("stage.islands"),
+			SimulationState::STAGE_YEARS=>$tr("stage.years"),
+			SimulationState::STAGE_SEASONS=>$tr("stage.seasons"),
+			SimulationState::STAGE_DAY_NIGHT=>$tr("stage.day_night"),
+			SimulationState::STAGE_PHENOMENA=>$tr("stage.phenomena"),
 			default=>$missing,
 		};
 
-		$content.="\n§l§6".$tr("menu.debugviewer.simulation")."§r\n";
-		$content.=$tr("menu.debugviewer.stage").": ".$stageName."\n";
-		$content.=$tr("menu.debugviewer.cycle").": ".$format($simulation?->getCycle())."\n";
-		$content.=$tr("menu.debugviewer.step").": ".$format($simulation?->getStep())."\n";
-		$content.=$tr("menu.debugviewer.total_steps").": ".$format($simulation?->getTotalSteps())."\n";
+		$content.="\n§l§6".$tr("simulation")."§r\n";
+		$content.=$tr("stage").": ".$stageName."\n";
+		$content.=$tr("cycle").": ".$format($simulation?->getCycle())."\n";
+		$content.=$tr("step").": ".$format($simulation?->getStep())."\n";
+		$content.=$tr("total_steps").": ".$format($simulation?->getTotalSteps())."\n";
 
 		// Масса и формирование
-		$content.="\n§l§6".$tr("menu.debugviewer.mass_formation")."§r\n";
-		$content.=$tr("menu.debugviewer.density").": ".$format($cell->getDensity())."\n";
-		$content.=$tr("menu.debugviewer.weight").": ".$format($cell->getWeight())."\n";
-		$content.=$tr("menu.debugviewer.material_amount").": ".$format($cell->getMaterialAmount())."\n";
-		$content.=$tr("menu.debugviewer.island_id").": ".$format($cell->getFragmentId())."\n";
-		$content.=$tr("menu.debugviewer.land").": ".$format($cell->isLand())."\n";
+		$content.="\n§l§6".$tr("mass_formation")."§r\n";
+		$content.=$tr("density").": ".$format($cell->getDensity())."\n";
+		$content.=$tr("weight").": ".$format($cell->getWeight())."\n";
+		$content.=$tr("material_amount").": ".$format($cell->getMaterialAmount())."\n";
+		$content.=$tr("island_id").": ".$format($cell->getFragmentId())."\n";
+		$content.=$tr("land").": ".$format($cell->isLand())."\n";
 
 		$formation=$cell->getFormationState();
-		$content.=$tr("menu.debugviewer.stress").": ".$format($formation->getStress())."\n";
-		$content.=$tr("menu.debugviewer.deformation").": ".$format($formation->getDeformation())."\n";
-		$content.=$tr("menu.debugviewer.redistribution_count").": ".$format($formation->getRedistributionCount())."\n";
+		$content.=$tr("stress").": ".$format($formation->getStress())."\n";
+		$content.=$tr("deformation").": ".$format($formation->getDeformation())."\n";
+		$content.=$tr("redistribution_count").": ".$format($formation->getRedistributionCount())."\n";
 
 		// Слои
-		$content.="\n§l§6".$tr("menu.debugviewer.layers")."§r\n";
+		$content.="\n§l§6".$tr("layers")."§r\n";
 		$layers=$cell->getLayers();
 
 		// Технический слой
 		$phenomena=$cell->getTechnicalLayer()->getPhenomena();
-		$content.="\n§e".$tr("menu.debugviewer.technical_layer")."§r\n";
-		$content.=$tr("menu.debugviewer.events_count").": ".count($phenomena)."\n";
+		$content.="\n§e".$tr("technical_layer")."§r\n";
+		$content.=$tr("events_count").": ".count($phenomena)."\n";
 
 		if($phenomena===[]){
 			$content.=$missing."\n";
 		}else{
 			foreach($phenomena as $index=>$phenomenon){
-				$content.="\n§6".$tr("menu.debugviewer.event")." ".($index+1)."§r\n";
+				$content.="\n§6".$tr("event")." ".($index+1)."§r\n";
 				foreach($phenomenon as $key=>$value){
 					if(is_array($value)){
 						$value=json_encode($value,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
@@ -648,63 +648,63 @@ final class DebugViewerForm{
 		}else{
 			foreach($layers as $index=>$layer){
 				$content.="\n§e".$tr("layer")." ".($index+1)."§r\n";
-				$content.=$tr("menu.debugviewer.total_mass").": ".$format($layer->getTotalMass())."\n";
-				$content.=$tr("menu.debugviewer.solid_mass").": ".$format($layer->getSolidMass())."\n";
-				$content.=$tr("menu.debugviewer.water_mass").": ".$format($layer->getWaterMass())."\n";
-				$content.=$tr("menu.debugviewer.empty_mass").": ".$format($layer->getEmptyMass())."\n";
-				$content.=$tr("menu.debugviewer.weight").": ".$format($layer->getWeight())."\n";
-				$content.=$tr("menu.debugviewer.compression").": ".$format($layer->getCompression())."\n";
-				$content.=$tr("menu.debugviewer.components").":\n";
+				$content.=$tr("total_mass").": ".$format($layer->getTotalMass())."\n";
+				$content.=$tr("solid_mass").": ".$format($layer->getSolidMass())."\n";
+				$content.=$tr("water_mass").": ".$format($layer->getWaterMass())."\n";
+				$content.=$tr("empty_mass").": ".$format($layer->getEmptyMass())."\n";
+				$content.=$tr("weight").": ".$format($layer->getWeight())."\n";
+				$content.=$tr("compression").": ".$format($layer->getCompression())."\n";
+				$content.=$tr("components").":\n";
 
 				foreach($layer->getComponents() as $component){
 					$content.="  ".$component->getRock()->getId().": ".$format($component->getMass())."\n";
-					$content.="  ".$tr("menu.debugviewer.share").": ".$format($layer->getComponentShare($component->getRock()->getId())*100)."%\n";
+					$content.="  ".$tr("share").": ".$format($layer->getComponentShare($component->getRock()->getId())*100)."%\n";
 				}
 			}
 		}
 
 		// Структуры
-		$content.="\n§l§6".$tr("menu.debugviewer.structures")."§r\n";
+		$content.="\n§l§6".$tr("structures")."§r\n";
 		$structures=$cell->getStructures();
 
 		if($structures===[]){
 			$content.=$missing."\n";
 		}else{
 			foreach($structures as $structure){
-				$content.="\n".$tr("menu.debugviewer.id").": ".$format($structure->getId())."\n";
-				$content.=$tr("menu.debugviewer.type").": ".$format($structure->getType())."\n";
+				$content.="\n".$tr("id").": ".$format($structure->getId())."\n";
+				$content.=$tr("type").": ".$format($structure->getType())."\n";
 
 				$neighbours=$cell->getStructureNeighbours($structure->getId());
 				if($neighbours===[]){
-					$content.=$tr("menu.debugviewer.neighbours").": ".$missing."\n";
+					$content.=$tr("neighbours").": ".$missing."\n";
 				}else{
 					$neighbourNames=[];
 					foreach($neighbours as $neighbour){
 						$neighbourNames[]="(".$neighbour[0].", ".$neighbour[1].")";
 					}
-					$content.=$tr("menu.debugviewer.neighbours").": ".implode(", ",$neighbourNames)."\n";
+					$content.=$tr("neighbours").": ".implode(", ",$neighbourNames)."\n";
 				}
 			}
 		}
 
 		// Ландшафт
-		$content.="\n§l§6".$tr("menu.debugviewer.landscape")."§r\n";
+		$content.="\n§l§6".$tr("landscape")."§r\n";
 		$landscape=$simulation?->getClimateLandscapeMap()?->get($x,$z);
-		$content.=$tr("menu.debugviewer.surface_height").": ".$format($landscape?->getSurfaceHeight())."\n";
-		$content.=$tr("menu.debugviewer.water").": ".$format($landscape?->isWater())."\n";
-		$content.=$tr("menu.debugviewer.mountain").": ".$format($landscape?->isMountain())."\n";
-		$content.=$tr("menu.debugviewer.relative_height").": ".$format($landscape?->getRelativeHeight())."\n";
-		$content.=$tr("menu.debugviewer.height_difference").": ".$format($landscape?->getHeightDifference())."\n";
-		$content.=$tr("menu.debugviewer.surface_rock").": ".$format($landscape?->getSurfaceRockId())."\n";
-		$content.=$tr("menu.debugviewer.climate_type").": ".$format($landscape?->getClimateType())."\n";
+		$content.=$tr("surface_height").": ".$format($landscape?->getSurfaceHeight())."\n";
+		$content.=$tr("water").": ".$format($landscape?->isWater())."\n";
+		$content.=$tr("mountain").": ".$format($landscape?->isMountain())."\n";
+		$content.=$tr("relative_height").": ".$format($landscape?->getRelativeHeight())."\n";
+		$content.=$tr("height_difference").": ".$format($landscape?->getHeightDifference())."\n";
+		$content.=$tr("surface_rock").": ".$format($landscape?->getSurfaceRockId())."\n";
+		$content.=$tr("climate_type").": ".$format($landscape?->getClimateType())."\n";
 
 		// Отдельная температурная карта
-		$content.="\n§l§6".$tr("menu.debugviewer.base_temperature_map")."§r\n";
+		$content.="\n§l§6".$tr("base_temperature_map")."§r\n";
 		$temperatureCell=$simulation?->getClimateTemperatureMap()?->get($x,$z);
-		$content.=$tr("menu.debugviewer.temperature").": ".$format($temperatureCell?->getTemperature())."\n";
+		$content.=$tr("temperature").": ".$format($temperatureCell?->getTemperature())."\n";
 
 		// Все годовые карты
-		$content.="\n§l§6".$tr("menu.debugviewer.yearly_maps")."§r\n";
+		$content.="\n§l§6".$tr("yearly_maps")."§r\n";
 		$baseMaps=$simulation?->getClimateBaseMaps() ?? [];
 
 		if($baseMaps===[]){
@@ -712,90 +712,90 @@ final class DebugViewerForm{
 		}else{
 			foreach($baseMaps as $year=>$map){
 				$climateCell=$map->get($x,$z);
-				$content.="\n§e".$tr("menu.debugviewer.year").": ".$year."§r\n";
-				$content.=$tr("menu.debugviewer.temperature").": ".$format($climateCell?->getTemperature())."\n";
-				$content.=$tr("menu.debugviewer.wind_coefficient").": ".$format($climateCell?->getWindCoefficient())."\n";
+				$content.="\n§e".$tr("year").": ".$year."§r\n";
+				$content.=$tr("temperature").": ".$format($climateCell?->getTemperature())."\n";
+				$content.=$tr("wind_coefficient").": ".$format($climateCell?->getWindCoefficient())."\n";
 			}
 		}
 
 		// Все сезонные карты
-		$content.="\n§l§6".$tr("menu.debugviewer.seasonal_maps")."§r\n";
+		$content.="\n§l§6".$tr("seasonal_maps")."§r\n";
 		$seasonalMaps=$simulation?->getClimateSeasonalMaps() ?? [];
 
 		if($seasonalMaps===[]){
 			$content.=$missing."\n";
 		}else{
 			foreach($seasonalMaps as $year=>$seasons){
-				$content.="\n§e".$tr("menu.debugviewer.year").": ".$year."§r\n";
+				$content.="\n§e".$tr("year").": ".$year."§r\n";
 				foreach($seasons as $season=>$map){
 					$climateCell=$map->get($x,$z);
-					$content.="\n".$tr("menu.debugviewer.season").": ".$season."\n";
-					$content.=$tr("menu.debugviewer.temperature").": ".$format($climateCell?->getTemperature())."\n";
-					$content.=$tr("menu.debugviewer.wind_coefficient").": ".$format($climateCell?->getWindCoefficient())."\n";
-					$content.=$tr("menu.debugviewer.wind_direction").": ".$format($climateCell?->getWindDirection())."\n";
+					$content.="\n".$tr("season").": ".$season."\n";
+					$content.=$tr("temperature").": ".$format($climateCell?->getTemperature())."\n";
+					$content.=$tr("wind_coefficient").": ".$format($climateCell?->getWindCoefficient())."\n";
+					$content.=$tr("wind_direction").": ".$format($climateCell?->getWindDirection())."\n";
 				}
 			}
 		}
 
 		// Все карты дня и ночи
-		$content.="\n§l§6".$tr("menu.debugviewer.day_night_maps")."§r\n";
+		$content.="\n§l§6".$tr("day_night_maps")."§r\n";
 		$dayNightMaps=$simulation?->getClimateDayNightMaps() ?? [];
 
 		if($dayNightMaps===[]){
 			$content.=$missing."\n";
 		}else{
 			foreach($dayNightMaps as $year=>$seasons){
-				$content.="\n§e".$tr("menu.debugviewer.year").": ".$year."§r\n";
+				$content.="\n§e".$tr("year").": ".$year."§r\n";
 				foreach($seasons as $season=>$times){
-					$content.="\n".$tr("menu.debugviewer.season").": ".$season."\n";
+					$content.="\n".$tr("season").": ".$season."\n";
 					foreach($times as $time=>$map){
 						$climateCell=$map->get($x,$z);
-						$content.="\n".$tr("menu.debugviewer.time").": ".$time."\n";
-						$content.=$tr("menu.debugviewer.temperature").": ".$format($climateCell?->getTemperature())."\n";
-						$content.=$tr("menu.debugviewer.wind_coefficient").": ".$format($climateCell!==null ? $climateCell->getWindSpeed()/30.0 : null)."\n";
-						$content.=$tr("menu.debugviewer.wind_speed").": ".$format($climateCell?->getWindSpeed())."\n";
-						$content.=$tr("menu.debugviewer.wind_direction").": ".$format($climateCell?->getWindDirection())."\n";
+						$content.="\n".$tr("time").": ".$time."\n";
+						$content.=$tr("temperature").": ".$format($climateCell?->getTemperature())."\n";
+						$content.=$tr("wind_coefficient").": ".$format($climateCell!==null ? $climateCell->getWindSpeed()/30.0 : null)."\n";
+						$content.=$tr("wind_speed").": ".$format($climateCell?->getWindSpeed())."\n";
+						$content.=$tr("wind_direction").": ".$format($climateCell?->getWindDirection())."\n";
 					}
 				}
 			}
 		}
 
 		// Все карты влажности
-		$content.="\n§l§6".$tr("menu.debugviewer.humidity_maps")."§r\n";
+		$content.="\n§l§6".$tr("humidity_maps")."§r\n";
 		$humidityMaps=$simulation?->getClimateHumidityMaps() ?? [];
 
 		if($humidityMaps===[]){
 			$content.=$missing."\n";
 		}else{
 			foreach($humidityMaps as $year=>$seasons){
-				$content.="\n§e".$tr("menu.debugviewer.year").": ".$year."§r\n";
+				$content.="\n§e".$tr("year").": ".$year."§r\n";
 				foreach($seasons as $season=>$map){
 					$humidityCell=$map->get($x,$z);
-					$content.=$tr("menu.debugviewer.season").": ".$season."\n";
-					$content.=$tr("menu.debugviewer.humidity").": ".$format($humidityCell?->getHumidity())."\n";
+					$content.=$tr("season").": ".$season."\n";
+					$content.=$tr("humidity").": ".$format($humidityCell?->getHumidity())."\n";
 				}
 			}
 		}
 
 		// Погодные явления в выбранной клетке
-		$content.="\n§l§6".$tr("menu.debugviewer.weather_phenomena")."§r\n";
+		$content.="\n§l§6".$tr("weather_phenomena")."§r\n";
 		$phenomena=$viewport->getPhenomenaAt($x,$z);
 
 		if($phenomena===[]){
 			$content.=$missing."\n";
 		}else{
-			$content.=$tr("menu.debugviewer.types").": ".implode(", ",$phenomena)."\n";
+			$content.=$tr("types").": ".implode(", ",$phenomena)."\n";
 
 			foreach($simulation?->getClimatePhenomenonRegions() ?? [] as $region){
 				if(!$region->hasCell($x,$z)){
 					continue;
 				}
-				$content.="\n".$tr("menu.debugviewer.region").": ".$format($region->getId())."\n";
-				$content.=$tr("menu.debugviewer.phenomenon").": ".$format($region->getPhenomenon())."\n";
-				$content.=$tr("menu.debugviewer.year").": ".$format($region->getYearType())."\n";
-				$content.=$tr("menu.debugviewer.season").": ".$format($region->getSeason())."\n";
-				$content.=$tr("menu.debugviewer.hemisphere").": ".$format($region->getHemisphere())."\n";
-				$content.=$tr("menu.debugviewer.region_cells").": ".$format($region->getTotalCells())."\n";
+				$content.="\n".$tr("region").": ".$format($region->getId())."\n";
+				$content.=$tr("phenomenon").": ".$format($region->getPhenomenon())."\n";
+				$content.=$tr("year").": ".$format($region->getYearType())."\n";
+				$content.=$tr("season").": ".$format($region->getSeason())."\n";
+				$content.=$tr("hemisphere").": ".$format($region->getHemisphere())."\n";
+				$content.=$tr("region_cells").": ".$format($region->getTotalCells())."\n";
 			}
 		}
 
@@ -814,9 +814,9 @@ final class DebugViewerForm{
 			}
 		);
 
-		$form->setTitle($tr("menu.debugviewer.sector").": ".$x."|".$z);
+		$form->setTitle($tr("sector").": ".$x."|".$z);
 		$form->setContent($content);
-		$form->addButton($tr("menu.buck"));
+		$form->addButton($t->get("menu.buck"));
 
 		$player->sendForm($form);
 	}
