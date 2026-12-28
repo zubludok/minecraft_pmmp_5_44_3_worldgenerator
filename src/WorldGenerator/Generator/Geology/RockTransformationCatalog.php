@@ -33,7 +33,7 @@ final class RockTransformationCatalog{
 			// e - Кремнистый
 			["type"=>"complex","from"=>"calcite_b",		"to"=>"tuff_c","conditions"=>["compression"=>["min"=>10.0]],"neighbours"=>["mode"=>"below","composition"=>["WATER"=>0.5]]],
 			
-			
+			// Базальт
 			["type"=>"direct","from"=>"tuff_a","to"=>"basalt_a",	"conditions"=>["stress"=>["min"=>4.0,"max"=>100.0],"compression"=>["min"=>5.0,"max"=>9.0]]],
 			["type"=>"direct","from"=>"tuff_a","to"=>"basalt_b",	"conditions"=>["stress"=>["min"=>4.0,"max"=>100.0],"compression"=>["min"=>10.0,"max"=>12.0]]],
 			["type"=>"direct","from"=>"tuff_b","to"=>"basalt_b",	"conditions"=>["stress"=>["min"=>5.0,"max"=>100.0],"compression"=>["min"=>13.0,"max"=>18.0]]],
@@ -45,11 +45,17 @@ final class RockTransformationCatalog{
 			["type"=>"direct","from"=>"tuff_e","to"=>"basalt_e",	"conditions"=>["stress"=>["min"=>10.0,"max"=>100.0],"compression"=>["min"=>32.0,"max"=>34.0]]],
 			["type"=>"direct","from"=>"tuff_e","to"=>"basalt_e",	"conditions"=>["stress"=>["min"=>10.0,"max"=>100.0],"compression"=>["min"=>35.0,"max"=>38.0]]],
 			
-			["type"=>"direct","from"=>"BASALT","to"=>"basalt_a",	"conditions"=>["stress"=>["min"=>2.0,"max"=>100.0],"compression"=>["min"=>1.0,"max"=>5.0]]],
-			["type"=>"direct","from"=>"BASALT","to"=>"basalt_b",	"conditions"=>["stress"=>["min"=>3.0,"max"=>100.0],"compression"=>["min"=>10.0,"max"=>11.0]]],
-			["type"=>"direct","from"=>"BASALT","to"=>"basalt_c",	"conditions"=>["stress"=>["min"=>4.0,"max"=>100.0],"compression"=>["min"=>12.0,"max"=>14.0]]],
-			["type"=>"direct","from"=>"BASALT","to"=>"basalt_d",	"conditions"=>["stress"=>["min"=>5.0,"max"=>100.0],"compression"=>["min"=>15.0,"max"=>20.0]]],
-			["type"=>"direct","from"=>"BASALT","to"=>"basalt_e",	"conditions"=>["stress"=>["min"=>6.0,"max"=>100.0],"compression"=>["min"=>30.0,"max"=>38.0]]]
+			
+			["type"=>"direct","from"=>"basalt_a","to"=>"granit_a",	"conditions"=>["stress"=>["min"=>40.0,"max"=>49.0],"compression"=>["min"=>1.0,"max"=>5.0]]],
+			["type"=>"direct","from"=>"basalt_a","to"=>"granit_b",	"conditions"=>["stress"=>["min"=>50.0,"max"=>59.0],"compression"=>["min"=>1.0,"max"=>5.0]]],
+			["type"=>"direct","from"=>"basalt_a","to"=>"granit_c",	"conditions"=>["stress"=>["min"=>60.0,"max"=>69.0],"compression"=>["min"=>1.0,"max"=>5.0]]],
+			["type"=>"direct","from"=>"basalt_b","to"=>"granit_d",	"conditions"=>["stress"=>["min"=>70.0,"max"=>79.0],"compression"=>["min"=>1.0,"max"=>5.0]]],
+			["type"=>"direct","from"=>"basalt_b","to"=>"granit_e",	"conditions"=>["stress"=>["min"=>80.0,"max"=>89.0],"compression"=>["min"=>1.0,"max"=>5.0]]],
+			["type"=>"direct","from"=>"basalt_c","to"=>"granit_f",	"conditions"=>["stress"=>["min"=>90.0,"max"=>99.0],"compression"=>["min"=>1.0,"max"=>5.0]]],
+			["type"=>"direct","from"=>"basalt_c","to"=>"granit_g",	"conditions"=>["stress"=>["min"=>100.0,"max"=>109.0],"compression"=>["min"=>1.0,"max"=>5.0]]],
+			["type"=>"direct","from"=>"basalt_c","to"=>"granit_h",	"conditions"=>["stress"=>["min"=>110.0,"max"=>149.0],"compression"=>["min"=>1.0,"max"=>5.0]]],
+			["type"=>"direct","from"=>"basalt_b","to"=>"granit_i",	"conditions"=>["stress"=>["min"=>150.0,"max"=>100.0],"compression"=>["min"=>1.0,"max"=>5.0]]],
+			["type"=>"direct","from"=>"BASALT","to"=>"basalt_b",	"conditions"=>["stress"=>["min"=>3.0,"max"=>100.0],"compression"=>["min"=>10.0,"max"=>11.0]]
 
 		];
 	}

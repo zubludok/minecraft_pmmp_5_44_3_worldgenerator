@@ -23,9 +23,9 @@ final class DebugViewerForm{
 	public static function send(WorldGenerator $plugin, Player $player): void{
         $manager = $plugin->getWorldGeneratorManager();
         $map = $manager->getDebugMassMap();
-
+		$t=$plugin->getTranslator($player);
         if($map === null){
-            $player->sendMessage("§l§cКарта ещё не сгенерирована.§r");
+            $player->sendMessage($t->get("menu.debugviewer.send1"));
             return;
         }
 
@@ -111,10 +111,14 @@ final class DebugViewerForm{
                         self::send($plugin, $player);
                         return;
 					
-                    case 105:	// Выбор года.
-						$viewport->nextYear();
-                        self::send($plugin, $player);
-                        return;
+					case 105:	// 2 этап: выбор предыдущего острова, на этапах климата выбор года.
+						if($stage===SimulationState::STAGE_ISLANDS){
+							$viewport->selectPreviousIsland();
+						}else{
+							$viewport->nextYear();
+						}
+						self::send($plugin,$player);
+						return;
 					
 					// Вторая колонка
 					case 106: // Завершить цикл
@@ -146,14 +150,10 @@ final class DebugViewerForm{
 						$mode = $viewport->getCurrentDisplayMode();
 						LegendForm::send($plugin, $player, $mode);
 						return;
-						
-					case 111:	// 2 этап: выбор предыдущего острова, на этапах климата выбор года.
-						if($stage===SimulationState::STAGE_ISLANDS){
-							$viewport->selectPreviousIsland();
-						}else{
-							$viewport->nextSeason();
-						}
-						self::send($plugin,$player);
+					
+					case 111: // Выбор сезона
+						$viewport->nextSeason();
+						self::send($plugin, $player);
 						return;
 						
 					// Третья колонка
@@ -177,21 +177,21 @@ final class DebugViewerForm{
 							$fragmentCount = $simulation->getObjectCount();
 							$manager = $plugin->getWorldGeneratorManager();
 							if(!$manager->startFormationStage($fragmentCount)){
-								$player->sendMessage("§l§cНе удалось запустить разделение на острова.");
+								$player->sendMessage($t->get("menu.debugviewer.send2"));
 								self::send($plugin, $player);
 								return;
 							}
 							$task = new FormationStageTask($plugin, $player);
 							self::$formationTasks[$name] = $plugin->getScheduler()->scheduleRepeatingTask($task, 1);
-							$plugin->getLogger()->info("Начато разделение массы на острова.");
+							$plugin->getLogger()->info($t->get("menu.debugviewer.send3"));
 							return;
 						}
 
 						if($stage === SimulationState::STAGE_ISLANDS){
 							if(!$manager->completeYearMapsStage()){
-								$player->sendMessage("§l§cНе удалось создать годовые климатические карты.");
+								$player->sendMessage($t->get("menu.debugviewer.send4"));
 							}else{
-								$player->sendMessage("§l§aЭтап 3: годовые климатические карты созданы.");
+								$player->sendMessage($t->get("menu.debugviewer.send5"));
 							}
 							self::send($plugin, $player);
 							return;
@@ -199,9 +199,9 @@ final class DebugViewerForm{
 
 						if($stage === SimulationState::STAGE_YEARS){
 							if(!$manager->completeSeasonalStage()){
-								$player->sendMessage("§l§cНе удалось создать сезонные климатические карты.");
+								$player->sendMessage($t->get("menu.debugviewer.send6"));
 							}else{
-								$player->sendMessage("§l§aЭтап 4: сезонные карты и влажность созданы.");
+								$player->sendMessage($t->get("menu.debugviewer.send7"));
 							}
 							self::send($plugin, $player);
 							return;
@@ -209,9 +209,9 @@ final class DebugViewerForm{
 						
 						if($stage === SimulationState::STAGE_SEASONS){
 							if(!$manager->completeDayNightStage()){
-								$player->sendMessage("§l§cНе удалось создать карты дня и ночи.");
+								$player->sendMessage($t->get("menu.debugviewer.send8"));
 							}else{
-								$player->sendMessage("§l§aЭтап 5: карты дня и ночи созданы.");
+								$player->sendMessage($t->get("menu.debugviewer.send9"));
 							}
 							self::send($plugin, $player);
 							return;
@@ -219,9 +219,9 @@ final class DebugViewerForm{
 						
 						if($stage === SimulationState::STAGE_DAY_NIGHT){
 							if(!$manager->completePhenomenaStage()){
-								$player->sendMessage("§l§cНе удалось создать карты явлений.");
+								$player->sendMessage($t->get("menu.debugviewer.send10"));
 							}else{
-								$player->sendMessage("§l§aЭтап 6: карты явлений созданы.");
+								$player->sendMessage($t->get("menu.debugviewer.send11"));
 							}
 							self::send($plugin, $player);
 							return;
@@ -359,9 +359,7 @@ final class DebugViewerForm{
 		// Сама форма
         $form->setTitle("Map Viewer Form");
 		
-        $form->setContent(
-			"§lКарта:".$map->getSizeX()."x".$map->getSizeZ()."§r Область: ". $viewport->getX()."/".$viewport->getEndX()."§r\n"	// Надо переделать
-		);
+        $form->setContent($t->get("menu.debugviewer.block3"));
 		// Рендер карты кнопками
 		for($localZ = 0; $localZ < 10; ++$localZ){
 			for($localX = 0; $localX < 10; ++$localX){
@@ -390,14 +388,15 @@ final class DebugViewerForm{
 			$form->addButton(""); // Заглушка
 		}
         $form->addButton("☐", 0, "textures/ui/arrow_f_l"); 		// Кнопка 104
-		if(in_array($stage, [ 									// Кнопка 105
-			SimulationState::STAGE_FORMATION,
-			SimulationState::STAGE_ISLANDS,
-		], true)){
+		if($stage===SimulationState::STAGE_ISLANDS){			// Кнопка 105
+			$form->addButton("☐",0,"textures/ui/prev_land"); // выбор предыдущего острова
+		}elseif(in_array($stage,[
+			SimulationState::STAGE_FORMATION
+		],true)){
 			$form->addButton(""); // Заглушка
 		}else{
-			$form->addButton("☐", 0, $yearTexture);	// Смена года
-		}
+			$form->addButton("☐",0,$yearTexture); // Выбор года
+		
 		// 2 колонка
 		if(in_array($stage, [									// Кнопка 106
 			SimulationState::STAGE_YEARS,
@@ -418,16 +417,16 @@ final class DebugViewerForm{
         $form->addButton("☐", 0, "textures/ui/xyc");			// Кнопка 108
         $form->addButton("☐", 0, $downTexture);					// Кнопка 109
         $form->addButton("☐", 0, $legendTexture);				// Кнопка 110
-		if($stage===SimulationState::STAGE_ISLANDS){			// Кнопка 111
-			$form->addButton("☐",0,"textures/ui/prev_land"); // выбор предыдущего острова
-		}elseif(in_array($stage,[
+		if(in_array($stage, [ 									// Кнопка 111
 			SimulationState::STAGE_FORMATION,
-			SimulationState::STAGE_YEARS
-		],true)){
+			SimulationState::STAGE_ISLANDS,
+			SimulationState::STAGE_YEARS,
+		], true)){
 			$form->addButton(""); // Заглушка
 		}else{
-			$form->addButton("☐",0,$seasonsTexture); // Выбор сезона
+			$form->addButton("☐", 0, $seasonsTexture);	// Смена сезона
 		}		
+		
 		// 3 колонка
 		if(in_array($stage, [ 									// Кнопка 112
 			SimulationState::STAGE_FORMATION,
@@ -468,7 +467,7 @@ final class DebugViewerForm{
 		}else{
 			$form->addButton("☐",0,$daynighttexture); // Выбор дня/ночи
 		}
-        $form->addButton("Назад");								// Кнопка 118
+        $form->addButton($t->get("menu.buck"));					// Кнопка 118
 		
         $player->sendForm($form);
     }
@@ -498,8 +497,8 @@ final class DebugViewerForm{
             }
         );
         $form->setTitle("Open Position Form");
-        $form->addSlider("X", 0, $viewport->getMaxX(), 1, $viewport->getX());
-        $form->addSlider("Z", 0, $viewport->getMaxZ(), 1, $viewport->getZ());
+        $form->addSlider($t->get("menu.debugviewer.position_x"),0,$viewport->getMaxX(),1,$viewport->getX());
+		$form->addSlider($t->get("menu.debugviewer.position_z"),0,$viewport->getMaxZ(),1,$viewport->getZ());
         $player->sendForm($form);
     }
 
@@ -536,26 +535,30 @@ final class DebugViewerForm{
 	
 	// Форма открытой клетки, тут вообще всё
 	private static function openCellDetails(WorldGenerator $plugin,Player $player,int $x,int $z): void{
-		$viewport = self::$viewports[$player->getName()] ?? null;
-		if($viewport === null){
-			self::send($plugin, $player);
+		$t=$plugin->getTranslator($player);
+		$tr=static fn(string $key): string=>$t->get("menu.debugviewer.detail.".$key);
+
+		$viewport=self::$viewports[$player->getName()] ?? null;
+		if($viewport===null){
+			self::send($plugin,$player);
 			return;
 		}
-		$cell = $viewport->getCell($x, $z);
-		if($cell === null){
+		$cell=$viewport->getCell($x,$z);
+		if($cell===null){
 			return;
 		}
-		$simulation = $plugin->getWorldGeneratorManager()->getSimulationState();
-		$missing = "Информация отсутствует";
-		$format = static function(mixed $value, int $precision = 2) use($missing): string{
-			if($value === null){
+
+		$simulation=$plugin->getWorldGeneratorManager()->getSimulationState();
+		$missing=$tr("missing");
+		$format=static function(mixed $value,int $precision=2) use($missing,$tr): string{
+			if($value===null){
 				return $missing;
 			}
 			if(is_bool($value)){
-				return $value ? "Да" : "Нет";
+				return $value ? $tr("yes") : $tr("no");
 			}
 			if(is_int($value) || is_float($value)){
-				return (string) round((float) $value, $precision);
+				return (string) round((float) $value,$precision);
 			}
 			if($value instanceof \BackedEnum){
 				return (string) $value->value;
@@ -568,55 +571,58 @@ final class DebugViewerForm{
 			}
 			return $missing;
 		};
-		$content = "";
+
+		$content="";
 
 		// Координаты
-		$content .= "§l§6Координаты§r\n";
-		$content .= "X: ".$x."\n";
-		$content .= "Z: ".$z."\n";
+		$content.="§l§6".$tr("coordinates")."§r\n";
+		$content.=$tr("x").": ".$x."\n";
+		$content.=$tr("z").": ".$z."\n";
 
 		// Этап симуляции
-		$stageName = match($simulation?->getStage()){
-			SimulationState::STAGE_FORMATION => "Формирование",
-			SimulationState::STAGE_ISLANDS => "Формирование островов",
-			SimulationState::STAGE_YEARS => "Годовые карты",
-			SimulationState::STAGE_SEASONS => "Сезонные карты",
-			SimulationState::STAGE_DAY_NIGHT => "День и ночь",
-			SimulationState::STAGE_PHENOMENA => "Погодные явления",
-			default => $missing,
+		$stageName=match($simulation?->getStage()){
+			SimulationState::STAGE_FORMATION=>$tr("stage.formation"),
+			SimulationState::STAGE_ISLANDS=>$tr("stage.islands"),
+			SimulationState::STAGE_YEARS=>$tr("stage.years"),
+			SimulationState::STAGE_SEASONS=>$tr("stage.seasons"),
+			SimulationState::STAGE_DAY_NIGHT=>$tr("stage.day_night"),
+			SimulationState::STAGE_PHENOMENA=>$tr("stage.phenomena"),
+			default=>$missing,
 		};
 
-		$content .= "\n§l§6Симуляция§r\n";
-		$content .= "Этап: ".$stageName."\n";
-		$content .= "Цикл: ".$format($simulation?->getCycle())."\n";
-		$content .= "Шаг: ".$format($simulation?->getStep())."\n";
-		$content .= "Всего шагов: ".$format($simulation?->getTotalSteps())."\n";
+		$content.="\n§l§6".$tr("simulation")."§r\n";
+		$content.=$tr("stage").": ".$stageName."\n";
+		$content.=$tr("cycle").": ".$format($simulation?->getCycle())."\n";
+		$content.=$tr("step").": ".$format($simulation?->getStep())."\n";
+		$content.=$tr("total_steps").": ".$format($simulation?->getTotalSteps())."\n";
 
 		// Масса и формирование
-		$content .= "\n§l§6Масса и формирование§r\n";
-		$content .= "Плотность: ".$format($cell->getDensity())."\n";
-		$content .= "Вес: ".$format($cell->getWeight())."\n";
-		$content .= "Количество материала: ".$format($cell->getMaterialAmount())."\n";
-		$content .= "ID острова: ".$format($cell->getFragmentId())."\n";
-		$content .= "Суша: ".$format($cell->isLand())."\n";
-		$formation = $cell->getFormationState();
-		$content .= "Напряжение: ".$format($formation->getStress())."\n";
-		$content .= "Деформация: ".$format($formation->getDeformation())."\n";
-		$content .= "Перераспределения: ".$format($formation->getRedistributionCount())."\n";
+		$content.="\n§l§6".$tr("mass_formation")."§r\n";
+		$content.=$tr("density").": ".$format($cell->getDensity())."\n";
+		$content.=$tr("weight").": ".$format($cell->getWeight())."\n";
+		$content.=$tr("material_amount").": ".$format($cell->getMaterialAmount())."\n";
+		$content.=$tr("island_id").": ".$format($cell->getFragmentId())."\n";
+		$content.=$tr("land").": ".$format($cell->isLand())."\n";
+
+		$formation=$cell->getFormationState();
+		$content.=$tr("stress").": ".$format($formation->getStress())."\n";
+		$content.=$tr("deformation").": ".$format($formation->getDeformation())."\n";
+		$content.=$tr("redistribution_count").": ".$format($formation->getRedistributionCount())."\n";
 
 		// Слои
-		$content.="\n§l§6Слои§r\n";
+		$content.="\n§l§6".$tr("layers")."§r\n";
 		$layers=$cell->getLayers();
-		// Технический слой 
+
+		// Технический слой
 		$phenomena=$cell->getTechnicalLayer()->getPhenomena();
-		$content.="\n§eТехнический слой§r\n";
-		$content.="Событий: ".count($phenomena)."\n";
+		$content.="\n§e".$tr("technical_layer")."§r\n";
+		$content.=$tr("events_count").": ".count($phenomena)."\n";
 
 		if($phenomena===[]){
 			$content.=$missing."\n";
 		}else{
 			foreach($phenomena as $index=>$phenomenon){
-				$content.="\n§6Событие ".($index+1)."§r\n";
+				$content.="\n§6".$tr("event")." ".($index+1)."§r\n";
 				foreach($phenomenon as $key=>$value){
 					if(is_array($value)){
 						$value=json_encode($value,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
@@ -630,168 +636,176 @@ final class DebugViewerForm{
 			$content.=$missing."\n";
 		}else{
 			foreach($layers as $index=>$layer){
-				$content.="\n§eСлой ".($index+1)."§r\n";
-				$content.="Общая масса: ".$format($layer->getTotalMass())."\n";
-				$content.="Твёрдая масса: ".$format($layer->getSolidMass())."\n";
-				$content.="Масса воды: ".$format($layer->getWaterMass())."\n";
-				$content.="Масса пустоты: ".$format($layer->getEmptyMass())."\n";
-				$content.="Вес: ".$format($layer->getWeight())."\n";
-				$content.="Сжатие: ".$format($layer->getCompression())."\n";
-				$content.="Компоненты:\n";
+				$content.="\n§e".$tr("layer")." ".($index+1)."§r\n";
+				$content.=$tr("total_mass").": ".$format($layer->getTotalMass())."\n";
+				$content.=$tr("solid_mass").": ".$format($layer->getSolidMass())."\n";
+				$content.=$tr("water_mass").": ".$format($layer->getWaterMass())."\n";
+				$content.=$tr("empty_mass").": ".$format($layer->getEmptyMass())."\n";
+				$content.=$tr("weight").": ".$format($layer->getWeight())."\n";
+				$content.=$tr("compression").": ".$format($layer->getCompression())."\n";
+				$content.=$tr("components").":\n";
 
 				foreach($layer->getComponents() as $component){
 					$content.="  ".$component->getRock()->getId().": ".$format($component->getMass())."\n";
-					$content.="  Доля: ".$format($layer->getComponentShare($component->getRock()->getId())*100)."%\n";
+					$content.="  ".$tr("share").": ".$format($layer->getComponentShare($component->getRock()->getId())*100)."%\n";
 				}
 			}
 		}
 
 		// Структуры
-		$content .= "\n§l§6Структуры§r\n";
-		$structures = $cell->getStructures();
-		if($structures === []){
-			$content .= $missing."\n";
+		$content.="\n§l§6".$tr("structures")."§r\n";
+		$structures=$cell->getStructures();
+
+		if($structures===[]){
+			$content.=$missing."\n";
 		}else{
 			foreach($structures as $structure){
-				$content .= "\nID: ".$format($structure->getId())."\n";
-				$content .= "Тип: ".$format($structure->getType())."\n";
-				$neighbours = $cell->getStructureNeighbours($structure->getId());
-				if($neighbours === []){
-					$content .= "Соседи: ".$missing."\n";
+				$content.="\n".$tr("id").": ".$format($structure->getId())."\n";
+				$content.=$tr("type").": ".$format($structure->getType())."\n";
+
+				$neighbours=$cell->getStructureNeighbours($structure->getId());
+				if($neighbours===[]){
+					$content.=$tr("neighbours").": ".$missing."\n";
 				}else{
-					$neighbourNames = [];
+					$neighbourNames=[];
 					foreach($neighbours as $neighbour){
-						$neighbourNames[] = "(".$neighbour[0].", ".$neighbour[1].")";
+						$neighbourNames[]="(".$neighbour[0].", ".$neighbour[1].")";
 					}
-					$content .= "Соседи: ".implode(", ", $neighbourNames)."\n";
+					$content.=$tr("neighbours").": ".implode(", ",$neighbourNames)."\n";
 				}
 			}
 		}
 
 		// Ландшафт
-		$content .= "\n§l§6Ландшафт§r\n";
-		$landscape = $simulation?->getClimateLandscapeMap()?->get($x, $z);
-		$content .= "Высота поверхности: ".$format($landscape?->getSurfaceHeight())."\n";
-		$content .= "Вода: ".$format($landscape?->isWater())."\n";
-		$content .= "Гора: ".$format($landscape?->isMountain())."\n";
-		$content .= "Относительная высота: ".$format($landscape?->getRelativeHeight())."\n";
-		$content .= "Перепад высоты: ".$format($landscape?->getHeightDifference())."\n";
-		$content .= "Порода поверхности: ".$format($landscape?->getSurfaceRockId())."\n";
-		$content .= "Тип климата: ".$format($landscape?->getClimateType())."\n";
+		$content.="\n§l§6".$tr("landscape")."§r\n";
+		$landscape=$simulation?->getClimateLandscapeMap()?->get($x,$z);
+		$content.=$tr("surface_height").": ".$format($landscape?->getSurfaceHeight())."\n";
+		$content.=$tr("water").": ".$format($landscape?->isWater())."\n";
+		$content.=$tr("mountain").": ".$format($landscape?->isMountain())."\n";
+		$content.=$tr("relative_height").": ".$format($landscape?->getRelativeHeight())."\n";
+		$content.=$tr("height_difference").": ".$format($landscape?->getHeightDifference())."\n";
+		$content.=$tr("surface_rock").": ".$format($landscape?->getSurfaceRockId())."\n";
+		$content.=$tr("climate_type").": ".$format($landscape?->getClimateType())."\n";
 
 		// Отдельная температурная карта
-		$content .= "\n§l§6Базовая температурная карта§r\n";
-		$temperatureCell = $simulation?->getClimateTemperatureMap()?->get($x, $z);
-		$content .= "Температура: ".$format($temperatureCell?->getTemperature())."\n";
-		
+		$content.="\n§l§6".$tr("base_temperature_map")."§r\n";
+		$temperatureCell=$simulation?->getClimateTemperatureMap()?->get($x,$z);
+		$content.=$tr("temperature").": ".$format($temperatureCell?->getTemperature())."\n";
+
 		// Все годовые карты
-		$content .= "\n§l§6Годовые карты§r\n";
-		$baseMaps = $simulation?->getClimateBaseMaps() ?? [];
-		if($baseMaps === []){
-			$content .= $missing."\n";
+		$content.="\n§l§6".$tr("yearly_maps")."§r\n";
+		$baseMaps=$simulation?->getClimateBaseMaps() ?? [];
+
+		if($baseMaps===[]){
+			$content.=$missing."\n";
 		}else{
-			foreach($baseMaps as $year => $map){
-				$climateCell = $map->get($x, $z);
-				$content .= "\n§eГод: ".$year."§r\n";
-				$content .= "Температура: ".$format($climateCell?->getTemperature())."\n";
-				$content .= "Коэффициент ветра: ".$format($climateCell?->getWindCoefficient())."\n";
+			foreach($baseMaps as $year=>$map){
+				$climateCell=$map->get($x,$z);
+				$content.="\n§e".$tr("year").": ".$year."§r\n";
+				$content.=$tr("temperature").": ".$format($climateCell?->getTemperature())."\n";
+				$content.=$tr("wind_coefficient").": ".$format($climateCell?->getWindCoefficient())."\n";
 			}
 		}
 
 		// Все сезонные карты
-		$content .= "\n§l§6Сезонные карты§r\n";
-		$seasonalMaps = $simulation?->getClimateSeasonalMaps() ?? [];
-		if($seasonalMaps === []){
-			$content .= $missing."\n";
+		$content.="\n§l§6".$tr("seasonal_maps")."§r\n";
+		$seasonalMaps=$simulation?->getClimateSeasonalMaps() ?? [];
+
+		if($seasonalMaps===[]){
+			$content.=$missing."\n";
 		}else{
-			foreach($seasonalMaps as $year => $seasons){
-				$content .= "\n§eГод: ".$year."§r\n";
-				foreach($seasons as $season => $map){
-					$climateCell = $map->get($x, $z);
-					$content .= "\nСезон: ".$season."\n";
-					$content .= "Температура: ".$format($climateCell?->getTemperature())."\n";
-					$content .= "Коэффициент ветра: ".$format($climateCell?->getWindCoefficient())."\n";
-					$content .= "Направление ветра: ".$format($climateCell?->getWindDirection())."\n";
+			foreach($seasonalMaps as $year=>$seasons){
+				$content.="\n§e".$tr("year").": ".$year."§r\n";
+				foreach($seasons as $season=>$map){
+					$climateCell=$map->get($x,$z);
+					$content.="\n".$tr("season").": ".$season."\n";
+					$content.=$tr("temperature").": ".$format($climateCell?->getTemperature())."\n";
+					$content.=$tr("wind_coefficient").": ".$format($climateCell?->getWindCoefficient())."\n";
+					$content.=$tr("wind_direction").": ".$format($climateCell?->getWindDirection())."\n";
 				}
 			}
 		}
 
 		// Все карты дня и ночи
-		$content .= "\n§l§6Карты дня и ночи§r\n";
-		$dayNightMaps = $simulation?->getClimateDayNightMaps() ?? [];
-		if($dayNightMaps === []){
-			$content .= $missing."\n";
+		$content.="\n§l§6".$tr("day_night_maps")."§r\n";
+		$dayNightMaps=$simulation?->getClimateDayNightMaps() ?? [];
+
+		if($dayNightMaps===[]){
+			$content.=$missing."\n";
 		}else{
-			foreach($dayNightMaps as $year => $seasons){
-				$content .= "\n§eГод: ".$year."§r\n";
-				foreach($seasons as $season => $times){
-					$content .= "\nСезон: ".$season."\n";
-					foreach($times as $time => $map){
-						$climateCell = $map->get($x, $z);
-						$content .= "\nВремя: ".$time."\n";
-						$content .= "Температура: ".$format($climateCell?->getTemperature())."\n";
-						$content .= "Коэффициент ветра: ".$format($climateCell !== null ? $climateCell->getWindSpeed() / 30.0 : null)."\n";
-						$content .= "Скорость ветра: ".$format($climateCell?->getWindSpeed())."\n";
-						$content .= "Направление ветра: ".$format($climateCell?->getWindDirection())."\n";
+			foreach($dayNightMaps as $year=>$seasons){
+				$content.="\n§e".$tr("year").": ".$year."§r\n";
+				foreach($seasons as $season=>$times){
+					$content.="\n".$tr("season").": ".$season."\n";
+					foreach($times as $time=>$map){
+						$climateCell=$map->get($x,$z);
+						$content.="\n".$tr("time").": ".$time."\n";
+						$content.=$tr("temperature").": ".$format($climateCell?->getTemperature())."\n";
+						$content.=$tr("wind_coefficient").": ".$format($climateCell!==null ? $climateCell->getWindSpeed()/30.0 : null)."\n";
+						$content.=$tr("wind_speed").": ".$format($climateCell?->getWindSpeed())."\n";
+						$content.=$tr("wind_direction").": ".$format($climateCell?->getWindDirection())."\n";
 					}
 				}
 			}
 		}
 
 		// Все карты влажности
-		$content .= "\n§l§6Карты влажности§r\n";
-		$humidityMaps = $simulation?->getClimateHumidityMaps() ?? [];
-		if($humidityMaps === []){
-			$content .= $missing."\n";
+		$content.="\n§l§6".$tr("humidity_maps")."§r\n";
+		$humidityMaps=$simulation?->getClimateHumidityMaps() ?? [];
+
+		if($humidityMaps===[]){
+			$content.=$missing."\n";
 		}else{
-			foreach($humidityMaps as $year => $seasons){
-				$content .= "\n§eГод: ".$year."§r\n";
-				foreach($seasons as $season => $map){
-					$humidityCell = $map->get($x, $z);
-					$content .= "Сезон: ".$season."\n";
-					$content .= "Влажность: ".$format($humidityCell?->getHumidity())."\n";
+			foreach($humidityMaps as $year=>$seasons){
+				$content.="\n§e".$tr("year").": ".$year."§r\n";
+				foreach($seasons as $season=>$map){
+					$humidityCell=$map->get($x,$z);
+					$content.=$tr("season").": ".$season."\n";
+					$content.=$tr("humidity").": ".$format($humidityCell?->getHumidity())."\n";
 				}
 			}
 		}
 
 		// Погодные явления в выбранной клетке
-		$content .= "\n§l§6Погодные явления§r\n";
-		$phenomena = $viewport->getPhenomenaAt($x, $z);
-		if($phenomena === []){
-			$content .= $missing."\n";
+		$content.="\n§l§6".$tr("weather_phenomena")."§r\n";
+		$phenomena=$viewport->getPhenomenaAt($x,$z);
+
+		if($phenomena===[]){
+			$content.=$missing."\n";
 		}else{
-			$content .= "Типы: ".implode(", ", $phenomena)."\n";
+			$content.=$tr("types").": ".implode(", ",$phenomena)."\n";
+
 			foreach($simulation?->getClimatePhenomenonRegions() ?? [] as $region){
-				if(!$region->hasCell($x, $z)){
+				if(!$region->hasCell($x,$z)){
 					continue;
 				}
-				$content .= "\nРегион: ".$format($region->getId())."\n";
-				$content .= "Явление: ".$format($region->getPhenomenon())."\n";
-				$content .= "Год: ".$format($region->getYearType())."\n";
-				$content .= "Сезон: ".$format($region->getSeason())."\n";
-				$content .= "Полушарие: ".$format($region->getHemisphere())."\n";
-				$content .= "Клеток в регионе: ".$format($region->getTotalCells())."\n";
+				$content.="\n".$tr("region").": ".$format($region->getId())."\n";
+				$content.=$tr("phenomenon").": ".$format($region->getPhenomenon())."\n";
+				$content.=$tr("year").": ".$format($region->getYearType())."\n";
+				$content.=$tr("season").": ".$format($region->getSeason())."\n";
+				$content.=$tr("hemisphere").": ".$format($region->getHemisphere())."\n";
+				$content.=$tr("region_cells").": ".$format($region->getTotalCells())."\n";
 			}
 		}
 
 		// Кнопка возврата
-		$form = new SimpleForm(
-			function(Player $player, ?int $data) use($plugin): void{
-				if($data !== 0){
+		$form=new SimpleForm(
+			function(Player $player,?int $data) use($plugin): void{
+				if($data!==0){
 					return;
 				}
 				FormNavigator::open(
 					$player,
 					function(Player $player) use($plugin): void{
-						self::send($plugin, $player);
+						self::send($plugin,$player);
 					}
 				);
 			}
 		);
-		
-		$form->setTitle("Сектор: ".$x."|".$z);
+
+		$form->setTitle($tr("sector").": ".$x."|".$z);
 		$form->setContent($content);
-		$form->addButton("Назад");
+		$form->addButton($tr("back"));
 
 		$player->sendForm($form);
 	}
@@ -822,18 +836,13 @@ final class DebugViewerForm{
 				self::openCellDetails($plugin, $player, $x, $z);
 			}
 		);
-		$form->setTitle("Открыть клетку");
-		$form->addSlider("Координата X",0,$maxX,1,min($viewport->getX(), $maxX));
-		$form->addSlider("Координата Z",0,$maxZ,1,min($viewport->getZ(), $maxZ));
+		$form->setTitle("Open Cell");
+		$form->addSlider($t->get("menu.debugviewer.position_x"),0,$maxX,1,min($viewport->getX(),$maxX));
+		$form->addSlider($t->get("menu.debugviewer.position_z"),0,$maxZ,1,min($viewport->getZ(),$maxZ));
 		$player->sendForm($form);
 	}
 	
-	private static function handleMovementButton(
-		WorldGenerator $plugin,
-		Player $player,
-		int $directionX,
-		int $directionZ
-	): void{
+	private static function handleMovementButton(WorldGenerator $plugin,Player $player,int $directionX,int $directionZ): void{
 		$viewport=self::$viewports[$player->getName()]??null;
 		$simulation=$plugin->getWorldGeneratorManager()->getSimulationState();
 		if($viewport===null || $simulation===null){

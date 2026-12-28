@@ -70,30 +70,30 @@ final class AdditionalGenerationForm extends BaseForm{
 
 		$form->setTitle("Additional Generation Form");
 		$form->addLabel($t->get("menu.additionalgeneration.addlabel1"));
-		
+
 		$form->addSlider($t->get("menu.additionalgeneration.addslider1"),0,50,1,$generator->getMountainRangesPercent());
 		$form->addSlider($t->get("menu.additionalgeneration.addslider2"),0,50,1,$generator->getCapesPercent());
 		$form->addSlider($t->get("menu.additionalgeneration.addslider3"),0,50,1,$generator->getBasinsPercent());
-		
-		$form->addSlider("Высота первоначального слоя базальта",0,100,1,$settings->getInitialBasaltHeight());
-		$form->addSlider("Высота земли относительно уровня воды",-50,50,1,$settings->getGroundHeightOffset());
-		
-		$form->addToggle("Включить начальный спавн органики",$settings->isOrganicSpawnEnabled());
-		$form->addToggle("Включить респавн органики каждый ход",$settings->isOrganicRespawnEnabled());
 
-		$form->addToggle("§lВключить щитовой вулкан",$settings->isShieldEnabled());
-		$form->addSlider("§lПорог срабатывания по высоте сектора",0,10,1,(int)$settings->getShieldMassThreshold());
-		$form->addSlider("§lМасса выбрасываемого базальта",0,200,20,(int)$settings->getShieldBasaltMass());
-		$form->addSlider("§lМинералы",0,10,1,(int)$settings->getShieldMineralsAmount());
-		$form->addSlider("§lЧерные металлы",0,10,1,(int)$settings->getShieldFerrousAmount());
-		$form->addSlider("§lБлагородные металлы",0,10,1,(int)$settings->getShieldPreciousAmount());
+		$form->addSlider($t->get("menu.additionalgeneration.addslider4"),0,100,1,$settings->getInitialBasaltHeight());
+		$form->addSlider($t->get("menu.additionalgeneration.addslider5"),-50,50,1,$settings->getGroundHeightOffset());
 
-		$form->addToggle("§lВключить стратовулкан",$settings->isStratovolcanoEnabled());
-		$form->addSlider("§lПорог срабатывания по стрессу",100,500,50,(int)$settings->getStratovolcanoStressThreshold());
-		$form->addSlider("§lМасса выбрасываемого базальта",0,200,20,(int)$settings->getStratoBasaltMass());
-		$form->addSlider("§lМинералы",0,10,1,(int)$settings->getStratoMineralsAmount());
-		$form->addSlider("§lЧерные металлы",0,10,1,(int)$settings->getStratoFerrousAmount());
-		$form->addSlider("§lБлагородные металлы",0,10,1,(int)$settings->getStratoPreciousAmount());
+		$form->addToggle($t->get("menu.additionalgeneration.toggle1"),$settings->isOrganicSpawnEnabled());
+		$form->addToggle($t->get("menu.additionalgeneration.toggle2"),$settings->isOrganicRespawnEnabled());
+
+		$form->addToggle($t->get("menu.additionalgeneration.toggle3"),$settings->isShieldEnabled());
+		$form->addSlider($t->get("menu.additionalgeneration.slider1"),0,10,1,(int)$settings->getShieldMassThreshold());
+		$form->addSlider($t->get("menu.additionalgeneration.slider2"),0,200,20,(int)$settings->getShieldBasaltMass());
+		$form->addSlider($t->get("menu.additionalgeneration.slider3"),0,10,1,(int)$settings->getShieldMineralsAmount());
+		$form->addSlider($t->get("menu.additionalgeneration.slider4"),0,10,1,(int)$settings->getShieldFerrousAmount());
+		$form->addSlider($t->get("menu.additionalgeneration.slider5"),0,10,1,(int)$settings->getShieldPreciousAmount());
+
+		$form->addToggle($t->get("menu.additionalgeneration.toggle4"),$settings->isStratovolcanoEnabled());
+		$form->addSlider($t->get("menu.additionalgeneration.slider6"),100,500,50,(int)$settings->getStratovolcanoStressThreshold());
+		$form->addSlider($t->get("menu.additionalgeneration.slider7"),0,200,20,(int)$settings->getStratoBasaltMass());
+		$form->addSlider($t->get("menu.additionalgeneration.slider8"),0,10,1,(int)$settings->getStratoMineralsAmount());
+		$form->addSlider($t->get("menu.additionalgeneration.slider9"),0,10,1,(int)$settings->getStratoFerrousAmount());
+		$form->addSlider($t->get("menu.additionalgeneration.slider10"),0,10,1,(int)$settings->getStratoPreciousAmount());
 
 		$player->sendForm($form);
 	}
