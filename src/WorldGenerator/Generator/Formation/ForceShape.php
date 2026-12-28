@@ -60,6 +60,15 @@ final class ForceShape{
         $this->cells=array_values(array_filter($this->cells,static fn(array $cell): bool => !isset($remove[$cell[0].":".$cell[1]])));
         $this->rebuildIndex();
     }
+	
+	public function addCell(int $localX,int $localZ): bool{
+		if($this->contains($localX,$localZ)){
+			return false;
+		}
+		$this->cells[]=[$localX,$localZ];
+		$this->rebuildIndex();
+		return true;
+	}
 
     private function rebuildIndex(): void{
         $this->cellIndex=[];

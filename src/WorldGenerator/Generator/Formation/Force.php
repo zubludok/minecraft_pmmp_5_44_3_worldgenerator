@@ -254,6 +254,43 @@ final class Force{
 		return isset($this->mapCellIndex[$x.":".$z]);
 	}
 	
+	// Добавляет клетку карты в активную форму Force.
+	public function addMapCell(int $x,int $z,MassMap $map): bool{
+		if($map->get($x,$z)===null || $this->containsMapCell($x,$z,$map)){
+			return false;
+		}
+		$localX=$x-$this->x;
+		$halfSize=$map->getSizeX()/2;
+		if($localX>$halfSize){
+			$localX-=$map->getSizeX();
+		}elseif($localX<-$halfSize){
+			$localX+=$map->getSizeX();
+		}
+		$localZ=$z-$this->z;
+		if(!$this->shape->addCell($localX,$localZ)){
+			return false;
+		}
+		$this->mapCellIndexKey=null;
+		return true;
+	}
+
+	// Убирает клетку карты из активной формы Force.
+	public function removeMapCell(int $x,int $z,MassMap $map): bool{
+		if(!$this->containsMapCell($x,$z,$map)){
+			return false;
+		}
+		foreach($this->shape->getCells() as $cell){
+			$mapX=$this->wrapX($this->x+$cell[0],$map->getSizeX());
+			$mapZ=$this->z+$cell[1];
+			if($mapX===$x && $mapZ===$z){
+				$this->shape->removeCells([$cell]);
+				$this->mapCellIndexKey=null;
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public function getLastMovement(): MovementVector{return $this->lastMovement;}	// Возвращает вектор движения, использованный на последнем шаге.
 	
 	// @return MassCell[]

@@ -799,23 +799,44 @@ final class DebugViewerForm{
 			}
 		}
 
-		// Кнопка возврата
+		// Кнопки управления Force и возврата.
+		$canEditForce=$simulation?->getStage()===SimulationState::STAGE_FORMATION;
+		$forceContains=$canEditForce && $simulation->getForce()->containsMapCell($x,$z,$simulation->getMap());
 		$form=new SimpleForm(
-			function(Player $player,?int $data) use($plugin): void{
-				if($data!==0){
+			function(Player $player,?int $data) use($plugin,$x,$z,$canEditForce): void{
+				if($data===null){
 					return;
 				}
-				FormNavigator::open(
-					$player,
-					function(Player $player) use($plugin): void{
-						self::send($plugin,$player);
+				if($canEditForce && $data===0){
+					$manager=$plugin->getWorldGeneratorManager();
+					$simulation=$manager->getSimulationState();
+					if($simulation!==null && $simulation->getStage()===SimulationState::STAGE_FORMATION){
+						$map=$simulation->getMap();
+						$force=$simulation->getForce();
+						if($force->containsMapCell($x,$z,$map)){
+							$changed=$force->removeMapCell($x,$z,$map);
+						}else{
+							$changed=$force->addMapCell($x,$z,$map);
+						}
+						if($changed){
+							$manager->persistSimulationState();
+						}
 					}
-				);
+					self::openCellDetails($plugin,$player,$x,$z);
+					return;
+				}
+				if($data!==($canEditForce?1:0)){
+					return;
+				}
+				FormNavigator::open($player,function(Player $player) use($plugin): void{self::send($plugin,$player);});
 			}
 		);
-
 		$form->setTitle($tr("sector").": ".$x."|".$z);
 		$form->setContent($content);
+		if($canEditForce){
+			$form->addButton($forceContains ? $tr("detail.force_remove") : $tr("detail.force_add"));
+		}
+
 		$form->addButton($t->get("menu.buck"));
 
 		$player->sendForm($form);
