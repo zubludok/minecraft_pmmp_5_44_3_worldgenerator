@@ -87,13 +87,8 @@ final class MaterialHeightPass extends AbstractLandscapePass{
                 }
                 $totalColumnHeight+=$layerHeight;
             }
-            $surfaceHeight=min($context->getWorldHeight()-1,(int)ceil($context->getFoundationHeight($x,$z)+$totalColumnHeight));
-            $context->setColumn(
-                $x,
-                $z,
-                $column,
-                $surfaceHeight
-            );
+            $surfaceHeight=min(LandscapeAnalysisContext::MAX_BLOCK_Y,$context->getWorldHeight()-1,(int)ceil($context->getFoundationHeight($x,$z)+$totalColumnHeight));
+			$context->setColumn($x,$z,$column,$surfaceHeight);
         }
     }
 

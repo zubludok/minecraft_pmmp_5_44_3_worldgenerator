@@ -81,7 +81,8 @@ final class LavaFoundationPass extends AbstractLandscapePass{
         $lavaBlock=VanillaBlocks::LAVA();
         $airBlock=VanillaBlocks::AIR();
 
-        $maxY=$context->getWorldHeight()-1;
+        // TEMPORARY STUB: ограничение высоты базового основания.
+		$maxY=min($context->getWorldHeight()-1,LandscapeAnalysisContext::MAX_BLOCK_Y);
 
         for($x=0;$x<16;++$x){
             $worldX=$startX+$x;

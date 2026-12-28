@@ -26,6 +26,9 @@ final class LandscapeAnalysisContext{
 	private array $foundation=[];
 	
 	public const FOUNDATION_CELL_SIZE=4;
+
+	// TEMPORARY STUB: временное ограничение максимальной высоты генерации.
+	public const MAX_BLOCK_Y=256;
 	
     public function __construct(array $formation,int $worldHeight){
         $this->formation=$formation;

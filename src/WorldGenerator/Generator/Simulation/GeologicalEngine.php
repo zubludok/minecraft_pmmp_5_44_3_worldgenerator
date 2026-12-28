@@ -195,18 +195,22 @@ final class GeologicalEngine{
 			if(!$layer instanceof \WorldGenerator\Generator\Geology\RockLayer)continue;
 			$layer->setCompression(0.0);
 			if(!$layer->isSolid() || $layer->isEmpty())continue;
-			$strength=$layer->getWeightedProperty(
-				static fn($rock):float=>$rock->getStrength()
-			);
+			$strength=$layer->getWeightedProperty(static fn($rock):float=>$rock->getStrength());
 			if($strength<=0.0)continue;
 			$amountAbove=0.0;
+			$hasEmptyAbove=false;
 			for($i=$index+1;$i<$count;$i++){
 				$above=$layers[$i];
-				if($above->isEmpty())break;
+				if($above->isEmpty()){
+					$hasEmptyAbove=true;
+					continue;
+				}
 				$amountAbove+=$above->getTotalMass();
 			}
 			if($amountAbove<=0.0)continue;
-			$compression=$amountAbove*$strength;
+			// Пустота над слоем ослабляет передачу давления вдвое.
+			$attenuation=$hasEmptyAbove?0.5:1.0;
+			$compression=$amountAbove*$strength*$attenuation;
 			$layer->setCompression(max(0.01,round($compression,2)));
 		}
 	}

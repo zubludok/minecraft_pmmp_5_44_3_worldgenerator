@@ -82,7 +82,8 @@ final class BlockPlacementPass extends AbstractLandscapePass{
         $startZ=$chunkZ*self::CHUNK_SIZE;
         $endX=$startX+self::CHUNK_SIZE-1;
         $endZ=$startZ+self::CHUNK_SIZE-1;
-        $worldMaxY=$context->getWorldHeight()-1;
+        // TEMPORARY STUB: запрещаем размещение блоков выше Y=200.
+		$worldMaxY=min($context->getWorldHeight()-1,LandscapeAnalysisContext::MAX_BLOCK_Y);
         foreach($fragments as $entry){
             $fragment=$entry["fragment"];
             $minX=max($startX,$entry["minX"],0);

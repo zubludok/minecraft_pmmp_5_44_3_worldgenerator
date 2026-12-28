@@ -360,7 +360,16 @@ final class DebugViewerForm{
 		// Сама форма
         $form->setTitle("Map Viewer Form");
 		
-        $form->setContent($t->get("menu.debugviewer.block3"));
+        $form->setContent(strtr($t->get("menu.debugviewer.block3"),[
+			"{getsizex}"=>(string)$map->getSizeX(),
+			"{getsizez}"=>(string)$map->getSizeZ(),
+			"{getx}"=>(string)$viewport->getX(),
+			"{getz}"=>(string)$viewport->getZ(),
+			"{getmaxx}"=>(string)$viewport->getMaxX(),
+			"{getmaxz}"=>(string)$viewport->getMaxZ(),
+			"{getendx}"=>(string)$viewport->getEndX(),
+			"{getendz}"=>(string)$viewport->getEndZ()
+		]));
 		// Рендер карты кнопками
 		for($localZ = 0; $localZ < 10; ++$localZ){
 			for($localX = 0; $localX < 10; ++$localX){
