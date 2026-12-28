@@ -146,6 +146,7 @@ final class Force{
 		}
 		// Сначала выполняем геологическое перемещение.
 		$this->geologicalEngine->process(
+			$map,
 			$transfers,
 			$affected,
 			$movement,

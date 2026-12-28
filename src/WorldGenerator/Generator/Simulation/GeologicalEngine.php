@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace WorldGenerator\Generator\Simulation;
 
+use WorldGenerator\Generator\Mass\MassMap;
+use WorldGenerator\Generator\Mass\MassCell;
+use WorldGenerator\Generator\Geology\RockLayer;
 use WorldGenerator\Generator\Movement\MovementVector;
 use WorldGenerator\Generator\Formation\FormationEvent;
 use WorldGenerator\Generator\Formation\FormationSnapshot;
 use WorldGenerator\Generator\Simulation\Rules\WaterExtractionRule;
 use WorldGenerator\Generator\Simulation\Rules\CellFinalizationRule;
 use WorldGenerator\Generator\Simulation\Rules\RockTransformationRule;
-use WorldGenerator\Generator\Simulation\Rules\CompactionRule;
 use WorldGenerator\Generator\Simulation\Rules\FractureRule;
 use WorldGenerator\Generator\Simulation\Rules\MaterialSeparationRule;
-use WorldGenerator\Generator\Simulation\Rules\MixingRule;
 use WorldGenerator\Generator\Simulation\Rules\CementationRule;
 use WorldGenerator\Generator\Simulation\Rules\WaterRule;
 use WorldGenerator\Generator\Simulation\Rules\LayeringRule;
@@ -26,7 +27,7 @@ final class GeologicalEngine{
 	private RockTransformationRule $rockTransformationRule;
 	private CellFinalizationRule $cellFinalizationRule;
 	private WaterPlacementRule $waterPlacementRule;
-	
+
 	public function __construct(){
 		$this->waterExtractionRule=new WaterExtractionRule();
 
@@ -36,7 +37,6 @@ final class GeologicalEngine{
 			new MaterialSeparationRule(),
 			new CementationRule(),
 			new LayeringRule(),
-			// new MixingRule(), пока не используется.
 			new VerticalDiffusionRule(),
 			new RockConversionRule()
 		]);
@@ -45,53 +45,71 @@ final class GeologicalEngine{
 		$this->waterPlacementRule=new WaterPlacementRule();
 	}
 
-	/**
-	 * Выполняет полный цикл геологического преобразования.
-	 *
-	 * Фазы:
-	 * 1. Извлечение массы из всех источников.
-	 * 2. Размещение массы во всех целях.
-	 * 3. Применение геологических процессов.
-	 * 4. Нормализация затронутых клеток.
-	 * 5. Запись результатов формирования.
-	 *
+	/* Выполняет полный цикл геологического преобразования.
+	 * 1. Сброс компрессии всей карты.
+	 * 2. Геологические преобразования всей карты.
+	 * 3. Первый полный расчёт компрессии.
+	 * 4. Перенос массы.
+	 * 5. Нормализация всей карты.
+	 * 6. Второй полный расчёт компрессии.
+	 * 7. Запись событий перемещения.
 	 * @param array $transfers
-	 * @param array $affected
-	 */
+	 * @param array $affected */
 	public function process(
+		MassMap $map,
 		array $transfers,
 		array $affected,
 		MovementVector $movement,
 		int $step,
 		int $cycle=0
 	): void{
-		// Фаза 1: сначала фиксируем исходное положение воды,
-		// затем извлекаем точное количество твёрдой массы и саму воду.
-		foreach($transfers as &$transfer){
-			$waterTransfer=WaterTransfer::create($transfer["source"]->getLayers());
+		// Фаза 1: сбрасываем компрессию на всей карте.
+		foreach($map->getAllCells() as $cell){
+			foreach($cell->getLayers() as $layer){
+				if($layer instanceof RockLayer){
+					$layer->setCompression(0.0);
+				}
+			}
+		}
 
-			// Извлекаем заданное количество, не округляя до целого слоя.
-			$solidLayers=$transfer["source"]->extractSolidMass($transfer["amount"]);
-			$direction=match($movement->getX().":".$movement->getZ()){
-				"-1:-1"=>1,
-				"0:-1"=>2,
-				"1:-1"=>3,
-				"1:0"=>4,
-				"1:1"=>5,
-				"0:1"=>6,
-				"-1:1"=>7,
-				"-1:0"=>8,
-				default=>0
-			};
+		// Фаза 2: выполняем геологические преобразования
+		// для каждой клетки карты.
+		foreach($map->getAllCells() as $cell){
+			$this->rockTransformationRule->apply($cell);
+		}
+
+		// Фаза 3: первый полный расчёт компрессии.
+		$this->recalculateCompression($map);
+
+		// Фаза 4: извлекаем массу из всех источников.
+		$direction=match($movement->getX().":".$movement->getZ()){
+			"-1:-1"=>1,
+			"0:-1"=>2,
+			"1:-1"=>3,
+			"1:0"=>4,
+			"1:1"=>5,
+			"0:1"=>6,
+			"-1:1"=>7,
+			"-1:0"=>8,
+			default=>0
+		};
+
+		foreach($transfers as &$transfer){
+			$source=$transfer["source"];
+			$waterTransfer=WaterTransfer::create($source->getLayers());
+
+			$solidLayers=$source->extractSolidMass($transfer["amount"]);
+
 			if($direction!==0){
 				foreach($solidLayers as $layer){
 					$layer->recordMovementDirection($step,$cycle,$direction);
 				}
 			}
-			$waterLayers=$transfer["source"]->extractWater();
+
+			$waterLayers=$source->extractWater();
 
 			if(!$waterTransfer->isEmpty()){
-				$this->waterExtractionRule->apply($transfer["source"],$waterTransfer);
+				$this->waterExtractionRule->apply($source,$waterTransfer);
 			}
 
 			$actualAmount=0.0;
@@ -109,7 +127,7 @@ final class GeologicalEngine{
 		}
 		unset($transfer);
 
-		// Фаза 2: размещаем всю извлечённую массу.
+		// Фаза 5: размещаем извлечённую массу в целевых клетках.
 		foreach($transfers as $transfer){
 			$source=$transfer["source"];
 			$target=$transfer["target"];
@@ -127,49 +145,53 @@ final class GeologicalEngine{
 					$transfer["waterTransfer"]
 				);
 			}
+
 			$source->transferStructuresTo($target);
 		}
 
-		// Фаза 3: удаляем повторяющиеся ссылки на одни и те же клетки.
+		// Фаза 6: нормализуем все клетки карты.
+		foreach($map->getAllCells() as $cell){
+			$this->cellFinalizationRule->apply($cell);
+		}
+
+		// Фаза 7: второй полный расчёт компрессии
+		// с учётом уже перенесённой массы.
+		$this->recalculateCompression($map);
+
+		// Фаза 8: убираем повторяющиеся ссылки на клетки
+		// и записываем события только для затронутых клеток.
 		$uniqueAffected=[];
 		$processedCells=[];
+
 		foreach($affected as $data){
 			$cell=$data["cell"];
 			$cellId=spl_object_id($cell);
+
 			if(isset($processedCells[$cellId])){
 				$uniqueAffected[$processedCells[$cellId]]["amount"]+=$data["amount"];
 				continue;
 			}
+
 			$processedCells[$cellId]=count($uniqueAffected);
 			$uniqueAffected[]=$data;
 		}
 
-		// Фаза 4: геологические процессы — строго один раз на клетку.
-		foreach($uniqueAffected as $data){
-			$this->calculateCompression($data["cell"]);
-		}
-
-		foreach($uniqueAffected as $data){
-			$this->rockTransformationRule->apply($data["cell"]);
-		}
-
-		// Фаза 5: нормализуем каждую клетку один раз.
-		foreach($uniqueAffected as $data){
-			$this->cellFinalizationRule->apply($data["cell"]);
-		}
-
-		// Фаза 6: записываем результаты формирования.
 		foreach($uniqueAffected as $data){
 			$cell=$data["cell"];
 			$amount=$data["amount"];
+
 			$cell->getFormationState()->addStress(1.0);
+
 			if($amount<=0.0){
 				continue;
 			}
+
 			$after=FormationSnapshot::fromCell($cell);
+
 			$cell->recordMovement($movement);
 			$cell->recordForceMovement(1,$step,$movement);
 			$cell->getFormationState()->addRedistribution();
+
 			$event=new FormationEvent(
 				$step,
 				FormationEvent::REDISTRIBUTION,
@@ -184,33 +206,56 @@ final class GeologicalEngine{
 				$after,
 				0
 			);
+
 			$cell->addFormationEvent($event);
 		}
 	}
-	
-	private function calculateCompression(\WorldGenerator\Generator\Mass\MassCell $cell): void{
+
+	/* Полностью пересчитывает компрессию каждой клетки карты.
+	 * Значения не накапливаются — каждый слой получает новое значение. */
+	private function recalculateCompression(MassMap $map): void{
+		foreach($map->getAllCells() as $cell){
+			$this->calculateCompression($cell);
+		}
+	}
+
+	private function calculateCompression(MassCell $cell): void{
 		$layers=$cell->getLayers();
 		$count=count($layers);
+
 		foreach($layers as $index=>$layer){
-			if(!$layer instanceof \WorldGenerator\Generator\Geology\RockLayer)continue;
+			if(!$layer instanceof RockLayer)continue;
+
 			$layer->setCompression(0.0);
+
 			if(!$layer->isSolid() || $layer->isEmpty())continue;
-			$strength=$layer->getWeightedProperty(static fn($rock):float=>$rock->getStrength());
+
+			$strength=$layer->getWeightedProperty(
+				static fn($rock):float=>$rock->getStrength()
+			);
+
 			if($strength<=0.0)continue;
+
 			$amountAbove=0.0;
 			$hasEmptyAbove=false;
+
 			for($i=$index+1;$i<$count;$i++){
 				$above=$layers[$i];
+
 				if($above->isEmpty()){
 					$hasEmptyAbove=true;
 					continue;
 				}
+
 				$amountAbove+=$above->getTotalMass();
 			}
+
 			if($amountAbove<=0.0)continue;
+
 			// Пустота над слоем ослабляет передачу давления вдвое.
 			$attenuation=$hasEmptyAbove?0.5:1.0;
 			$compression=$amountAbove*$strength*$attenuation;
+
 			$layer->setCompression(max(0.01,round($compression,2)));
 		}
 	}

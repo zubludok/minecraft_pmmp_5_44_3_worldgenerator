@@ -448,4 +448,13 @@ final class MassCell{
 	public function getEruptionCount(): int{return $this->eruptionCount;}
 	public function setEruptionCount(int $count): void{$this->eruptionCount=max(0,$count);}
 	public function incrementEruptionCount(): void{++$this->eruptionCount;}
+	/* Возвращает все клетки карты.
+	 * @return \Generator<int,MassCell> */
+	public function getAllCells(): \Generator{
+		for($x=0;$x<$this->sizeX;$x++){
+			for($z=0;$z<$this->sizeZ;$z++){
+				yield $this->cells[$x][$z];
+			}
+		}
+	}
 }
