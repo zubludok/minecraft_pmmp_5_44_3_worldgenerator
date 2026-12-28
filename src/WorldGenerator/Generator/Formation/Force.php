@@ -69,6 +69,9 @@ final class Force{
 			$this->randomizer
 		);
 		$movement=$this->getMovementForNextStep($map,$requestedMovement);
+		if($this->shape->getCellCount()===0){
+			return false;
+		}
 		$boundaryChanged=$movement->getX()!==$requestedMovement->getX() || $movement->getZ()!==$requestedMovement->getZ();
 		$this->lastMovement=$movement;
 		$nextX=$this->wrapX($this->x+$movement->getX(),$map->getSizeX());
@@ -179,19 +182,50 @@ final class Force{
 		return true;
 	}
 
-    // Определяет вектор следующего шага с учётом северной и южной границы.
+	// Определяет направление следующего шага и обрабатывает столкновение с границами карты.
 	private function getMovementForNextStep(MassMap $map,MovementVector $movement): MovementVector{
-        if($movement->getZ()===0){
-            return $movement;
-        }
-        $nextZ=$this->z+$movement->getZ();
-        $minZ=$this->shape->getMinZ()-$this->getShapeCenterZ();
-        $maxZ=$this->shape->getMaxZ()-$this->getShapeCenterZ();
-        if($nextZ+$minZ<0 || $nextZ+$maxZ>=$map->getSizeZ()){
-            return $movement->invertZ();
-        }
-        return $movement;
-    }
+		if($movement->getZ()===0){
+			return $movement;
+		}
+		$nextZ=$this->z+$movement->getZ();
+		$contacts=[];
+		foreach($this->shape->getCells() as $cell){
+			$localX=$cell[0];
+			$localZ=$cell[1];
+			$targetZ=$nextZ+$localZ;
+			if($targetZ<0 || $targetZ>=$map->getSizeZ()){
+				$sourceX=$this->wrapX($this->x+$localX,$map->getSizeX());
+				$sourceZ=$this->z+$localZ;
+				$source=$map->get($sourceX,$sourceZ);
+				if($source!==null){
+					$contacts[$sourceX.":".$sourceZ]=["cell"=>$source,"local"=>[$cell[0],$cell[1]]];
+				}
+			}
+		}
+		if($contacts===[]){
+			return $movement;
+		}
+		$allDeformed=true;
+		foreach($contacts as $contact){
+			$state=$contact["cell"]->getFormationState();
+			$deformation=min(1.0,$state->getDeformation()+0.1);
+			$state->setDeformation($deformation);
+			if($deformation<0.5){
+				$allDeformed=false;
+			}
+		}
+		echo "[Formation] BOUNDARY: contact=".count($contacts)." deformation=".($allDeformed?"READY":"ACCUMULATING").PHP_EOL;
+		if($allDeformed){
+			$remove=[];
+			foreach($contacts as $contact){
+				$remove[]=$contact["local"];
+			}
+			$this->shape->removeCells($remove);
+			echo "[Formation] BOUNDARY: смято клеток=".count($remove)." осталось=".$this->shape->getCellCount().PHP_EOL;
+		}
+
+		return $movement->invertZ();
+	}
 
     // Замыкает координату X по цилиндрической карте.
     private function wrapX(int $x,int $sizeX): int{
@@ -203,26 +237,11 @@ final class Force{
         return $x;
     }
 
-    // Проверяет наличие клетки формы по локальным координатам относительно центра Force.
-    public function isInside(int $localX,int $localZ): bool{
-        $shapeX=$localX+$this->getShapeCenterX();
-        $shapeZ=$localZ+$this->getShapeCenterZ();
-        return $this->shape->contains($shapeX,$shapeZ);
-    }
-
+	public function isInside(int $localX,int $localZ): bool{return $this->shape->contains($localX,$localZ);}
+	public function getCells(): array{return $this->shape->getCells();}
     // Устанавливает новое направление движения Force.
     public function setMovement(MovementVector $movement): void{$this->movement=$movement;}
     public function getMovement(): MovementVector{return $this->movement;}
-
-    /** @return array<int,array{0:int,1:int}> */
-    public function getCells(): array{
-        $cells=[];
-        foreach($this->shape->getCells() as $cell){
-            $cells[]=[$cell[0]-$this->getShapeCenterX(),$cell[1]-$this->getShapeCenterZ()];
-        }
-        return $cells;
-    }
-
     public function getX(): int{return $this->x;}	// Возвращает текущую координату X центра силы.
     public function getZ(): int{return $this->z;}	// Возвращает текущую координату Z центра силы.
     public function getDirectionX(): int{return $this->movement->getX();}	// Возвращает горизонтальную составляющую направления движения.
@@ -232,8 +251,8 @@ final class Force{
     public function getWidth(): int{return $this->shape->getWidth();}	// Возвращает ширину ограничивающего прямоугольника формы.
     public function getHeight(): int{return $this->shape->getHeight();}	// Возвращает высоту ограничивающего прямоугольника формы.
     public function getShape(): ForceShape{return $this->shape;}		// Возвращает геометрическую форму силы.
-    private function getShapeCenterX(): int{return intdiv($this->shape->getMinX()+$this->shape->getMaxX(),2);}	// Вычисляет локальную координату центра формы по X.
-    private function getShapeCenterZ(): int{return intdiv($this->shape->getMinZ()+$this->shape->getMaxZ(),2);}	// Вычисляет локальную координату центра формы по Z.
+    private function getShapeCenterX(): int{return 0;}	// Вычисляет локальную координату центра формы по X.
+    private function getShapeCenterZ(): int{return 0;}	// Вычисляет локальную координату центра формы по Z.
 	
 	// Перенос отрисовки для карты
 	public function containsMapCell(int $x,int $z,MassMap $map): bool{
@@ -257,8 +276,6 @@ final class Force{
 		$this->mapCellIndex=[];
 		$sizeX=$map->getSizeX();
 		foreach($this->shape->getCells() as $cell){
-			$localX=$cell[0]-$this->getShapeCenterX();
-			$localZ=$cell[1]-$this->getShapeCenterZ();
 			$forceX=$this->wrapX($this->x+$localX,$sizeX);
 			$forceZ=$this->z+$localZ;
 			$this->mapCellIndex[$forceX.":".$forceZ]=true;
@@ -278,14 +295,10 @@ final class Force{
 		$randomizer=new Randomizer(new \Random\Engine\Mt19937($seed^0x5F3759DF));
 		$maxDistance=0.0;
 		foreach($this->shape->getCells() as $cell){
-			$x=$cell[0]-$this->getShapeCenterX();
-			$z=$cell[1]-$this->getShapeCenterZ();
 			$maxDistance=max($maxDistance,sqrt($x*$x+$z*$z));
 		}
 		if($maxDistance<=0.0)$maxDistance=1.0;
 		foreach($this->shape->getCells() as $cell){
-			$x=$cell[0]-$this->getShapeCenterX();
-			$z=$cell[1]-$this->getShapeCenterZ();
 			$ratio=sqrt($x*$x+$z*$z)/$maxDistance;
 			if($ratio<=0.33){
 				$base=$this->settings->getForceCenterPercent();

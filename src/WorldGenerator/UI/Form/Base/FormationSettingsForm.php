@@ -9,10 +9,12 @@ use pocketmine\player\Player;
 use WorldGenerator\WorldGenerator;
 use WorldGenerator\UI\Form\DebugViewerForm;
 use WorldGenerator\Generator\Simulation\SimulationState;
+use WorldGenerator\Language\Translator;
 
 final class FormationSettingsForm{
 
 	public static function send(WorldGenerator $plugin,Player $player): void{
+		$t=$plugin->getTranslator($player);
 		$manager=$plugin->getWorldGeneratorManager();
 		$simulation=$manager->getSimulationState();
 
@@ -20,13 +22,13 @@ final class FormationSettingsForm{
 			SimulationState::STAGE_FORMATION,
 			SimulationState::STAGE_ISLANDS
 		],true)){
-			$player->sendMessage("§cНастройки формирования сейчас недоступны.");
+			$player->sendMessage($t->get("menu.formationsettingsform.send1"));
 			return;
 		}
 
 		$settings=$simulation->getFormationSettings();
 
-		$form=new CustomForm(function(Player $player,?array $data) use($plugin): void{
+		$form=new CustomForm(function(Player $player,?array $data) use($plugin,$t): void{
 			if($data===null){
 				DebugViewerForm::send($plugin,$player);
 				return;
@@ -56,40 +58,40 @@ final class FormationSettingsForm{
 			];
 
 			if(!$plugin->getWorldGeneratorManager()->updateFormationSettings($values)){
-				$player->sendMessage("§cНе удалось сохранить настройки формирования.");
+				$player->sendMessage($t->get("menu.formationsettingsform.send2"));
 			}else{
-				$player->sendMessage("§aНастройки формирования сохранены.");
+				$player->sendMessage($t->get("menu.formationsettingsform.send3"));
 			}
 
 			DebugViewerForm::send($plugin,$player);
 		});
 
-		$form->setTitle("Настройки формирования");
+		$form->setTitle($t->get("menu.formationsettingsform.title"));
 
-		$form->addLabel("§lОрганика");
-		$form->addToggle("§lВключить начальный спавн органики",$settings->isOrganicSpawnEnabled());
-		$form->addToggle("§lВключить респавн органики каждый ход",$settings->isOrganicRespawnEnabled());
+		$form->addLabel($t->get("menu.formationsettingsform.section1"));
+		$form->addToggle($t->get("menu.formationsettingsform.toggle1"),$settings->isOrganicSpawnEnabled());
+		$form->addToggle($t->get("menu.formationsettingsform.toggle2"),$settings->isOrganicRespawnEnabled());
 
-		$form->addLabel("§lЩитовой вулкан");
-		$form->addToggle("§lВключить щитовой вулкан",$settings->isShieldEnabled());
-		$form->addSlider("§lПорог срабатывания по высоте сектора",0,10,1,(int)$settings->getShieldMassThreshold());
-		$form->addSlider("§lМасса выбрасываемого базальта",0,200,20,(int)$settings->getShieldBasaltMass());
-		$form->addSlider("§lМинералы",0,10,1,(int)$settings->getShieldMineralsAmount());
-		$form->addSlider("§lЧерные металлы",0,10,1,(int)$settings->getShieldFerrousAmount());
-		$form->addSlider("§lБлагородные металлы",0,10,1,(int)$settings->getShieldPreciousAmount());
+		$form->addLabel($t->get("menu.formationsettingsform.section2"));
+		$form->addToggle($t->get("menu.formationsettingsform.toggle3"),$settings->isShieldEnabled());
+		$form->addSlider($t->get("menu.formationsettingsform.slider1"),0,10,1,(int)$settings->getShieldMassThreshold());
+		$form->addSlider($t->get("menu.formationsettingsform.slider2"),0,200,20,(int)$settings->getShieldBasaltMass());
+		$form->addSlider($t->get("menu.formationsettingsform.slider3"),0,10,1,(int)$settings->getShieldMineralsAmount());
+		$form->addSlider($t->get("menu.formationsettingsform.slider4"),0,10,1,(int)$settings->getShieldFerrousAmount());
+		$form->addSlider($t->get("menu.formationsettingsform.slider5"),0,10,1,(int)$settings->getShieldPreciousAmount());
 
-		$form->addLabel("§lСтратовулкан");
-		$form->addToggle("§lВключить стратовулкан",$settings->isStratovolcanoEnabled());
-		$form->addSlider("§lПорог срабатывания по стрессу",100,500,50,(int)$settings->getStratovolcanoStressThreshold());
-		$form->addSlider("§lМасса выбрасываемого базальта",0,200,20,(int)$settings->getStratoBasaltMass());
-		$form->addSlider("§lМинералы",0,10,1,(int)$settings->getStratoMineralsAmount());
-		$form->addSlider("§lЧерные металлы",0,10,1,(int)$settings->getStratoFerrousAmount());
-		$form->addSlider("§lБлагородные металлы",0,10,1,(int)$settings->getStratoPreciousAmount());
+		$form->addLabel($t->get("menu.formationsettingsform.section3"));
+		$form->addToggle($t->get("menu.formationsettingsform.toggle4"),$settings->isStratovolcanoEnabled());
+		$form->addSlider($t->get("menu.formationsettingsform.slider6"),100,500,50,(int)$settings->getStratovolcanoStressThreshold());
+		$form->addSlider($t->get("menu.formationsettingsform.slider7"),0,200,20,(int)$settings->getStratoBasaltMass());
+		$form->addSlider($t->get("menu.formationsettingsform.slider8"),0,10,1,(int)$settings->getStratoMineralsAmount());
+		$form->addSlider($t->get("menu.formationsettingsform.slider9"),0,10,1,(int)$settings->getStratoFerrousAmount());
+		$form->addSlider($t->get("menu.formationsettingsform.slider10"),0,10,1,(int)$settings->getStratoPreciousAmount());
 
-		$form->addLabel("§lПеренос массы Force");
-		$form->addSlider("§lПроцент переноса по краям",0,100,1,(int)$settings->getForceEdgePercent());
-		$form->addSlider("§lПроцент переноса в средней части",0,100,1,(int)$settings->getForceMiddlePercent());
-		$form->addSlider("§lПроцент переноса в центре",0,100,1,(int)$settings->getForceCenterPercent());
+		$form->addLabel($t->get("menu.formationsettingsform.section4"));
+		$form->addSlider($t->get("menu.formationsettingsform.slider11"),0,100,1,(int)$settings->getForceEdgePercent());
+		$form->addSlider($t->get("menu.formationsettingsform.slider12"),0,100,1,(int)$settings->getForceMiddlePercent());
+		$form->addSlider($t->get("menu.formationsettingsform.slider13"),0,100,1,(int)$settings->getForceCenterPercent());
 
 		$player->sendForm($form);
 	}

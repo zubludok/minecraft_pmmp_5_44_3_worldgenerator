@@ -15,54 +15,81 @@ final class ForceShape{
     /** @var array<int,array<int,bool>> */
     private array $cellIndex=[];
 
-    private int $minX=PHP_INT_MAX;
-    private int $maxX=PHP_INT_MIN;
-    private int $minZ=PHP_INT_MAX;
-    private int $maxZ=PHP_INT_MIN;
+    private int $minX=0;
+    private int $maxX=0;
+    private int $minZ=0;
+    private int $maxZ=0;
 
     public function __construct(
         int $centerX,
         int $centerZ,
         array $cells
     ){
-        if($cells===[]){
-            throw new \InvalidArgumentException("Force shape must contain at least one cell");
-        }
-
         $this->centerX=$centerX;
         $this->centerZ=$centerZ;
 
         foreach($cells as $cell){
-            $x=$cell[0];
-            $z=$cell[1];
-
-            $this->cells[]=[$x,$z];
-            $this->cellIndex[$x][$z]=true;
-
-            if($x<$this->minX)$this->minX=$x;
-            if($x>$this->maxX)$this->maxX=$x;
-            if($z<$this->minZ)$this->minZ=$z;
-            if($z>$this->maxZ)$this->maxZ=$z;
+            $this->cells[]=[(int)$cell[0],(int)$cell[1]];
         }
+
+        $this->rebuildIndex();
     }
 
-    public function getCenterX(): int{return $this->centerX;}	// Возвращает глобальную координату центра формы по X.
-    public function getCenterZ(): int{return $this->centerZ;}	// Возвращает глобальную координату центра формы по Z.
+    public function getCenterX(): int{return $this->centerX;}
+    public function getCenterZ(): int{return $this->centerZ;}
 
     /** @return array<int,array{0:int,1:int}> */
-    public function getCells(): array{return $this->cells;}	// Возвращает количество клеток, входящих в форму.
+    public function getCells(): array{return $this->cells;}
 
-    public function getCellCount(): int{return count($this->cells);}	// Возвращает список локальных координат клеток формы.
+    public function getCellCount(): int{return count($this->cells);}
 
-    public function contains(int $localX,int $localZ): bool{	// Проверяет, входит ли указанная локальная координата в форму.
+    public function contains(int $localX,int $localZ): bool{
         return isset($this->cellIndex[$localX][$localZ]);
     }
 
-    public function getMinX(): int{return $this->minX;}	// Возвращает минимальную координату X среди клеток формы.
-    public function getMaxX(): int{return $this->maxX;}	// Возвращает максимальную координату X среди клеток формы.
-    public function getMinZ(): int{return $this->minZ;}	// Возвращает минимальную координату Z среди клеток формы.
-    public function getMaxZ(): int{return $this->maxZ;}	// Возвращает максимальную координату Z среди клеток формы.
+    /* Исключает клетки из активной формы, не затрагивая сами клетки карты.
+     * @param array<int,array{0:int,1:int}> $cells */
+    public function removeCells(array $cells): void{
+        if($cells===[] || $this->cells===[]){
+            return;
+        }
+        $remove=[];
+        foreach($cells as $cell){
+            $remove[$cell[0].":".$cell[1]]=true;
+        }
+        $this->cells=array_values(array_filter($this->cells,static fn(array $cell): bool => !isset($remove[$cell[0].":".$cell[1]])));
+        $this->rebuildIndex();
+    }
 
-    public function getWidth(): int{return $this->maxX-$this->minX+1;}	// Возвращает ширину формы по её ограничивающему прямоугольнику.
-    public function getHeight(): int{return $this->maxZ-$this->minZ+1;}	// Возвращает высоту формы по её ограничивающему прямоугольнику.
+    private function rebuildIndex(): void{
+        $this->cellIndex=[];
+        if($this->cells===[]){
+            $this->minX=0;
+            $this->maxX=0;
+            $this->minZ=0;
+            $this->maxZ=0;
+            return;
+        }
+        $this->minX=PHP_INT_MAX;
+        $this->maxX=PHP_INT_MIN;
+        $this->minZ=PHP_INT_MAX;
+        $this->maxZ=PHP_INT_MIN;
+        foreach($this->cells as $cell){
+            $x=$cell[0];
+            $z=$cell[1];
+            $this->cellIndex[$x][$z]=true;
+            $this->minX=min($this->minX,$x);
+            $this->maxX=max($this->maxX,$x);
+            $this->minZ=min($this->minZ,$z);
+            $this->maxZ=max($this->maxZ,$z);
+        }
+    }
+
+    public function getMinX(): int{return $this->minX;}
+    public function getMaxX(): int{return $this->maxX;}
+    public function getMinZ(): int{return $this->minZ;}
+    public function getMaxZ(): int{return $this->maxZ;}
+
+    public function getWidth(): int{return $this->cells===[]?0:$this->maxX-$this->minX+1;}
+    public function getHeight(): int{return $this->cells===[]?0:$this->maxZ-$this->minZ+1;}
 }

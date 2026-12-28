@@ -55,7 +55,7 @@ final class RockTransformationCatalog{
 			["type"=>"direct","from"=>"basalt_c","to"=>"granit_g",	"conditions"=>["stress"=>["min"=>100.0,"max"=>109.0],"compression"=>["min"=>1.0,"max"=>5.0]]],
 			["type"=>"direct","from"=>"basalt_c","to"=>"granit_h",	"conditions"=>["stress"=>["min"=>110.0,"max"=>149.0],"compression"=>["min"=>1.0,"max"=>5.0]]],
 			["type"=>"direct","from"=>"basalt_b","to"=>"granit_i",	"conditions"=>["stress"=>["min"=>150.0,"max"=>100.0],"compression"=>["min"=>1.0,"max"=>5.0]]],
-			["type"=>"direct","from"=>"BASALT","to"=>"basalt_b",	"conditions"=>["stress"=>["min"=>3.0,"max"=>100.0],"compression"=>["min"=>10.0,"max"=>11.0]]
+			["type"=>"direct","from"=>"BASALT","to"=>"basalt_b",	"conditions"=>["stress"=>["min"=>3.0,"max"=>100.0],"compression"=>["min"=>10.0,"max"=>11.0]]]
 
 		];
 	}
