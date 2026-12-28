@@ -267,6 +267,8 @@ final class Force{
 		$this->mapCellIndex=[];
 		$sizeX=$map->getSizeX();
 		foreach($this->shape->getCells() as $cell){
+			$localX=$cell[0];
+			$localZ=$cell[1];
 			$forceX=$this->wrapX($this->x+$localX,$sizeX);
 			$forceZ=$this->z+$localZ;
 			$this->mapCellIndex[$forceX.":".$forceZ]=true;
@@ -286,10 +288,14 @@ final class Force{
 		$randomizer=new Randomizer(new \Random\Engine\Mt19937($seed^0x5F3759DF));
 		$maxDistance=0.0;
 		foreach($this->shape->getCells() as $cell){
+			$x=$cell[0];
+			$z=$cell[1];
 			$maxDistance=max($maxDistance,sqrt($x*$x+$z*$z));
 		}
 		if($maxDistance<=0.0)$maxDistance=1.0;
 		foreach($this->shape->getCells() as $cell){
+			$x=$cell[0];
+			$z=$cell[1];
 			$ratio=sqrt($x*$x+$z*$z)/$maxDistance;
 			if($ratio<=0.33){
 				$base=$this->settings->getForceCenterPercent();
