@@ -96,18 +96,14 @@ final class TerrainLayer{
 
     private function determineType(): void{
         $total=0.0;
-
         foreach($this->components as $component){
             $total+=$component["amount"];
         }
-
         if($total<=0.0){
             return;
         }
-
         $empty=$this->components["EMPTY"]["amount"]??0.0;
         $water=$this->components["WATER"]["amount"]??0.0;
-
         if($empty/$total>0.5){
             $this->type="void";
         }elseif($water/$total>0.5){
@@ -119,75 +115,52 @@ final class TerrainLayer{
         if($this->amount<=0.0 || $this->components===[]){
             return 0.0;
         }
-
         if($this->type==="void"){
             return $this->amount;
         }
-
         $solidComponents=[];
-
         foreach($this->components as $rock=>$component){
             if($rock==="EMPTY" || $rock==="WATER"){
                 continue;
             }
-
             $solidComponents[$rock]=$component;
         }
-
         if($solidComponents===[]){
             if($this->type==="water"){
                 return $this->amount;
             }
-
             return 0.0;
         }
-
         $total=0.0;
-
         foreach($solidComponents as $component){
             $total+=$component["amount"];
         }
-
         if($total<=0.0){
             return 0.0;
         }
-
         foreach($solidComponents as $component){
             if($component["amount"]/$total>0.5){
                 return $this->amount/max(0.000001,$component["density"]);
             }
         }
-
-        uasort(
-            $solidComponents,
-            static fn(array $a,array $b): int=>
-                $b["amount"]<=>$a["amount"]
-        );
-
+        uasort($solidComponents,static fn(array $a,array $b): int=> $b["amount"]<=>$a["amount"]);
         $selectedAmount=0.0;
         $weightedDensity=0.0;
-
         foreach($solidComponents as $component){
             $selectedAmount+=$component["amount"];
             $weightedDensity+=$component["amount"]*$component["density"];
-
             if($selectedAmount/$total>0.5){
                 break;
             }
         }
-
         if($selectedAmount<=0.0){
             return 0.0;
         }
-
         $density=$weightedDensity/$selectedAmount;
-
         return $this->amount/max(0.000001,$density);
     }
 
-    public function addFragment(LayerFragment $fragment): void{
-        $this->fragments[]=$fragment;
-    }
+    public function addFragment(LayerFragment $fragment): void{$this->fragments[]=$fragment;}
 
     public function getAmount(): float{return $this->amount;}
     public function getHeight(): float{return $this->height;}

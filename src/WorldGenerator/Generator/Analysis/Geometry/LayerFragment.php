@@ -151,6 +151,21 @@ final class LayerFragment{
         $this->y=$y;
         $this->z=$z;
     }
+	
+    /* Переносит фрагмент как единое твёрдое тело.     
+	 * Матрицы вращения остаются прежними, все центры и pivots смещаются
+     * на тот же вектор, поэтому порядок секторного/слойного/вулканического
+     * преобразования не меняется. */
+    public function translate(float $dx,float $dy,float $dz): void{
+        $this->x+=$dx;
+        $this->y+=$dy;
+        $this->z+=$dz;
+        foreach(["sectorPivot","originalCenter","layerPivot","volcanoPivot"] as $property){
+            $this->{$property}[0]+=$dx;
+            $this->{$property}[1]+=$dy;
+            $this->{$property}[2]+=$dz;
+        }
+    }
 
     public function setRotation(float $x,float $y,float $z): void{
         $this->rotationMatrix=$this->createEulerMatrix($x,$y,$z);
@@ -220,4 +235,55 @@ final class LayerFragment{
 	public function getShapeHeight(): float{return $this->shapeHeight;}
 	public function getLayerPivot(): array{return $this->layerPivot;}
 	public function getLayerRotationMatrix(): array{return $this->layerRotationMatrix;}
+	
+    /* AABB с учётом формы, вращения сектора, слоя и вулкана.
+    * Возвращает float-координаты границ. */
+    public function getAabb(): array{
+        $center=$this->originalCenter;
+        $halfX=$this->width/2.0;
+        $halfY=$this->height/2.0;
+        $halfZ=$this->depth/2.0;
+
+        $shift=$this->tailLength*24.0*(abs($this->shapeDirectionX)+abs($this->shapeDirectionZ));
+        $halfX+=abs($this->shapeDirectionX)*$shift;
+        $halfZ+=abs($this->shapeDirectionZ)*$shift;
+        $halfY=$halfY/max(0.35,1.0-0.65*$this->tailLength)+$this->frontRoundness*$this->shapeHeight;
+        $minX=INF;$minY=INF;$minZ=INF;
+        $maxX=-INF;$maxY=-INF;$maxZ=-INF;
+
+        for($ix=-1;$ix<=1;$ix+=2){
+            for($iy=-1;$iy<=1;$iy+=2){
+                for($iz=-1;$iz<=1;$iz+=2){
+                    $point=[
+                        $center[0]+$ix*$halfX,
+                        $center[1]+$iy*$halfY,
+                        $center[2]+$iz*$halfZ
+                    ];
+                    $point=$this->transformPoint($point,$this->sectorPivot,$this->sectorRotationMatrix);
+                    $point=$this->transformPoint($point,$this->layerPivot,$this->layerRotationMatrix);
+                    $point=$this->transformPoint($point,$this->volcanoPivot,$this->volcanoRotationMatrix);
+                    $minX=min($minX,$point[0]);$maxX=max($maxX,$point[0]);
+                    $minY=min($minY,$point[1]);$maxY=max($maxY,$point[1]);
+                    $minZ=min($minZ,$point[2]);$maxZ=max($maxZ,$point[2]);
+                }
+            }
+        }
+
+        return [
+            "minX"=>$minX,"maxX"=>$maxX,
+            "minY"=>$minY,"maxY"=>$maxY,
+            "minZ"=>$minZ,"maxZ"=>$maxZ
+        ];
+    }
+
+    private function transformPoint(array $point,array $pivot,array $matrix): array{
+        $x=$point[0]-$pivot[0];
+        $y=$point[1]-$pivot[1];
+        $z=$point[2]-$pivot[2];
+        return [
+            $pivot[0]+$matrix[0][0]*$x+$matrix[0][1]*$y+$matrix[0][2]*$z,
+            $pivot[1]+$matrix[1][0]*$x+$matrix[1][1]*$y+$matrix[1][2]*$z,
+            $pivot[2]+$matrix[2][0]*$x+$matrix[2][1]*$y+$matrix[2][2]*$z
+        ];
+    }
 }

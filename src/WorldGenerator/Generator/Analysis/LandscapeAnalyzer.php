@@ -56,15 +56,10 @@ final class LandscapeAnalyzer{
     /** @var list<LandscapePass> */
     private array $passes=[];
 
-    public function __construct(
-		string $jsonPath,
-		int $worldHeight,
-		bool $createWater=true
-    ){
+    public function __construct(string $jsonPath,int $worldHeight,bool $createWater=true){
         if(!is_file($jsonPath)){
             throw new RuntimeException("Formation file not found: ".$jsonPath);
         }
-
         $contents=file_get_contents($jsonPath);
         if($contents===false){
             throw new RuntimeException("Cannot read formation file: ".$jsonPath);
@@ -74,11 +69,9 @@ final class LandscapeAnalyzer{
         }catch(\JsonException $e){
             throw new RuntimeException("Invalid formation JSON: ".$e->getMessage(),0,$e);
         }
-
         if(!is_array($formation)){
             throw new RuntimeException("Invalid formation structure");
         }
-
         $this->context=new LandscapeAnalysisContext($formation,$worldHeight);
         $climateDirectory=dirname($jsonPath).DIRECTORY_SEPARATOR."climate";
         $climateMaps=(new ClimateMapLoader())->load(
@@ -86,7 +79,6 @@ final class LandscapeAnalyzer{
             $this->context->getSizeX(),
             $this->context->getSizeZ()
         );
-
         $this->context->setClimateMaps($climateMaps);
 		$this->createWater=$createWater;
         $this->registerPasses();
@@ -95,7 +87,7 @@ final class LandscapeAnalyzer{
 
     private function registerPasses(): void{
         $blockMapper=new RockBlockMapper();
-
+        $blockPlacementPass=new BlockPlacementPass($blockMapper);
 		$this->passes=[
 			new LavaFoundationPass(),
 			new MaterialHeightPass(),
@@ -105,13 +97,12 @@ final class LandscapeAnalyzer{
 			new FloraFaunaPass(),
 			new HydrologyPass(),
 			new FormationHistoryPass(),
-			new BlockPlacementPass($blockMapper)
+            $blockPlacementPass,
+            new StructuralSettlingPass($blockPlacementPass)
 		];
-
 		if($this->createWater){
 			$this->passes[]=new WaterFillingPass();
 		}
-
 		$this->passes[]=new ClimateChangePass();
     }
 
@@ -120,28 +111,14 @@ final class LandscapeAnalyzer{
             try{
                 $pass->analyze($this->context);
             }catch(\Throwable $e){
-                throw new RuntimeException(
-                    "Landscape analysis failed at pass ".
-                    $pass->getName().": ".$e->getMessage(),
-                    0,
-                    $e
-                );
+                throw new RuntimeException("Landscape analysis failed at pass ".$pass->getName().": ".$e->getMessage(),0,$e);
             }
         }
     }
 
-    public function getSizeX(): int{
-        return $this->context->getBlockSizeX();
-    }
-
-    public function getSizeZ(): int{
-        return $this->context->getBlockSizeZ();
-    }
-
-    public function getContext(): LandscapeAnalysisContext{
-        return $this->context;
-    }
-
+    public function getSizeX(): int{return $this->context->getBlockSizeX();}
+    public function getSizeZ(): int{return $this->context->getBlockSizeZ();}
+    public function getContext(): LandscapeAnalysisContext{return $this->context;}
     public function getPassNames(): array{
         return array_map(
             static fn(LandscapePass $pass): string=>$pass->getName(),
@@ -149,11 +126,7 @@ final class LandscapeAnalyzer{
         );
     }
 
-    public function generateChunk(
-        ChunkManager $world,
-        int $chunkX,
-        int $chunkZ
-    ): void{
+    public function generateChunk(ChunkManager $world,int $chunkX,int $chunkZ): void{
         foreach($this->passes as $pass){
             try{
                 $pass->generateChunk(
@@ -163,12 +136,7 @@ final class LandscapeAnalyzer{
                     $chunkZ
                 );
             }catch(\Throwable $e){
-                throw new RuntimeException(
-                    "Chunk generation failed at pass ".
-                    $pass->getName().": ".$e->getMessage(),
-                    0,
-                    $e
-                );
+                throw new RuntimeException("Chunk generation failed at pass ".$pass->getName().": ".$e->getMessage(),0,$e);
             }
         }
     }

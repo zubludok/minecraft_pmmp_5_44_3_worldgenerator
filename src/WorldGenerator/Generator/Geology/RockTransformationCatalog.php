@@ -51,7 +51,19 @@ final class RockTransformationCatalog{
 			["type"=>"direct","from"=>"tuff_e","to"=>"basalt_e",	"conditions"=>["compression"=>["min"=>32.0,"max"=>34.0]]],
 			["type"=>"direct","from"=>"tuff_e","to"=>"basalt_e",	"conditions"=>["compression"=>["min"=>35.0,"max"=>38.0]]],
 			
+			// Андезит
+			["type"=>"direct","from"=>"basalt_b","to"=>"andesite_a",	"conditions"=>["compression"=>["min"=>40.0,"max"=>44.9]]],
+			["type"=>"direct","from"=>"basalt_b","to"=>"andesite_b",	"conditions"=>["compression"=>["min"=>45.0,"max"=>49.9]]],
+			["type"=>"direct","from"=>"basalt_b","to"=>"andesite_c",	"conditions"=>["compression"=>["min"=>50.0,"max"=>54.9]]],
+			["type"=>"direct","from"=>"basalt_c","to"=>"andesite_d",	"conditions"=>["compression"=>["min"=>55.0,"max"=>59.9]]],
 			
+			// Диорит
+			["type"=>"direct","from"=>"basalt_c","to"=>"diorite_a",	"conditions"=>["compression"=>["min"=>60.01,"max"=>70.0],"fraction"=>["min"=>0.05,"max"=>0.15]]],
+			["type"=>"direct","from"=>"basalt_c","to"=>"diorite_b",	"conditions"=>["compression"=>["min"=>70.01,"max"=>79.0],"fraction"=>["min"=>0.05,"max"=>0.15]]],
+			["type"=>"direct","from"=>"basalt_c","to"=>"diorite_c",	"conditions"=>["compression"=>["min"=>79.01,"max"=>85.0],"fraction"=>["min"=>0.05,"max"=>0.15]]],
+			["type"=>"direct","from"=>"basalt_e","to"=>"diorite_d",	"conditions"=>["compression"=>["min"=>85.01,"max"=>89.0],"fraction"=>["min"=>0.05,"max"=>0.15]]],
+			
+			// Гранит
 			["type"=>"direct","from"=>"basalt_a","to"=>"granit_a",	"conditions"=>["compression"=>["min"=>40.0,"max"=>49.9],"fraction"=>["max"=>0.1]]],
 			["type"=>"direct","from"=>"basalt_a","to"=>"granit_b",	"conditions"=>["compression"=>["min"=>50.0,"max"=>59.9],"fraction"=>["max"=>0.1]]],
 			["type"=>"direct","from"=>"basalt_a","to"=>"granit_c",	"conditions"=>["compression"=>["min"=>60.0,"max"=>69.9],"fraction"=>["max"=>0.1]]],
@@ -62,9 +74,78 @@ final class RockTransformationCatalog{
 			["type"=>"direct","from"=>"basalt_c","to"=>"granit_h",	"conditions"=>["stress"=>["min"=>15.0,"max"=>100.0],"compression"=>["min"=>110.0,"max"=>149.9],"fraction"=>["max"=>0.1]]],
 			["type"=>"direct","from"=>"basalt_b","to"=>"granit_i",	"conditions"=>["stress"=>["min"=>20.0,"max"=>100.0],"compression"=>["min"=>150.0,"max"=>175.0],"fraction"=>["max"=>0.1]]],
 			
+			// Габро
+			["type"=>"direct","from"=>"basalt_c","to"=>"gabbro_a",	"conditions"=>["compression"=>["min"=>20.0,"max"=>29.9]]],
+			["type"=>"direct","from"=>"basalt_a","to"=>"gabbro_b",	"conditions"=>["compression"=>["min"=>19.0,"max"=>25.0]]],
+			["type"=>"direct","from"=>"basalt_e","to"=>"gabbro_c",	"conditions"=>["compression"=>["min"=>15.0,"max"=>29.9]]],
+			
+			// Гнейс
+			["type"=>"complex","from"=>"granit_d","to"=>"gneissb",	"conditions"=>["compression"=>["min"=>100.0]],"neighbours"=>["mode"=>"below","composition"=>["granit_e"=>0.5]]],
+			["type"=>"complex","from"=>"granit_d","to"=>"gneissb",	"conditions"=>["compression"=>["min"=>100.0]],"neighbours"=>["mode"=>"above","composition"=>["granit_e"=>0.5]]],
+			["type"=>"complex","from"=>"granit_e","to"=>"gneissb",	"conditions"=>["compression"=>["min"=>100.0]],"neighbours"=>["mode"=>"below","composition"=>["granit_f"=>0.5]]],
+			["type"=>"complex","from"=>"granit_e","to"=>"gneissb",	"conditions"=>["compression"=>["min"=>100.0]],"neighbours"=>["mode"=>"above","composition"=>["granit_f"=>0.5]]],
+			["type"=>"complex","from"=>"granit_f","to"=>"gneisse",	"conditions"=>["compression"=>["min"=>100.0,"max"=>120.0]],"neighbours"=>["mode"=>"below","composition"=>["granit_g"=>0.5]]],
+			["type"=>"complex","from"=>"granit_f","to"=>"gneisse",	"conditions"=>["compression"=>["min"=>100.0,"max"=>120.0]],"neighbours"=>["mode"=>"above","composition"=>["granit_g"=>0.5]]],
+			["type"=>"complex","from"=>"granit_g","to"=>"gneisse",	"conditions"=>["compression"=>["min"=>90.0,"max"=>110.0]],"neighbours"=>["mode"=>"below","composition"=>["granit_f"=>0.5]]],
+			["type"=>"complex","from"=>"granit_g","to"=>"gneisse",	"conditions"=>["compression"=>["min"=>90.0,"max"=>110.0]],"neighbours"=>["mode"=>"above","composition"=>["granit_f"=>0.5]]],
+			["type"=>"complex","from"=>"granit_f","to"=>"gneissh",	"conditions"=>["compression"=>["min"=>120.1,"max"=>140.0]],"neighbours"=>["mode"=>"below","composition"=>["granit_e"=>0.5]]],
+			["type"=>"complex","from"=>"granit_f","to"=>"gneissh",	"conditions"=>["compression"=>["min"=>120.1,"max"=>140.0]],"neighbours"=>["mode"=>"above","composition"=>["granit_e"=>0.5]]],
+			["type"=>"complex","from"=>"granit_f","to"=>"gneissh",	"conditions"=>["compression"=>["min"=>120.1,"max"=>140.0]],"neighbours"=>["mode"=>"below","composition"=>["granit_d"=>0.5]]],
+			["type"=>"complex","from"=>"granit_f","to"=>"gneissh",	"conditions"=>["compression"=>["min"=>120.1,"max"=>140.0]],"neighbours"=>["mode"=>"above","composition"=>["granit_d"=>0.5]]],
+			["type"=>"complex","from"=>"granit_g","to"=>"gneissh",	"conditions"=>["compression"=>["min"=>110.1,"max"=>140.0]],"neighbours"=>["mode"=>"below","composition"=>["granit_e"=>0.5]]],
+			["type"=>"complex","from"=>"granit_g","to"=>"gneissh",	"conditions"=>["compression"=>["min"=>110.1,"max"=>130.0]],"neighbours"=>["mode"=>"above","composition"=>["granit_e"=>0.5]]],
+			["type"=>"complex","from"=>"granit_g","to"=>"gneissh",	"conditions"=>["compression"=>["min"=>110.1,"max"=>130.0]],"neighbours"=>["mode"=>"below","composition"=>["granit_d"=>0.5]]],
+			["type"=>"complex","from"=>"granit_g","to"=>"gneissh",	"conditions"=>["compression"=>["min"=>110.1,"max"=>130.0]],"neighbours"=>["mode"=>"above","composition"=>["granit_d"=>0.5]]],
+			// Добавить гнейс из диорита и андезита
+			
+			// Песок
+			["type"=>"direct","from"=>"diorite_a","to"=>"sand_w",	"conditions"=>["compression"=>["min"=>70.0,"max"=>80.0],"fraction"=>["min"=>0.34]]],
+			["type"=>"direct","from"=>"diorite_c","to"=>"sand_b",	"conditions"=>["compression"=>["min"=>75.0,"max"=>100.0],"fraction"=>["min"=>0.35]]],
+			["type"=>"direct","from"=>"andesite_c","to"=>"sand_w",	"conditions"=>["compression"=>["min"=>85.0,"max"=>110.0],"fraction"=>["min"=>0.3]]],
+			["type"=>"direct","from"=>"andesite_b","to"=>"sand_b",	"conditions"=>["compression"=>["min"=>90.0,"max"=>120.0],"fraction"=>["min"=>0.4]]],
+			["type"=>"direct","from"=>"andesite_c","to"=>"sand_b",	"conditions"=>["compression"=>["min"=>70.0,"max"=>130.0],"fraction"=>["min"=>0.2]]],
 			["type"=>"direct","from"=>"granit_a","to"=>"sand_o",	"conditions"=>["compression"=>["min"=>40.0,"max"=>49.0],"fraction"=>["min"=>0.3]]],
 			["type"=>"direct","from"=>"granit_b","to"=>"sand_o",	"conditions"=>["compression"=>["min"=>50.0,"max"=>59.0],"fraction"=>["min"=>0.3]]],
-			["type"=>"direct","from"=>"granit_c","to"=>"sand_o",	"conditions"=>["compression"=>["min"=>60.0,"max"=>69.0],"fraction"=>["min"=>0.3]]]
+			["type"=>"direct","from"=>"granit_c","to"=>"sand_o",	"conditions"=>["compression"=>["min"=>60.0,"max"=>69.0],"fraction"=>["min"=>0.3]]],
+			["type"=>"direct","from"=>"granit_d","to"=>"sand_b",	"conditions"=>["compression"=>["min"=>50.0,"max"=>70.0],"fraction"=>["min"=>0.2]]],
+			["type"=>"direct","from"=>"granit_e","to"=>"sand_b",	"conditions"=>["compression"=>["min"=>52.0,"max"=>80.0],"fraction"=>["min"=>0.2]]],
+			["type"=>"direct","from"=>"granit_f","to"=>"sand_b",	"conditions"=>["compression"=>["min"=>55.0,"max"=>90.0],"fraction"=>["min"=>0.1]]],
+			
+			// Земля
+			["type"=>"complex","from"=>"sand_w","to"=>"DIRT","conditions"=>["compression"=>["max"=>1.0]],"neighbours"=>["mode"=>"below","composition"=>["WATER"=>0.2]]],
+			["type"=>"complex","from"=>"sand_w","to"=>"DIRT","conditions"=>["compression"=>["max"=>1.0]],"neighbours"=>["mode"=>"above","composition"=>["LIQORGANIC"=>0.2]]],
+			["type"=>"complex","from"=>"sand_w","to"=>"DIRT","conditions"=>["compression"=>["max"=>1.0]],"neighbours"=>["mode"=>"above","composition"=>["SOLORGANIC"=>0.2]]],
+			["type"=>"complex","from"=>"sand_o","to"=>"DIRT","conditions"=>["compression"=>["max"=>1.0]],"neighbours"=>["mode"=>"below","composition"=>["WATER"=>0.2]]],
+			["type"=>"complex","from"=>"sand_o","to"=>"DIRT","conditions"=>["compression"=>["max"=>1.0]],"neighbours"=>["mode"=>"above","composition"=>["LIQORGANIC"=>0.2]]],
+			["type"=>"complex","from"=>"sand_o","to"=>"DIRT","conditions"=>["compression"=>["max"=>1.0]],"neighbours"=>["mode"=>"above","composition"=>["SOLORGANIC"=>0.2]]],
+			["type"=>"complex","from"=>"sand_b","to"=>"DIRT","conditions"=>["compression"=>["max"=>1.0]],"neighbours"=>["mode"=>"below","composition"=>["WATER"=>0.2]]],
+			["type"=>"complex","from"=>"sand_b","to"=>"DIRT","conditions"=>["compression"=>["max"=>1.0]],"neighbours"=>["mode"=>"above","composition"=>["LIQORGANIC"=>0.2]]],
+			["type"=>"complex","from"=>"sand_b","to"=>"DIRT","conditions"=>["compression"=>["max"=>1.0]],"neighbours"=>["mode"=>"above","composition"=>["SOLORGANIC"=>0.2]]],
+			
+			// Глина
+			["type"=>"complex","from"=>"sand_w","to"=>"clay_a","conditions"=>["compression"=>["min"=>0.01,"max"=>0.1]],"neighbours"=>["mode"=>"both","composition"=>["LIQORGANIC"=>0.2,"WATER"=>0.2]]],
+			["type"=>"complex","from"=>"sand_w","to"=>"clay_g","conditions"=>["compression"=>["min"=>0.11,"max"=>0.2]],"neighbours"=>["mode"=>"both","composition"=>["LIQORGANIC"=>0.2,"WATER"=>0.2]]],
+			["type"=>"complex","from"=>"sand_w","to"=>"clay_h","conditions"=>["compression"=>["min"=>0.21,"max"=>0.3]],"neighbours"=>["mode"=>"both","composition"=>["LIQORGANIC"=>0.2,"WATER"=>0.2]]],
+			["type"=>"complex","from"=>"sand_b","to"=>"clay_d","conditions"=>["compression"=>["min"=>0.01,"max"=>0.1]],"neighbours"=>["mode"=>"both","composition"=>["DEADSOLORGANIC"=>0.2,"WATER"=>0.2]]],
+			["type"=>"complex","from"=>"sand_b","to"=>"clay_e","conditions"=>["compression"=>["min"=>0.11,"max"=>0.2]],"neighbours"=>["mode"=>"both","composition"=>["DEADSOLORGANIC"=>0.2,"WATER"=>0.2]]],
+			["type"=>"complex","from"=>"sand_b","to"=>"clay_i","conditions"=>["compression"=>["min"=>0.21,"max"=>0.3]],"neighbours"=>["mode"=>"both","composition"=>["SOLORGANIC"=>0.2,"WATER"=>0.2]]],
+			["type"=>"complex","from"=>"sand_o","to"=>"clay_b","conditions"=>["compression"=>["min"=>0.01,"max"=>0.1]],"neighbours"=>["mode"=>"both","composition"=>["SOLORGANIC"=>0.2,"WATER"=>0.2]]],
+			["type"=>"complex","from"=>"sand_o","to"=>"clay_c","conditions"=>["compression"=>["min"=>0.11,"max"=>0.2]],"neighbours"=>["mode"=>"both","composition"=>["DEADLIQORGANIC"=>0.2,"WATER"=>0.2]]],
+			["type"=>"complex","from"=>"sand_o","to"=>"clay_f","conditions"=>["compression"=>["min"=>0.21,"max"=>0.3]],"neighbours"=>["mode"=>"both","composition"=>["DEADLIQORGANIC"=>0.2,"WATER"=>0.2]]],
+			
+			// Известняк
+			["type"=>"complex","from"=>"DEADSOLORGANIC","to"=>"limestone_a","conditions"=>["compression"=>["min"=>15.0,"max"=>20.0]],"neighbours"=>["mode"=>"above","composition"=>["WATER"=>0.2]]],
+			["type"=>"complex","from"=>"DEADSOLORGANIC","to"=>"limestone_a","conditions"=>["compression"=>["min"=>20.01,"max"=>25.0]],"neighbours"=>["mode"=>"above","composition"=>["WATER"=>0.2]]],
+			["type"=>"complex","from"=>"DEADLIQORGANIC","to"=>"limestone_a","conditions"=>["compression"=>["min"=>25.01,"max"=>30.0]],"neighbours"=>["mode"=>"above","composition"=>["WATER"=>0.2]]],
+			["type"=>"complex","from"=>"DEADLIQORGANIC","to"=>"limestone_a","conditions"=>["compression"=>["min"=>30.01,"max"=>40.0]],"neighbours"=>["mode"=>"above","composition"=>["WATER"=>0.2]]],
+			
+			// Уголь
+			["type"=>"direct","from"=>"DEADLIQORGANIC","to"=>"coal_g",	"conditions"=>["compression"=>["min"=>90.0,"max"=>140.0]]],
+			["type"=>"direct","from"=>"DEADSOLORGANIC","to"=>"coal_l",	"conditions"=>["compression"=>["min"=>120.0,"max"=>150.0]]],
+			
+			// Нефть
+			["type"=>"direct","from"=>"DEADLIQORGANIC","to"=>"petroleum",	"conditions"=>["compression"=>["min"=>140.01,"max"=>180.0]]],
+			["type"=>"direct","from"=>"DEADSOLORGANIC","to"=>"petroleum",	"conditions"=>["compression"=>["min"=>150.01,"max"=>190.0]]]
 
 		];
 	}

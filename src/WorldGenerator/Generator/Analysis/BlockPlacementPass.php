@@ -224,89 +224,17 @@ final class BlockPlacementPass extends AbstractLandscapePass{
 	}
 
 	/* Рассчитывает ограничивающий AABB повёрнутого фрагмента. */
-	private function getFragmentBounds(LayerFragment $fragment): array{
-		$center=$fragment->getOriginalCenter();
-		$pivot=$fragment->getSectorPivot();
-
-		$halfX=$fragment->getWidth()/2.0;
-		$halfY=$fragment->getHeight()/2.0;
-		$halfZ=$fragment->getDepth()/2.0;
-
-		$directionX=$fragment->getShapeDirectionX();
-		$directionZ=$fragment->getShapeDirectionZ();
-
-		$tail=$fragment->getTailLength();
-		$front=$fragment->getFrontRoundness();
-
-		$shift=$tail*24.0*(abs($directionX)+abs($directionZ));
-
-		$expandX=abs($directionX)*$shift;
-		$expandZ=abs($directionZ)*$shift;
-
-		$minimumCompression=max(0.35,1.0-0.65*$tail);
-
-		$halfY=$halfY/$minimumCompression+$front*$fragment->getShapeHeight();
-		$halfX+=$expandX;
-		$halfZ+=$expandZ;
-
-		$sectorMatrix=$fragment->getSectorRotationMatrix();
-		$volcanoMatrix=$fragment->getVolcanoRotationMatrix();
-		$volcanoPivot=$fragment->getVolcanoPivot();
-
-		$minX=INF;
-		$minY=INF;
-		$minZ=INF;
-		$maxX=-INF;
-		$maxY=-INF;
-		$maxZ=-INF;
-
-		for($ix=-1;$ix<=1;$ix+=2){
-			for($iy=-1;$iy<=1;$iy+=2){
-				for($iz=-1;$iz<=1;$iz+=2){
-					$point=[
-						$center[0]+$ix*$halfX,
-						$center[1]+$iy*$halfY,
-						$center[2]+$iz*$halfZ
-					];
-
-					$point=$this->transformPoint(
-						$point,
-						$pivot,
-						$sectorMatrix
-					);
-
-					$point=$this->transformPoint(
-						$point,
-						$fragment->getLayerPivot(),
-						$fragment->getLayerRotationMatrix()
-					);
-
-					$point=$this->transformPoint(
-						$point,
-						$volcanoPivot,
-						$volcanoMatrix
-					);
-
-					$minX=min($minX,$point[0]);
-					$minY=min($minY,$point[1]);
-					$minZ=min($minZ,$point[2]);
-
-					$maxX=max($maxX,$point[0]);
-					$maxY=max($maxY,$point[1]);
-					$maxZ=max($maxZ,$point[2]);
-				}
-			}
-		}
-
-		return [
-			"minX"=>(int)floor($minX),
-			"maxX"=>(int)ceil($maxX)-1,
-			"minY"=>(int)floor($minY),
-			"maxY"=>(int)ceil($maxY)-1,
-			"minZ"=>(int)floor($minZ),
-			"maxZ"=>(int)ceil($maxZ)-1
-		];
-	}
+    private function getFragmentBounds(LayerFragment $fragment): array{
+        $bounds=$fragment->getAabb();
+        return [
+            "minX"=>(int)floor($bounds["minX"]),
+            "maxX"=>(int)ceil($bounds["maxX"])-1,
+            "minY"=>(int)floor($bounds["minY"]),
+            "maxY"=>(int)ceil($bounds["maxY"])-1,
+            "minZ"=>(int)floor($bounds["minZ"]),
+            "maxZ"=>(int)ceil($bounds["maxZ"])-1
+        ];
+    }
 	
 	/* Прямое преобразование локальной точки в мировую ориентацию фрагмента. */
 	private function rotate(

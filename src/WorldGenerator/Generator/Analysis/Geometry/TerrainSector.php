@@ -55,14 +55,12 @@ final class TerrainSector{
         if($sector===$this){
             return;
         }
-
         $key=$sector->getX().":".$sector->getZ();
         $this->neighbours[$key]=$sector;
     }
 
     public function setTerrainProfile(float $surfaceElevation,int $waterLevel): void{
         $this->surfaceElevation=max(0.0,$surfaceElevation);
-
         if($surfaceElevation<=$waterLevel){
             $this->terrainType="underwater";
             $this->topSmoothing=1.0;
@@ -80,37 +78,21 @@ final class TerrainSector{
 
     public function getX(): int{return $this->x;}
     public function getZ(): int{return $this->z;}
-
     public function getStress(): float{return $this->stress;}
     public function getDeformation(): float{return $this->deformation;}
-
     public function getFragmentId(): int{return $this->fragmentId;}
     public function getIslandId(): int{return $this->fragmentId;}
-
     public function isLand(): bool{return $this->land;}
-
     public function getFragmentation(): float{return $this->fragmentation;}
-
-    public function setFragmentation(float $value): void{
-        $this->fragmentation=max(0.0,min(1.0,$value));
-    }
-
+    public function setFragmentation(float $value): void{$this->fragmentation=max(0.0,min(1.0,$value));}
     public function getHeight(): float{return $this->height;}
-
-    public function setHeight(float $height): void{
-        $this->height=max(0.0,$height);
-    }
-
+    public function setHeight(float $height): void{$this->height=max(0.0,$height);}
     public function getSurfaceElevation(): float{return $this->surfaceElevation;}
     public function getTerrainType(): string{return $this->terrainType;}
     public function getTopSmoothing(): float{return $this->topSmoothing;}
     public function getPeakSharpness(): float{return $this->peakSharpness;}
-
     /** @return TerrainLayer[] */
     public function getLayers(): array{return $this->layers;}
-
     /** @return TerrainSector[] */
-    public function getNeighbours(): array{
-        return array_values($this->neighbours);
-    }
+    public function getNeighbours(): array{return array_values($this->neighbours);}
 }
