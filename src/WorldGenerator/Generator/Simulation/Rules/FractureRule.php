@@ -25,44 +25,24 @@ final class FractureRule implements RockTransformationProcess{
 
     public function apply(MassCell $cell): bool{
         $changed=false;
-
         foreach($cell->getLayers() as $layer){
             if(!$layer instanceof RockLayer || !$layer->isSolid() || $layer->isEmpty())continue;
-
-            $strength=$layer->getWeightedProperty(
-                static fn($rock):float=>$rock->getStrength()
-            );
-
-            $brittleness=$layer->getWeightedProperty(
-                static fn($rock):float=>$rock->getBrittleness()
-            );
-
+            $strength=$layer->getWeightedProperty(static fn($rock):float=>$rock->getStrength());
+            $brittleness=$layer->getWeightedProperty(static fn($rock):float=>$rock->getBrittleness());
             $stress=$layer->getStress();
-
             if($brittleness<=0.0 || $stress<=$strength)continue;
-
             $excess=$stress-$strength;
-
             // Относительное превышение прочности.
-            $fracture=min(
-                $this->maxFracture,
-                ($excess/max(0.01,$strength))*$brittleness*$this->fractureRate
-            );
-
+            $fracture=min($this->maxFracture,($excess/max(0.01,$strength))*$brittleness*$this->fractureRate);
             if($fracture<=0.0)continue;
-
-            $layer->setFraction(
-                $layer->getFraction()*(1.0-$fracture)
-            );
-
+			$fraction=$layer->getFraction();
+			$layer->setFraction($fraction+(1.0-$fraction)*$fracture);
 /*          Отключение снятия стресса, так как стресс должен накапливаться.
 			$layer->setStress(
                 $stress*(1.0-$fracture)
             ); */
-
             $changed=true;
         }
-
         return $changed;
     }
 }

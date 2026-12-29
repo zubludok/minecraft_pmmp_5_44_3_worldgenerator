@@ -192,35 +192,22 @@ final class BlockPlacementPass extends AbstractLandscapePass{
 		$transverseRatio=min(1.0,abs($transverse)/$halfTransverse);
 		$tailShift=$tail*$halfLongitudinal*$transverseRatio*$transverseRatio;
 		$originalLongitudinal=$longitudinal+$tailShift;
-
-		$rearFactor=max(
-			0.0,
-			min(1.0,0.5-$originalLongitudinal/(2.0*$halfLongitudinal))
-		);
-
+		$rearFactor=max(0.0,min(1.0,0.5-$originalLongitudinal/(2.0*$halfLongitudinal)));
 		$compressionFactor=max(0.35,1.0-0.65*$tail*$rearFactor);
-
 		$originalTransverse=$transverse/$compressionFactor;
-
 		// Общее скругление передней части пласта.
 		$u=max(0.0,min(1.0,$originalLongitudinal/$halfLongitudinal));
 		$v=min(1.0,abs($originalTransverse)/$halfTransverse);
-
 		$lift=$front*$fragment->getShapeHeight()*$u*$u*(1.0-$v*$v);
-
 		$originalY=$localY-$lift;
 		$originalY*=$compressionFactor;
 
 		// Возвращаем координаты в исходную систему сектора.
 		$originalSectorX=$originalLongitudinal*$directionX-$originalTransverse*$directionZ;
 		$originalSectorZ=$originalLongitudinal*$directionZ+$originalTransverse*$directionX;
-
 		$originalX=$sectorPivot[0]+$originalSectorX-$originalCenter[0];
 		$originalZ=$sectorPivot[2]+$originalSectorZ-$originalCenter[2];
-
-		return abs($originalX)<=$halfX &&
-			abs($originalY)<=$halfY &&
-			abs($originalZ)<=$halfZ;
+		return abs($originalX)<=$halfX && abs($originalY)<=$halfY && abs($originalZ)<=$halfZ;
 	}
 
 	/* Рассчитывает ограничивающий AABB повёрнутого фрагмента. */

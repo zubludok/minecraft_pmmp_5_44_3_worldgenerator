@@ -156,14 +156,14 @@ final class OrganicLayerRule{
 				if($id==="SOLORGANIC"){
 					if($this->hasSolidRock($above)){
 						$this->replaceOrganic($layer,$id,"DEADSOLORGANIC");
-						$this->recordOrganicDeath($cell,$id,"DEADSOLORGANIC","buried_by_rock",$cycle,$step);
+						$this->recordOrganicDeath($cell,$id,"buried_by_rock",$cycle,$step);
 						continue;
 					}
 				}else{
 					$hasWater=$this->isWaterLayer($above) || $this->isWaterLayer($below);
 					if(!$hasWater){
 						$this->replaceOrganic($layer,$id,"DEADLIQORGANIC");
-						$this->recordOrganicDeath($cell,$id,"DEADLIQORGANIC","no_water_contact",$cycle,$step);
+						$this->recordOrganicDeath($cell,$id,"no_water_contact",$cycle,$step);
 						continue;
 					}
 				}
@@ -188,18 +188,22 @@ final class OrganicLayerRule{
 	private function recordOrganicDeath(
 		MassCell $cell,
 		string $organic,
-		string $result,
 		string $reason,
 		int $cycle,
 		int $step
 	): void{
+		$type=match($organic){
+			"SOLORGANIC"=>"solorganic_death",
+			"LIQORGANIC"=>"liqorganic_death",
+			default=>null
+		};
+
+		if($type===null)return;
+
 		$cell->getTechnicalLayer()->addPhenomenon([
-			"type"=>"organic_death",
-			"organic"=>$organic,
-			"result"=>$result,
+			"type"=>$type,
 			"reason"=>$reason,
-			"cycle"=>$cycle,
-			"step"=>$step
+			"time"=>$cycle.":".$step
 		]);
 	}
 	
@@ -234,32 +238,26 @@ final class OrganicLayerRule{
         return false;
     }
 
-    private function hasOrganicForSpawn(
-        array $layers,
-        bool $waterSector
-    ): bool{
-        if($layers===[])return false;
-        $topIndex=count($layers)-1;
-        $top=$layers[$topIndex];
-        // Любая органика на поверхности блокирует спавн,
-        // кроме неподходящего для данного типа сектора вида.
-        if($this->hasAnyOrganic($top)){
-            if($waterSector && $top->hasComponent("SOLORGANIC")){
-                // SOLORGANIC на поверхности воды не блокирует спавн.
-            }elseif(!$waterSector && $top->hasComponent("LIQORGANIC")){
-                // LIQORGANIC на поверхности суши не блокирует спавн.
-            }else{
-                return true;
-            }
-        }
-        // SOLORGANIC под поверхностью воды считается присутствующей.
-        if($waterSector){
-            for($i=0;$i<$topIndex;$i++){
-                if($layers[$i]->hasComponent("SOLORGANIC"))return true;
-            }
-        }
-        return false;
-    }
+	private function hasOrganicForSpawn(
+		array $layers,
+		bool $waterSector
+	): bool{
+		if($layers===[])return false;
+		$topIndex=count($layers)-1;
+		$top=$layers[$topIndex];
+		if($waterSector){ // В воде спавн блокирует водная органика.
+			if($top->hasComponent("LIQORGANIC") || $top->hasComponent("DEADLIQORGANIC")){
+				return true;
+			}
+			// Наземная органика под водой тоже считается присутствующей.
+			for($i=0;$i<$topIndex;$i++){if($layers[$i]->hasComponent("SOLORGANIC"))return true;}
+		}else{ // На суше спавн блокирует наземная органика.
+			if($top->hasComponent("SOLORGANIC") || $top->hasComponent("DEADSOLORGANIC")){
+				return true;
+			}
+		}
+		return false;
+	}
 
     private function hasAnyOrganic(RockLayer $layer): bool{
         foreach([
@@ -273,14 +271,23 @@ final class OrganicLayerRule{
         return false;
     }
 
-    private function isWaterSector(array $layers): bool{
-        for($i=count($layers)-1;$i>=0;$i--){
-            $layer=$layers[$i];
-            if($layer->isEmpty())continue;
-            return $this->isWaterLayer($layer);
-        }
-        return false;
-    }
+	private function isWaterSector(array $layers): bool{
+		for($i=count($layers)-1;$i>=0;$i--){
+			$layer=$layers[$i];
+			if($layer->isEmpty())continue;
+			// Живая и мёртвая органика не определяет тип сектора.
+			if(
+				$layer->hasComponent("SOLORGANIC") ||
+				$layer->hasComponent("LIQORGANIC") ||
+				$layer->hasComponent("DEADSOLORGANIC") ||
+				$layer->hasComponent("DEADLIQORGANIC")
+			){
+				continue;
+			}
+			return $this->isWaterLayer($layer);
+		}
+		return false;
+	}
 
     private function isWaterLayer(?RockLayer $layer): bool{
         return $layer!==null && ($layer->isWater() || $layer->getWaterMass()>0.0);
