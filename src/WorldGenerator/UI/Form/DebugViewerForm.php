@@ -484,34 +484,40 @@ final class DebugViewerForm{
     }
 
 	// Открыть конкретное положение просмотра.
-    private static function openPositionForm(WorldGenerator $plugin, Player $player): void{
-        $viewport = self::$viewports[$player->getName()] ?? null;
-        if($viewport === null){
-            self::send($plugin, $player);
-            return;
-        }
-        $form = new CustomForm(
-            function(Player $player, ?array $data) use($plugin): void{
-                if($data === null){
-                    self::send($plugin, $player);
-                    return;
-                }
-                $viewport = self::$viewports[$player->getName()] ?? null;
-                if($viewport === null){
-                    return;
-                }
-                $viewport->setPosition(
-                    (int)($data[0] ?? 0),
-                    (int)($data[1] ?? 0)
-                );
-                self::send($plugin, $player);
-            }
-        );
-        $form->setTitle("Open Position Form");
-        $form->addSlider($t->get("menu.debugviewer.position_x"),0,$viewport->getMaxX(),1,$viewport->getX());
+	private static function openPositionForm(WorldGenerator $plugin,Player $player): void{
+		$t=$plugin->getTranslator($player);
+
+		$viewport=self::$viewports[$player->getName()]??null;
+		if($viewport===null){
+			self::send($plugin,$player);
+			return;
+		}
+
+		$form=new CustomForm(
+			function(Player $player,?array $data) use($plugin): void{
+				if($data===null){
+					self::send($plugin,$player);
+					return;
+				}
+
+				$viewport=self::$viewports[$player->getName()]??null;
+				if($viewport===null)return;
+
+				$viewport->setPosition(
+					(int)($data[0]??0),
+					(int)($data[1]??0)
+				);
+
+				self::send($plugin,$player);
+			}
+		);
+
+		$form->setTitle("Open Position Form");
+		$form->addSlider($t->get("menu.debugviewer.position_x"),0,$viewport->getMaxX(),1,$viewport->getX());
 		$form->addSlider($t->get("menu.debugviewer.position_z"),0,$viewport->getMaxZ(),1,$viewport->getZ());
-        $player->sendForm($form);
-    }
+
+		$player->sendForm($form);
+	}
 
 	// Настройка перемещения области отображения
     private static function openSettingsForm(WorldGenerator $plugin, Player $player): void{
