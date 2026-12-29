@@ -99,17 +99,25 @@ final class RockTransformationCatalog{
 			// Добавить гнейс из диорита и андезита
 			
 			// Песок
-			["type"=>"direct","from"=>"diorite_a","to"=>"sand_w",	"conditions"=>["compression"=>["min"=>70.0,"max"=>80.0],"fraction"=>["min"=>0.34]]],
-			["type"=>"direct","from"=>"diorite_c","to"=>"sand_b",	"conditions"=>["compression"=>["min"=>75.0,"max"=>100.0],"fraction"=>["min"=>0.35]]],
-			["type"=>"direct","from"=>"andesite_c","to"=>"sand_w",	"conditions"=>["compression"=>["min"=>85.0,"max"=>110.0],"fraction"=>["min"=>0.3]]],
-			["type"=>"direct","from"=>"andesite_b","to"=>"sand_b",	"conditions"=>["compression"=>["min"=>90.0,"max"=>120.0],"fraction"=>["min"=>0.4]]],
-			["type"=>"direct","from"=>"andesite_c","to"=>"sand_b",	"conditions"=>["compression"=>["min"=>70.0,"max"=>130.0],"fraction"=>["min"=>0.2]]],
+			["type"=>"direct","from"=>"diorite_a","to"=>"sand_w",	"conditions"=>["compression"=>["min"=>30.0,"max"=>100.0],"fraction"=>["min"=>0.34]]],
+			["type"=>"direct","from"=>"diorite_b","to"=>"sand_w",	"conditions"=>["compression"=>["min"=>30.0,"max"=>100.0],"fraction"=>["min"=>0.34]]],
+			["type"=>"direct","from"=>"diorite_c","to"=>"sand_b",	"conditions"=>["compression"=>["min"=>30.0,"max"=>100.0],"fraction"=>["min"=>0.35]]],
+			["type"=>"direct","from"=>"diorite_d","to"=>"sand_b",	"conditions"=>["compression"=>["min"=>30.0,"max"=>100.0],"fraction"=>["min"=>0.35]]],
+			["type"=>"direct","from"=>"andesite_a","to"=>"sand_w",	"conditions"=>["compression"=>["min"=>40.0,"max"=>110.0],"fraction"=>["min"=>0.3]]],
+			["type"=>"direct","from"=>"andesite_b","to"=>"sand_w",	"conditions"=>["compression"=>["min"=>40.0,"max"=>110.0],"fraction"=>["min"=>0.3]]],
+			["type"=>"direct","from"=>"andesite_c","to"=>"sand_w",	"conditions"=>["compression"=>["min"=>40.0,"max"=>110.0],"fraction"=>["min"=>0.3]]],
+			["type"=>"direct","from"=>"andesite_b","to"=>"sand_b",	"conditions"=>["compression"=>["min"=>40.0,"max"=>120.0],"fraction"=>["min"=>0.4]]],
 			["type"=>"direct","from"=>"granit_a","to"=>"sand_o",	"conditions"=>["compression"=>["min"=>40.0,"max"=>49.0],"fraction"=>["min"=>0.3]]],
 			["type"=>"direct","from"=>"granit_b","to"=>"sand_o",	"conditions"=>["compression"=>["min"=>50.0,"max"=>59.0],"fraction"=>["min"=>0.3]]],
 			["type"=>"direct","from"=>"granit_c","to"=>"sand_o",	"conditions"=>["compression"=>["min"=>60.0,"max"=>69.0],"fraction"=>["min"=>0.3]]],
 			["type"=>"direct","from"=>"granit_d","to"=>"sand_b",	"conditions"=>["compression"=>["min"=>50.0,"max"=>70.0],"fraction"=>["min"=>0.2]]],
 			["type"=>"direct","from"=>"granit_e","to"=>"sand_b",	"conditions"=>["compression"=>["min"=>52.0,"max"=>80.0],"fraction"=>["min"=>0.2]]],
 			["type"=>"direct","from"=>"granit_f","to"=>"sand_b",	"conditions"=>["compression"=>["min"=>55.0,"max"=>90.0],"fraction"=>["min"=>0.1]]],
+			["type"=>"direct","from"=>"granit_g","to"=>"sand_b",	"conditions"=>["compression"=>["min"=>45.0,"max"=>90.0],"fraction"=>["min"=>0.1]]],
+			["type"=>"direct","from"=>"granit_h","to"=>"sand_b",	"conditions"=>["compression"=>["min"=>40.0,"max"=>90.0],"fraction"=>["min"=>0.1]]],
+			["type"=>"direct","from"=>"granit_i","to"=>"sand_b",	"conditions"=>["compression"=>["min"=>35.0,"max"=>90.0],"fraction"=>["min"=>0.1]]],
+			["type"=>"direct","from"=>"granit_j","to"=>"sand_b",	"conditions"=>["compression"=>["min"=>30.0,"max"=>90.0],"fraction"=>["min"=>0.1]]],
+			["type"=>"direct","from"=>"granit_k","to"=>"sand_b",	"conditions"=>["compression"=>["min"=>25.0,"max"=>90.0],"fraction"=>["min"=>0.1]]],
 			
 			// Земля
 			["type"=>"complex","from"=>"sand_w","to"=>"DIRT","conditions"=>[],"neighbours"=>["mode"=>"below","composition"=>["WATER"=>0.2]]],
@@ -189,7 +197,9 @@ final class RockTransformationCatalog{
 			"BASALT"=>["basalt_a"=>4,"basalt_b"=>3,"basalt_c"=>2,"basalt_d"=>1,"basalt_e"=>1],
 			"OREFERROUS"=>["ferrou_a"=>2,"ferrou_d"=>1,"ferrou_e"=>2,"ferrou_f"=>500,"ferrou_g"=>3,"ferrou_i"=>4,"ferrou_j"=>20,"ferrou_k"=>1,"ferrou_l"=>800,"ferrou_m"=>1],
 			"OREPRECIOUS"=>["ferrou_n"=>85,"ferrou_h"=>250,"ferrou_c"=>75,"ferrou_b"=>4],
-			"MINERALS"=>["mineral_a"=>90,"mineral_b"=>110,"mineral_c"=>9,"mineral_d"=>25,"mineral_e"=>8,"mineral_f"=>1,"mineral_g"=>320,"mineral_h"=>10]
+			"MINERALS"=>["mineral_a"=>90,"mineral_b"=>110,"mineral_c"=>9,"mineral_d"=>25,"mineral_e"=>8,"mineral_f"=>1,"mineral_g"=>320,"mineral_h"=>10],
+			"LIQORGANIC"=>["grass"=>1],
+			"SOLORGANIC"=>["grass"=>1]
 		];
 	}
 

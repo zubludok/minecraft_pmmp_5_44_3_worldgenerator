@@ -167,6 +167,7 @@ $filesToAdd = [
     'src/WorldGenerator/UI/Form/DebugViewerStageRegistry.php',
     'src/WorldGenerator/UI/Form/FinalGenerationMenu.php',
     'src/WorldGenerator/UI/Form/FormationStageTask.php',
+    'src/WorldGenerator/UI/Form/FullWorldGenerationTask.php',
     'src/WorldGenerator/UI/Form/GenerationPipelineTask.php',
     'src/WorldGenerator/UI/Form/GenerationSaveListMenu.php',
     'src/WorldGenerator/UI/Form/LegendForm.php',

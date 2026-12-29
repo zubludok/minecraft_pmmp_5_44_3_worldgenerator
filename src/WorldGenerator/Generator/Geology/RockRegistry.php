@@ -196,6 +196,7 @@ final class RockRegistry{
 		$this->register("mineral_h",	"MINERALS",			3.0,		0.40,		0.21,		0.03,		0.83,		0.32,	true,	true);	// ja de
         
 		// Земля
+		$this->register("grass",		"SEDIMENT",			1.2,		0.15,		0.07,		0.90,		0.05,		0.20,	false,	true);
 		$this->register("DIRT",			"SEDIMENT",			1.2,		0.15,		0.07,		0.90,		0.05,		0.20,	false,	true);
 		$this->register("tourbe_a",		"TOURBE",			0.3,		0.10,		0.05,		0.75,		0.08,		0.10,	false,	true);	// Сухой Торф
 		$this->register("tourbeb",		"TOURBE",			0.6,		0.15,		0.07,		0.80,		0.12,		0.15,	false,	true);	// Влажный Торф

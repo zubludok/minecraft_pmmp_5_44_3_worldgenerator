@@ -11,7 +11,7 @@ use WorldGenerator\Generator\Analysis\Geometry\GeometryStore;
 final class LandscapeAnalyzer{
 /* 	1. Лавовое основание		Реализован
 	2. Высота материалов		Реализован
-	3. Виртуальная геометрия	Заглушка
+	3. Виртуальная геометрия	Заглушка (почти готова)
 	4. Соединение секторов		Заглушка
 	5. Климатические карты		Загрузка реализована, назначение биомов — заглушка
 	6. Флора и фауна			Заглушка
@@ -79,9 +79,7 @@ final class LandscapeAnalyzer{
         if(!is_array($formation)){
             throw new RuntimeException("Invalid formation structure");
         }
-		$geometryDirectory=dirname($jsonPath).
-			DIRECTORY_SEPARATOR."debug".
-			DIRECTORY_SEPARATOR."geometry";
+		$geometryDirectory=dirname($jsonPath).DIRECTORY_SEPARATOR."geometry";
 		$this->geometryStore=new GeometryStore($geometryDirectory);
 		$this->geometryStore->clear();
         $this->context=new LandscapeAnalysisContext($formation,$worldHeight);
