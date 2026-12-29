@@ -54,14 +54,12 @@ final class RockConversionRule implements RockTransformationProcess{
 						continue;
 					}
 
-					if($type==="complex"){
-						if(!$this->checkNeighbourConditions(
-							$originalLayers,
-							$index,
-							$rule["neighbours"]??[]
-						)){
-							continue;
-						}
+					if($type==="complex"&&!$this->checkNeighbourConditions(
+						$originalLayers,
+						$index,
+						$rule["neighbours"]??[]
+					)){
+						continue;
 					}
 
 					$targetId=(string)($rule["to"]??"");
@@ -107,11 +105,12 @@ final class RockConversionRule implements RockTransformationProcess{
 	}
 
 	/**
-	 * Проверяет соседние слои.
+	 * Проверяет соседние слои по заданному режиму.
 	 *
-	 * above — слой сверху.
-	 * below — слой снизу.
-	 * both — оба слоя одновременно.
+	 * above — проверяется слой сверху.
+	 * below — проверяется слой снизу.
+	 * both — обе стороны должны совпасть.
+	 * bothor — достаточно совпадения любой стороны.
 	 */
 	private function checkNeighbourConditions(
 		array $layers,
@@ -120,58 +119,125 @@ final class RockConversionRule implements RockTransformationProcess{
 	): bool{
 		$mode=$neighbours["mode"]??null;
 
-		$indices=match($mode){
-			"above"=>[$index+1],
-			"below"=>[$index-1],
-			"both"=>[$index-1,$index+1],
-			default=>[]
-		};
+		$aboveMaterials=$neighbours["above"]??[];
+		$belowMaterials=$neighbours["below"]??[];
 
-		if($indices===[])return false;
-
-		foreach($indices as $neighbourIndex){
-			if(!isset($layers[$neighbourIndex]))return false;
-
-			$neighbour=$layers[$neighbourIndex];
-
-			if(!$neighbour instanceof RockLayer){
-				return false;
-			}
-
-			if($neighbour->isEmpty()){
-				return false;
-			}
-
-			// Чистая вода тоже является допустимым
-			// соседним слоем для комплексных правил.
-			if(!$neighbour->isSolid()&&!$neighbour->isWater()){
-				return false;
-			}
-
-			foreach($neighbours["composition"]??[] as $rockId=>$minimumShare){
-				if(!is_numeric($minimumShare))continue;
-
-				$share=$neighbour->getComponentShare((string)$rockId);
-
-				if($share<(float)$minimumShare){
-					return false;
-				}
-			}
-
-			// Дополнительные физические условия
-			// проверяются отдельно при необходимости.
-			if(($neighbours["conditions"]??[])!==[]){
-				if(!$this->checkConditions(
-					null,
-					$neighbour,
-					$neighbours["conditions"]
-				)){
-					return false;
-				}
+		// Поддержка старого формата для above и below.
+		if(!isset($neighbours["above"],$neighbours["below"])
+			&&isset($neighbours["composition"])
+			&&is_array($neighbours["composition"])){
+			if($mode==="above"){
+				$aboveMaterials=$neighbours["composition"];
+			}elseif($mode==="below"){
+				$belowMaterials=$neighbours["composition"];
 			}
 		}
 
+		$aboveMatches=$this->checkNeighbourSide(
+			$layers,
+			$index+1,
+			$aboveMaterials,
+			$neighbours["conditions"]??[]
+		);
+
+		$belowMatches=$this->checkNeighbourSide(
+			$layers,
+			$index-1,
+			$belowMaterials,
+			$neighbours["conditions"]??[]
+		);
+
+		return match($mode){
+			"above"=>$aboveMatches,
+			"below"=>$belowMatches,
+			"both"=>$aboveMatches&&$belowMatches,
+			"bothor"=>$aboveMatches||$belowMatches,
+			default=>false
+		};
+	}
+
+	/**
+	 * Проверяет одну сторону от текущего слоя.
+	 *
+	 * Внутри списка материалов действует OR:
+	 * достаточно одного совпавшего материала.
+	 */
+	private function checkNeighbourSide(
+		array $layers,
+		int $neighbourIndex,
+		array $materials,
+		array $conditions=[]
+	): bool{
+		if(!isset($layers[$neighbourIndex]))return false;
+
+		$layer=$layers[$neighbourIndex];
+
+		if(!$layer instanceof RockLayer)return false;
+		if($layer->isEmpty())return false;
+
+		// Чистая вода также считается допустимым соседним слоем.
+		if(!$layer->isSolid()&&!$layer->isWater())return false;
+
+		if($materials===[])return false;
+
+		$matched=false;
+
+		foreach($materials as $rockId=>$minimumShare){
+			if(!is_numeric($minimumShare))continue;
+
+			$minimumShare=(float)$minimumShare;
+			if($minimumShare<0.0)continue;
+
+			$share=$this->getMaterialShare($layer,(string)$rockId);
+
+			if($share+0.000001>=$minimumShare){
+				$matched=true;
+				break;
+			}
+		}
+
+		if(!$matched)return false;
+
+		// Дополнительные физические условия соседнего слоя.
+		if($conditions!==[]&&!$this->checkConditions(
+			null,
+			$layer,
+			$conditions
+		)){
+			return false;
+		}
+
 		return true;
+	}
+
+	/**
+	 * Возвращает долю материала в слое.
+	 *
+	 * Поддерживает как точные ID, так и категории.
+	 * Если категория совпадает у нескольких компонентов,
+	 * их массы суммируются.
+	 */
+	private function getMaterialShare(
+		RockLayer $layer,
+		string $material
+	): float{
+		if($material==="")return 0.0;
+
+		$totalMass=$layer->getTotalMass();
+		if($totalMass<=0.0)return 0.0;
+
+		$matchedMass=0.0;
+
+		foreach($layer->getComponents() as $component){
+			$rock=$component->getRock();
+
+			if($rock->getId()===$material
+				||$rock->getCategory()===$material){
+				$matchedMass+=$component->getMass();
+			}
+		}
+
+		return $matchedMass/$totalMass;
 	}
 
 	/**
@@ -193,6 +259,7 @@ final class RockConversionRule implements RockTransformationProcess{
 
 		foreach($conditions as $property=>$limits){
 			if(!isset($values[$property]))return false;
+			if(!is_array($limits))return false;
 
 			$value=$values[$property];
 
