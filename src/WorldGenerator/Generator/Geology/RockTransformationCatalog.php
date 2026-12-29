@@ -164,8 +164,8 @@ final class RockTransformationCatalog{
 			["type"=>"direct","from"=>"basalt_e","to"=>"gabbro_c",	"conditions"=>["compression"=>["min"=>15.0,"max"=>29.9]]],
 			
 			// Торф
-			["type"=>"direct","from"=>"DEADLIQORGANIC","to"=>"tourbe_a",	"conditions"=>["compression"=>["max"=>10.0]]],
-			["type"=>"direct","from"=>"DEADSOLORGANIC","to"=>"tourbeb",	"conditions"=>["compression"=>["max"=>10.0]]],
+			["type"=>"direct","from"=>"DEADLIQORGANIC","to"=>"peat_a",	"conditions"=>["compression"=>["max"=>10.0]]],
+			["type"=>"direct","from"=>"DEADSOLORGANIC","to"=>"peat_b",	"conditions"=>["compression"=>["max"=>10.0]]],
 			
 			// Уголь
 			["type"=>"direct","from"=>"DEADLIQORGANIC","to"=>"coal_g",	"conditions"=>["compression"=>["min"=>90.0,"max"=>140.0]]],

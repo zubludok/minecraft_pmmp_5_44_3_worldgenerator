@@ -17,7 +17,6 @@ final class StageProgressForm{
         );
 
         $form->setTitle("WorldGenerator");
-
         $form->setContent(
             "§l".$stageName."§r\n\n".
             "Выполняется обработка данных.\n".
@@ -25,9 +24,7 @@ final class StageProgressForm{
             "§eМожно закрыть это окно.§r\n".
             "После завершения этапа откроется просмотр карты."
         );
-
         $form->addButton("Понятно");
-
         $player->sendForm($form);
     }
 }

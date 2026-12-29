@@ -68,7 +68,7 @@ final class FormationSettingsForm{
 			DebugViewerForm::send($plugin,$player);
 		});
 
-		$form->setTitle($t->get("menu.formationsettingsform.title"));
+		$form->setTitle("Formation Settings");
 
 		$form->addLabel($t->get("menu.formationsettingsform.section1"));
 		$form->addToggle($t->get("menu.formationsettingsform.toggle1"),$settings->isOrganicSpawnEnabled());

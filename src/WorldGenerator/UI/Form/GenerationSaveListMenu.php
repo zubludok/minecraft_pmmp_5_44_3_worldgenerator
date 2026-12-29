@@ -66,7 +66,7 @@ final class GenerationSaveListMenu{
                 $player->sendMessage($t->get("menu.generationsavelistmenu.send4",["name"=>$selected["name"]]));
             }
         );
-        $form->setTitle($t->get("menu.generationsavelistmenu.title"));
+        $form->setTitle("Saved Pre-generations");
         if($worldPaths===[]){
             $form->setContent($t->get("menu.generationsavelistmenu.content1"));
         }else{

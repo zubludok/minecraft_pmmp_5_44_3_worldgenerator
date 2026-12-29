@@ -71,10 +71,7 @@ final class WorldSettingsMenu extends BaseForm{
                 $world->setWorldHeight(max(16,$worldHeight));
 
                 // Тип генерации
-                $generationTypes=[
-                    "islands",
-                    "none"
-                ];
+                $generationTypes=["islands","none"];
 
                 $generationIndex=(int)($data[7]??0);
                 $generationType=$generationTypes[$generationIndex]??$world->getGenerationType();

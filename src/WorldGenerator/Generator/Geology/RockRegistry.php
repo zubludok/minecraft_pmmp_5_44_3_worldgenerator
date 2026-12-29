@@ -198,12 +198,12 @@ final class RockRegistry{
 		// Земля
 		$this->register("grass",		"SEDIMENT",			1.2,		0.15,		0.07,		0.90,		0.05,		0.20,	false,	true);
 		$this->register("DIRT",			"SEDIMENT",			1.2,		0.15,		0.07,		0.90,		0.05,		0.20,	false,	true);
-		$this->register("tourbe_a",		"TOURBE",			0.3,		0.10,		0.05,		0.75,		0.08,		0.10,	false,	true);	// Сухой Торф
-		$this->register("tourbeb",		"TOURBE",			0.6,		0.15,		0.07,		0.80,		0.12,		0.15,	false,	true);	// Влажный Торф
+		$this->register("peat_a",		"PEAT",				0.3,		0.10,		0.05,		0.75,		0.08,		0.10,	false,	true);	// Сухой Торф
+		$this->register("peat_b",		"PEAT",				0.6,		0.15,		0.07,		0.80,		0.12,		0.15,	false,	true);	// Влажный Торф
         
 		$this->register("petroleum_a",	"SEDIMENT",			0.9,		0.01,		0.01,		0.80,		0.01,		0.01,	false,	true);
-		$this->register("coal_g",		"COAL",			0.8,		0.35,		0.17,		0.81,		0.47,		0.24,	false,	true);
-		$this->register("coal_l",		"COAL",			0.8,		0.35,		0.18,		0.82,		0.45,		0.20,	false,	true);
+		$this->register("coal_g",		"COAL",				0.8,		0.35,		0.17,		0.81,		0.47,		0.24,	false,	true);
+		$this->register("coal_l",		"COAL",				0.8,		0.35,		0.18,		0.82,		0.45,		0.20,	false,	true);
  
 		// Комплексные
 		
