@@ -9,6 +9,7 @@ use WorldGenerator\Generator\Analysis\Geometry\TerrainDeformationProfile;
 use WorldGenerator\Generator\Analysis\Geometry\TerrainLayer;
 use WorldGenerator\Generator\Analysis\Geometry\TerrainMap;
 use WorldGenerator\Generator\Analysis\Geometry\TerrainSector;
+use WorldGenerator\Generator\Analysis\Geometry\GeometryStore;
 use WorldGenerator\Generator\Geology\RockRegistry;
 use WorldGenerator\Generator\Geology\RockTransformationCatalog;
 

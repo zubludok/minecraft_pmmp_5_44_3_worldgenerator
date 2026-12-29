@@ -9,6 +9,7 @@ use pocketmine\world\ChunkManager;
 use WorldGenerator\Generator\Analysis\Geometry\LayerFragment;
 use WorldGenerator\Generator\Analysis\Geometry\TerrainMap;
 use WorldGenerator\Generator\Analysis\Geometry\TerrainSector;
+use WorldGenerator\Generator\Analysis\Geometry\GeometryStore;
 
 final class BlockPlacementPass extends AbstractLandscapePass{
 

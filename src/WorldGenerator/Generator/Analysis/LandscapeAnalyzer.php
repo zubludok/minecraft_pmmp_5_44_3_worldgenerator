@@ -6,6 +6,7 @@ namespace WorldGenerator\Generator\Analysis;
 
 use pocketmine\world\ChunkManager;
 use RuntimeException;
+use WorldGenerator\Generator\Analysis\Geometry\GeometryStore;
 
 final class LandscapeAnalyzer{
 /* 	1. Лавовое основание		Реализован
