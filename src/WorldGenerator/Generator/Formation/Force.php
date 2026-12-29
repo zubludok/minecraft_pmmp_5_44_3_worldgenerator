@@ -98,14 +98,14 @@ final class Force{
 			$targetZ=$nextZ+$localZ;
 			$source=$map->get($sourceX,$sourceZ);
 			$target=$map->get($targetX,$targetZ);
-/* 			if($source===null || $target===null){
+			if($source===null || $target===null){
 				echo "[Formation][STEP ".$step."][TOTAL ".$totalSteps."] ".
-					"MOVEMENT_STOPPED: BOUNDARY ".
+					"SKIP: клетка за границей карты ".
 					"source=".$sourceX.":".$sourceZ.
 					" target=".$targetX.":".$targetZ.
 					PHP_EOL;
-				return false;
-			} */
+				continue;
+			}
 			$sourceKey=$sourceX.":".$sourceZ;
 			$targetKey=$targetX.":".$targetZ;
 			if(!isset($affected[$sourceKey])){
