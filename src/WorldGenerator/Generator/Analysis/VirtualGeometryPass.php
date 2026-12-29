@@ -22,8 +22,12 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 
     private RockRegistry $registry;
     private int $nextFragmentId=1;
-
-    public function __construct(){$this->registry=new RockRegistry();}
+	private GeometryStore $geometryStore;
+	
+    public function __construct(GeometryStore $geometryStore){
+		$this->registry=new RockRegistry();
+		$this->geometryStore=$geometryStore;
+	}
 
     public function getName(): string{return "virtual_geometry";}
 
@@ -94,7 +98,13 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 				(float)($source["waterContent"]??0.0),
 				$this->registry
 			);
-
+			$layerIndex=count($sector->getLayers());
+			$layer->setGeometryStore(
+				$this->geometryStore,
+				$sector->getX(),
+				$sector->getZ(),
+				$layerIndex
+			);
 			if($layer->getHeight()<=0.0){
 				continue;
 			}
@@ -123,6 +133,9 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
 				$shape
 			);
 			$sector->addLayer($layer);
+			$layer->saveGeometry();
+			$layer->unloadGeometry();
+
 			$currentY+=$layer->getHeight();
 		}
 		$sector->setHeight($currentY);

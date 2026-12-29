@@ -24,10 +24,15 @@ final class BlockPlacementPass extends AbstractLandscapePass{
      * @var array<string,list<TerrainSector>>
      */
     private array $chunkSectors=[];
-
-    public function __construct(RockBlockMapper $blockMapper){
-        $this->blockMapper=$blockMapper;
-    }
+	private GeometryStore $geometryStore;
+	
+	public function __construct(
+		RockBlockMapper $blockMapper,
+		GeometryStore $geometryStore
+	){
+		$this->blockMapper=$blockMapper;
+		$this->geometryStore=$geometryStore;
+	}
 
     public function getName(): string{
         return "block_placement";
@@ -35,37 +40,34 @@ final class BlockPlacementPass extends AbstractLandscapePass{
 
     public function analyze(LandscapeAnalysisContext $context): void{
         $this->chunkSectors=[];
-
         $map=$context->getTerrainMap();
         if($map===null){
             return;
         }
-
         $mapMaxX=$context->getBlockSizeX()-1;
         $mapMaxZ=$context->getBlockSizeZ()-1;
-
         foreach($map->getSectors() as $sector){
             $sectorBounds=$this->getSectorBounds($sector);
-
+			foreach($sector->getLayers() as $layer){
+				if($layer->isGeometryLoaded()){
+					$layer->unloadGeometry();
+				}
+			}
             if($sectorBounds===null){
                 continue;
             }
-
             // Ограничиваем границы размерами карты.
             $minX=max(0,$sectorBounds["minX"]);
             $maxX=min($mapMaxX,$sectorBounds["maxX"]);
             $minZ=max(0,$sectorBounds["minZ"]);
             $maxZ=min($mapMaxZ,$sectorBounds["maxZ"]);
-
             if($minX>$maxX || $minZ>$maxZ){
                 continue;
             }
-
             $minChunkX=intdiv($minX,self::CHUNK_SIZE);
             $maxChunkX=intdiv($maxX,self::CHUNK_SIZE);
             $minChunkZ=intdiv($minZ,self::CHUNK_SIZE);
             $maxChunkZ=intdiv($maxZ,self::CHUNK_SIZE);
-
             for($chunkX=$minChunkX;$chunkX<=$maxChunkX;++$chunkX){
                 for($chunkZ=$minChunkZ;$chunkZ<=$maxChunkZ;++$chunkZ){
                     $key=$this->chunkKey($chunkX,$chunkZ);
@@ -150,6 +152,11 @@ final class BlockPlacementPass extends AbstractLandscapePass{
                     }
                 }
             }
+			foreach($sector->getLayers() as $layer){
+				if($layer->isGeometryLoaded()){
+					$layer->unloadGeometry();
+				}
+			}
         }
     }
 

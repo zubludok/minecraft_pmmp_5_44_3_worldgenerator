@@ -55,8 +55,14 @@ final class LandscapeAnalyzer{
 	
     /** @var list<LandscapePass> */
     private array $passes=[];
+	
+	private GeometryStore $geometryStore;
 
-    public function __construct(string $jsonPath,int $worldHeight,bool $createWater=true){
+    public function __construct(
+		string $jsonPath,
+		int $worldHeight,
+		bool $createWater=true
+	){
         if(!is_file($jsonPath)){
             throw new RuntimeException("Formation file not found: ".$jsonPath);
         }
@@ -72,6 +78,11 @@ final class LandscapeAnalyzer{
         if(!is_array($formation)){
             throw new RuntimeException("Invalid formation structure");
         }
+		$geometryDirectory=dirname($jsonPath).
+			DIRECTORY_SEPARATOR."debug".
+			DIRECTORY_SEPARATOR."geometry";
+		$this->geometryStore=new GeometryStore($geometryDirectory);
+		$this->geometryStore->clear();
         $this->context=new LandscapeAnalysisContext($formation,$worldHeight);
         $climateDirectory=dirname($jsonPath).DIRECTORY_SEPARATOR."climate";
         $climateMaps=(new ClimateMapLoader())->load(
@@ -87,11 +98,11 @@ final class LandscapeAnalyzer{
 
     private function registerPasses(): void{
         $blockMapper=new RockBlockMapper();
-        $blockPlacementPass=new BlockPlacementPass($blockMapper);
+		$blockPlacementPass=new BlockPlacementPass($blockMapper,$this->geometryStore);
 		$this->passes=[
 			new LavaFoundationPass(),
 			new MaterialHeightPass(),
-			new VirtualGeometryPass(),
+			new VirtualGeometryPass($this->geometryStore),
 			new SectorConnectionPass(),
 			new BiomeAssignmentPass(),
 			new FloraFaunaPass(),

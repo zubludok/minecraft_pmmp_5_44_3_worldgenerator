@@ -23,16 +23,16 @@ final class StructuralSettlingPass extends AbstractLandscapePass{
     /** @var list<array<string,mixed>> */
     private array $results=[];
 
-    public function __construct(
-        private readonly BlockPlacementPass $placementPass
-    ){
-        $this->registry=new RockRegistry();
-        $this->objectAnalyzer=new StructuralObjectAnalyzer();
-        $this->stabilityCalculator=new StructuralStabilityCalculator();
-        $this->fractureGenerator=new StructuralFractureGenerator();
-        $collisionDetector=new StructuralCollisionDetector();
-        $this->fragmentMover=new StructuralFragmentMover($collisionDetector);
-    }
+	public function __construct(
+		private readonly BlockPlacementPass $placementPass
+	){
+		$this->registry=new RockRegistry();
+		$this->objectAnalyzer=new StructuralObjectAnalyzer();
+		$this->stabilityCalculator=new StructuralStabilityCalculator();
+		$this->fractureGenerator=new StructuralFractureGenerator();
+		$collisionDetector=new StructuralCollisionDetector();
+		$this->fragmentMover=new StructuralFragmentMover($collisionDetector);
+	}
 
     public function getName(): string{return "structural_settling";}
 
@@ -102,6 +102,7 @@ final class StructuralSettlingPass extends AbstractLandscapePass{
                     "movement"=>$movement
                 ];
             }
+			$this->flushSectorGeometry($sector);
         }
 
         // BlockPlacementPass уже построил индекс до структурных изменений.
@@ -152,4 +153,26 @@ final class StructuralSettlingPass extends AbstractLandscapePass{
     }
 
     public function getResults(): array{return $this->results;}
+	
+	private function flushSectorGeometry($sector): void{
+		$sectors=[$sector];
+		foreach($sector->getNeighbours() as $neighbour){
+			$sectors[]=$neighbour;
+		}
+		$seen=[];
+		foreach($sectors as $nearbySector){
+			$key=$nearbySector->getX().":".$nearbySector->getZ();
+			if(isset($seen[$key])){
+				continue;
+			}
+			$seen[$key]=true;
+			foreach($nearbySector->getLayers() as $layer){
+				if(!$layer->isGeometryLoaded()){
+					continue;
+				}
+				$layer->saveGeometry();
+				$layer->unloadGeometry();
+			}
+		}
+	}
 }

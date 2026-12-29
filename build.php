@@ -31,6 +31,7 @@ $filesToAdd = [
     'src/WorldGenerator/Config/SessionManager.php',
     'src/WorldGenerator/Config/TerrainData.php',
     'src/WorldGenerator/Config/WorldData.php',
+    'src/WorldGenerator/Generator/Analysis/Geometry/GeometryStore.php',
     'src/WorldGenerator/Generator/Analysis/Geometry/LayerFragment.php',
     'src/WorldGenerator/Generator/Analysis/Geometry/TerrainDeformationProfile.php',
     'src/WorldGenerator/Generator/Analysis/Geometry/TerrainLayer.php',
