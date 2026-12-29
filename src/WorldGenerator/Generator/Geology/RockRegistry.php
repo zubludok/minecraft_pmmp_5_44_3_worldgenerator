@@ -58,6 +58,8 @@ final class RockRegistry{
         $this->register("granit_g",		"GRANIT",			2.9,		0.97,		0.95,		0.06,		0.84,		0.76,	true,	false);
         $this->register("granit_h",		"GRANIT",			2.9,		0.98,		0.95,		0.07,		0.83,		0.76,	true,	false);
         $this->register("granit_i",		"GRANIT",			2.9,		0.99,		0.95,		0.05,		0.83,		0.75,	true,	false);
+        $this->register("granit_j",		"GRANIT",			2.9,		0.99,		0.95,		0.05,		0.83,		0.75,	true,	false);
+        $this->register("granit_k",		"GRANIT",			2.9,		0.99,		0.95,		0.05,		0.83,		0.75,	true,	false);
         
 		// Диорит
 		$this->register("DIORITE",		"IGNEOUS",			2.8,		0.89,		0.90,		0.03,		0.85,		0.81,	true,	false);
@@ -195,12 +197,12 @@ final class RockRegistry{
         
 		// Земля
 		$this->register("DIRT",			"SEDIMENT",			1.2,		0.15,		0.07,		0.90,		0.05,		0.20,	false,	true);
-		$this->register("tourbe_a",		"SEDIMENT",			0.3,		0.10,		0.05,		0.75,		0.08,		0.10,	false,	true);	// Сухой Торф
-		$this->register("tourbeb",		"SEDIMENT",			0.6,		0.15,		0.07,		0.80,		0.12,		0.15,	false,	true);	// Влажный Торф
+		$this->register("tourbe_a",		"TOURBE",			0.3,		0.10,		0.05,		0.75,		0.08,		0.10,	false,	true);	// Сухой Торф
+		$this->register("tourbeb",		"TOURBE",			0.6,		0.15,		0.07,		0.80,		0.12,		0.15,	false,	true);	// Влажный Торф
         
 		$this->register("petroleum_a",	"SEDIMENT",			0.9,		0.01,		0.01,		0.80,		0.01,		0.01,	false,	true);
-		$this->register("coal_g",		"SEDIMENT",			0.8,		0.35,		0.17,		0.81,		0.47,		0.24,	false,	true);
-		$this->register("coal_l",		"SEDIMENT",			0.8,		0.35,		0.18,		0.82,		0.45,		0.20,	false,	true);
+		$this->register("coal_g",		"COAL",			0.8,		0.35,		0.17,		0.81,		0.47,		0.24,	false,	true);
+		$this->register("coal_l",		"COAL",			0.8,		0.35,		0.18,		0.82,		0.45,		0.20,	false,	true);
  
 		// Комплексные
 		
