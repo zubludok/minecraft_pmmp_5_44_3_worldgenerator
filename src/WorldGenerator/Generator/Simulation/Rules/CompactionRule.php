@@ -7,36 +7,39 @@ namespace WorldGenerator\Generator\Simulation\Rules;
 use WorldGenerator\Generator\Geology\RockLayer;
 use WorldGenerator\Generator\Mass\MassCell;
 
-final class CompactionRule implements RockTransformationProcess{/
-	// Пока не испльзуется, расчёт давления происходит в конце каждого force фактически.
-    private float $pressureScale=0.01;
-    private float $baseRate=10.0;
+final class CompactionRule implements RockTransformationProcess{
 
-    public function apply(MassCell $cell): bool{
-        $changed=false;
-        $layers=$cell->getLayers();
+	private const EMPTY_ATTENUATION=0.9;
 
-        foreach($layers as $index=>$layer){
-            if(!$layer instanceof RockLayer || $layer->isEmpty() || !$layer->isSolid())continue;
-
-            $compressibility=$layer->getWeightedProperty(
-                static fn($rock):float=>$rock->getCompressibility()
-            );
-
-            if($compressibility<=0.0)continue;
-
-            // Давление от вышележащих слоёв.
-			$amountAbove=0.0;
-			for($i=$index+1;$i<count($layers);$i++){
-				$amountAbove+=$layers[$i]->getTotalMass();
-			}
-
+	/* Пересчитывает компрессию сверху вниз.
+	 * Индекс верхнего слоя больше индекса нижнего.
+	 * Каждый непустой слой добавляет свою массу к нагрузке.
+	 * Пустой слой ослабляет передаваемую нагрузку на 10%. */
+	public function apply(MassCell $cell): bool{
+		$layers=$cell->getLayers();
+		$loadAbove=0.0;
+		$changed=false;
+		for($index=count($layers)-1;$index>=0;$index--){
+			$layer=$layers[$index];
+			if(!$layer instanceof RockLayer)continue;
 			$before=$layer->getCompression();
-			$layer->addCompression($amountAbove);
-
-			if($layer->getCompression()!==$before)$changed=true;
-        }
-
-        return $changed;
-    }
+			// Пустота не создаёт нагрузку и ослабляет её передачу.
+			if($layer->isEmpty()){
+				$layer->setCompression(0.0);
+				$loadAbove*=self::EMPTY_ATTENUATION;
+				if($before!==0.0)$changed=true;
+				continue;
+			}
+			// Компрессию получает любой непустой слой,
+			// включая воду и водонасыщенные слои.
+			$strength=$layer->getWeightedProperty(static fn($rock):float=>$rock->getStrength());
+			$compression=$loadAbove*$strength;
+			$compression=$compression>0.0?max(0.01,round($compression,2)):0.0;
+			$layer->setCompression($compression);
+			if($before!==$compression)$changed=true;
+			// Масса слоя передаёт нагрузку всем слоям ниже.
+			$loadAbove+=$layer->getTotalMass();
+		}
+		return $changed;
+	}
 }

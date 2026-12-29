@@ -21,16 +21,18 @@ use WorldGenerator\Generator\Simulation\Rules\LayeringRule;
 use WorldGenerator\Generator\Simulation\Rules\RockConversionRule;
 use WorldGenerator\Generator\Simulation\Rules\VerticalDiffusionRule;
 use WorldGenerator\Generator\Simulation\Rules\WaterPlacementRule;
+use WorldGenerator\Generator\Simulation\Rules\CompactionRule;
 
 final class GeologicalEngine{
 	private WaterExtractionRule $waterExtractionRule;
+	private CompactionRule $compactionRule;
 	private RockTransformationRule $rockTransformationRule;
 	private CellFinalizationRule $cellFinalizationRule;
 	private WaterPlacementRule $waterPlacementRule;
 
 	public function __construct(){
 		$this->waterExtractionRule=new WaterExtractionRule();
-
+		$this->compactionRule=new CompactionRule();
 		$this->rockTransformationRule=new RockTransformationRule([
 			new WaterRule(),
 			new FractureRule(),
@@ -64,13 +66,14 @@ final class GeologicalEngine{
 		int $cycle=0
 	): void{
 		// Фаза 1: сбрасываем компрессию на всей карте.
+/* 		Вынесенов правило
 		foreach($map->getAllCells() as $cell){
 			foreach($cell->getLayers() as $layer){
 				if($layer instanceof RockLayer){
 					$layer->setCompression(0.0);
 				}
 			}
-		}
+		} */
 
 		// Фаза 2: рассчитываем компрессию до преобразований.
 		// Правила должны получать актуальные значения давления.
@@ -219,48 +222,7 @@ final class GeologicalEngine{
 	 * Значения не накапливаются — каждый слой получает новое значение. */
 	private function recalculateCompression(MassMap $map): void{
 		foreach($map->getAllCells() as $cell){
-			$this->calculateCompression($cell);
-		}
-	}
-
-	private function calculateCompression(MassCell $cell): void{
-		$layers=$cell->getLayers();
-		$count=count($layers);
-
-		foreach($layers as $index=>$layer){
-			if(!$layer instanceof RockLayer)continue;
-
-			$layer->setCompression(0.0);
-
-			if(!$layer->isSolid() || $layer->isEmpty())continue;
-
-			$strength=$layer->getWeightedProperty(
-				static fn($rock):float=>$rock->getStrength()
-			);
-
-			if($strength<=0.0)continue;
-
-			$amountAbove=0.0;
-			$hasEmptyAbove=false;
-
-			for($i=$index+1;$i<$count;$i++){
-				$above=$layers[$i];
-
-				if($above->isEmpty()){
-					$hasEmptyAbove=true;
-					continue;
-				}
-
-				$amountAbove+=$above->getTotalMass();
-			}
-
-			if($amountAbove<=0.0)continue;
-
-			// Пустота над слоем ослабляет передачу давления вдвое.
-			$attenuation=$hasEmptyAbove?0.5:1.0;
-			$compression=$amountAbove*$strength*$attenuation;
-
-			$layer->setCompression(max(0.01,round($compression,2)));
+			$this->compactionRule->apply($cell);
 		}
 	}
 }
