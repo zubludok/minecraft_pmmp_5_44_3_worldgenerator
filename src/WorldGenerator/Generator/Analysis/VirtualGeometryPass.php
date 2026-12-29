@@ -18,6 +18,7 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
     private const SECTOR_SIZE=48;
     private const SECTOR_AREA=2304;
     private const FRACTION_EXPONENT=1.1798210375848124;
+	private const MAX_FRAGMENTS_PER_LAYER=32;
 
     private RockRegistry $registry;
     private int $nextFragmentId=1;
@@ -171,9 +172,20 @@ final class VirtualGeometryPass extends AbstractLandscapePass{
             return;
         }
         $compression=max(0.0,min(100.0,$layer->getCompression()))/100.0;
-        $fraction=$layer->getFraction();
-        $targetVolume=max(1.0,ceil(self::SECTOR_AREA*pow(1.0-$fraction,self::FRACTION_EXPONENT)));
-        $smoothness=max(0.0,min(1.0,$layer->getWaterImpact()/100.0));
+		$fraction=$layer->getFraction();
+		$smoothness=max(0.0,min(1.0,$layer->getWaterImpact()/100.0));
+		// Желаемый объём фрагмента согласно fraction.
+		$targetVolume=max(1.0,ceil(self::SECTOR_AREA*pow(1.0-$fraction,self::FRACTION_EXPONENT)));
+		// Ограничиваем суммарное количество фрагментов слоя.
+		// Каждому компоненту оставляем минимум один фрагмент.
+		$layerVolume=$layer->getHeight()*self::SECTOR_AREA;
+		$componentCount=count($components);
+		$fragmentBudget=max(self::MAX_FRAGMENTS_PER_LAYER,$componentCount);
+		$usableFragments=max(1,$fragmentBudget-$componentCount);
+		// Увеличиваем размер фрагмента, если исходная дробность
+		// привела бы к превышению установленного бюджета.
+		$minimumVolume=$layerVolume/$usableFragments;
+		$targetVolume=max($targetVolume,$minimumVolume);
         foreach($components as $rock=>$component){
             $share=$component["amount"]/$totalAmount;
             if($share<=0.0){
