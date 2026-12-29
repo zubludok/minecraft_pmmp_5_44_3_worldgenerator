@@ -53,8 +53,20 @@ final class StructuralObjectAnalyzer{
             $weightedY+=$centerY*$fragmentVolume;
             $weightedZ+=$centerZ*$fragmentVolume;
 
-            $matrix=$fragment->getRotationMatrix();
-            $tilt=rad2deg(acos(max(-1.0,min(1.0,abs((float)$matrix[1][1])))));
+            $matrix=$fragment->getCombinedRotationMatrix();
+
+			// Локальная вертикаль фрагмента после всех вращений.
+			$verticalX=(float)$matrix[0][1];
+			$verticalY=(float)$matrix[1][1];
+			$verticalZ=(float)$matrix[2][1];
+
+			$verticalLength=sqrt(
+				$verticalX*$verticalX+
+				$verticalY*$verticalY+
+				$verticalZ*$verticalZ
+			);
+
+			$tilt=$verticalLength>0.000001?rad2deg(acos(max(-1.0,min(1.0,abs($verticalY)/$verticalLength)))):0.0;
             $weightedTilt+=$tilt*$fragmentVolume;
             $maxTilt=max($maxTilt,$tilt);
 

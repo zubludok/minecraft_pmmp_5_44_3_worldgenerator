@@ -286,4 +286,25 @@ final class LayerFragment{
             $pivot[2]+$matrix[2][0]*$x+$matrix[2][1]*$y+$matrix[2][2]*$z
         ];
     }
+	
+	/* Итоговая матрица вращения фрагмента.
+	 * Порядок соответствует getAabb(): сектор → слой → вулкан. */
+	public function getCombinedRotationMatrix(): array{
+		$sector=$this->sectorRotationMatrix;
+		$layer=$this->layerRotationMatrix;
+		$volcano=$this->volcanoRotationMatrix;
+		$multiply=static function(array $a,array $b): array{
+			$result=[];
+			for($i=0;$i<3;++$i){
+				for($j=0;$j<3;++$j){
+					$result[$i][$j]=
+						$a[$i][0]*$b[0][$j]+
+						$a[$i][1]*$b[1][$j]+
+						$a[$i][2]*$b[2][$j];
+				}
+			}
+			return $result;
+		};
+		return $multiply($volcano,$multiply($layer,$sector));
+	}
 }
