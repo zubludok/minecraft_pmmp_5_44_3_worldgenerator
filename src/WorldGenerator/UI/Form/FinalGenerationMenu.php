@@ -29,7 +29,6 @@ final class FinalGenerationMenu{
                     }
                 );
             },
-
             1=>function(Player $player) use($plugin): void{
                 FormNavigator::open(
                     $player,
@@ -38,12 +37,10 @@ final class FinalGenerationMenu{
                     }
                 );
             },
-
             2=>function(Player $player): void{
                 $this->saveAnalyzerSettings($player);
                 $this->send($player);
             },
-
             3=>function(Player $player) use($plugin): void{
                 FormNavigator::open(
                     $player,
@@ -52,57 +49,14 @@ final class FinalGenerationMenu{
                     }
                 );
             },
-
-            // Полная генерация мира
             4=>function(Player $player) use($plugin): void{
-                $manager=$plugin->getWorldGeneratorManager();
-                $context=$manager->getGenerationContext();
-
-                if($context===null){
-                    $player->sendMessage(
-                        "§cСначала необходимо подготовить генерацию мира."
-                    );
-                    return;
-                }
-
-                if(!$manager->createPlayableWorld($player)){
-                    $error=$manager->getWorldCreationError($player);
-
-                    $player->sendMessage(
-                        "§cНе удалось создать мир: ".$error
-                    );
-                    return;
-                }
-
-                $world=$plugin->getServer()
-                    ->getWorldManager()
-                    ->getWorldByName($context->getWorldName());
-
-                if($world===null){
-                    $player->sendMessage(
-                        "§cСозданный мир не удалось загрузить."
-                    );
-                    return;
-                }
-
-                $totalX=$context->getSectorCountX()*3;
-                $totalZ=$context->getSectorCountZ()*3;
-
-                if(!FullWorldGenerationTask::start(
-                    $plugin,
+                FormNavigator::open(
                     $player,
-                    $world,
-                    $totalX,
-                    $totalZ
-                )){
-                    $player->sendMessage(
-                        "§cПолная генерация уже запущена ".
-                        "или размеры мира некорректны."
-                    );
-                }
+                    function(Player $player) use($plugin): void{
+                        (new FullWorldGenerationMenu($plugin))->send($player);
+                    }
+                );
             },
-
-            // Назад
             5=>function(Player $player) use($plugin): void{
                 FormNavigator::clear($player);
                 MainMenuForm::send($plugin,$player);
@@ -111,11 +65,7 @@ final class FinalGenerationMenu{
 
         $form=new SimpleForm(
             function(Player $player,?int $data) use($actions): void{
-                if($data===null){
-                    return;
-                }
-
-                if(isset($actions[$data])){
+                if($data!==null && isset($actions[$data])){
                     $actions[$data]($player);
                 }
             }
@@ -123,37 +73,16 @@ final class FinalGenerationMenu{
 
         $form->setTitle("Final Generation Menu");
         $form->setContent($t->get("menu.finalgeneration.setcontent"));
-
-        $form->addButton(
-            $t->get("menu.finalgeneration.addbutton1")
-        );
-
-        $form->addButton(
-            $t->get("menu.finalgeneration.addbutton2")
-        );
-
-        $form->addButton(
-            $t->get("menu.finalgeneration.addbutton3")
-        );
-
-        $form->addButton(
-            $t->get("menu.finalgeneration.addbutton4")
-        );
-
-        $form->addButton(
-            "§aСгенерировать весь мир"
-        );
-
-        $form->addButton(
-            $t->get("menu.buck")
-        );
-
+        $form->addButton($t->get("menu.finalgeneration.addbutton1"));
+        $form->addButton($t->get("menu.finalgeneration.addbutton2"));
+        $form->addButton($t->get("menu.finalgeneration.addbutton3"));
+        $form->addButton($t->get("menu.finalgeneration.addbutton4"));
+        $form->addButton($t->get("menu.finalgeneration.fullworld"));
+        $form->addButton($t->get("menu.buck"));
         $player->sendForm($form);
     }
 
     private function saveAnalyzerSettings(Player $player): void{
-        $player->sendMessage(
-            "§aНастройки анализатора сохранены (заглушка)."
-        );
+        $player->sendMessage("§aНастройки анализатора сохранены (заглушка).");
     }
 }
