@@ -850,28 +850,29 @@ final class DebugViewerForm{
 	
 	// Открывает клетку по указанным координатам.
 	private static function openCellPositionForm(WorldGenerator $plugin,Player $player): void{
-		$viewport = self::$viewports[$player->getName()] ?? null;
-		if($viewport === null){
-			self::send($plugin, $player);
+		$viewport=self::$viewports[$player->getName()]??null;
+		if($viewport===null){
+			self::send($plugin,$player);
 			return;
 		}
-		$manager = $plugin->getWorldGeneratorManager();
-		$map = $manager->getDebugMassMap();
-		if($map === null){
-			self::send($plugin, $player);
+		$t=$plugin->getTranslator($player);
+		$manager=$plugin->getWorldGeneratorManager();
+		$map=$manager->getDebugMassMap();
+		if($map===null){
+			self::send($plugin,$player);
 			return;
 		}
-		$maxX = max(0, $map->getSizeX() - 1);
-		$maxZ = max(0, $map->getSizeZ() - 1);
-		$form = new CustomForm(
-			function(Player $player, ?array $data) use($plugin, $maxX, $maxZ): void{
-				if($data === null){
-					self::send($plugin, $player);
+		$maxX=max(0,$map->getSizeX()-1);
+		$maxZ=max(0,$map->getSizeZ()-1);
+		$form=new CustomForm(
+			function(Player $player,?array $data) use($plugin,$maxX,$maxZ): void{
+				if($data===null){
+					self::send($plugin,$player);
 					return;
 				}
-				$x = max(0, min($maxX, (int)($data[0] ?? 0)));
-				$z = max(0, min($maxZ, (int)($data[1] ?? 0)));
-				self::openCellDetails($plugin, $player, $x, $z);
+				$x=max(0,min($maxX,(int)($data[0]??0)));
+				$z=max(0,min($maxZ,(int)($data[1]??0)));
+				self::openCellDetails($plugin,$player,$x,$z);
 			}
 		);
 		$form->setTitle("Open Cell");
