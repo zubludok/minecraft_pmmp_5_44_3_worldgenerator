@@ -97,7 +97,7 @@ final class SimulationState{
 		$this->formationSettings=new FormationSettings();
 		$this->formation=new FormationSimulation($map,$seed,$waterLevel,$this->formationSettings);
         $this->islands=new IslandSimulation($map,$seed,$waterLevel,$this->formationSettings);
-		$this->organicLayerRule=new OrganicLayerRule($map->getRockRegistry());
+		$this->organicLayerRule=new OrganicLayerRule($map->getRockRegistry(),$waterLevel);
     }
 
 	public function getFormationSettings(): FormationSettings{return $this->formationSettings;}

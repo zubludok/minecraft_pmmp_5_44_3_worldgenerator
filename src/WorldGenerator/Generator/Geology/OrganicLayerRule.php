@@ -50,8 +50,12 @@ final class OrganicLayerRule{
     private RockRegistry $rockRegistry;
     private const EPSILON=0.000001;
     private bool $spawningDisabled=false;
-
-    public function __construct(RockRegistry $rockRegistry){$this->rockRegistry=$rockRegistry;}
+	private int $waterLevel;
+	
+    public function __construct(RockRegistry $rockRegistry,int $waterLevel){
+		$this->rockRegistry=$rockRegistry;
+		$this->waterLevel=$waterLevel;
+	}
     public function isSpawningDisabled(): bool{return $this->spawningDisabled;}
 
 	public function advance(MassMap $map,int $phase,bool $spawnEnabled=true,int $cycle=1,int $step=1): void{
@@ -129,7 +133,7 @@ final class OrganicLayerRule{
 
 				if($this->hasOrganicForSpawn($layers,$waterSector))continue;
 
-				$id=$waterSector?"LIQORGANIC":"SOLORGANIC";
+				$id=$this->shouldSpawnLiquidOrganic($cell)?"LIQORGANIC":"SOLORGANIC";
 				$cell->addLayer(RockLayer::single($this->rockRegistry->get($id),1.0));
 			}
 		}
@@ -492,4 +496,16 @@ final class OrganicLayerRule{
     ): int{
         return (int)(sprintf("%u",crc32("$seed:$x:$z:$id:$index:$salt"))%2);
     }
+	
+	private function shouldSpawnLiquidOrganic(MassCell $cell): bool{
+		// Клетка находится ниже глобального уровня воды.
+		if($cell->getMaterialAmount()<$this->waterLevel){
+			return true;
+		}
+		// Верхний слой непосредственно является водой.
+		$layers=$cell->getLayers();
+		if($layers===[])return false;
+		$top=$layers[count($layers)-1];
+		return $this->isWaterLayer($top);
+	}
 }
