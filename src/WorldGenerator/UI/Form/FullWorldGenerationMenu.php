@@ -8,6 +8,7 @@ use FormAPI\SimpleForm;
 use pocketmine\player\Player;
 use WorldGenerator\WorldGenerator;
 use WorldGenerator\UI\Navigator\FormNavigator;
+use WorldGenerator\Generator\FullWorldGenerationTask;
 
 final class FullWorldGenerationMenu{
 
