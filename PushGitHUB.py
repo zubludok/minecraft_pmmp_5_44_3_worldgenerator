@@ -6,7 +6,7 @@ from datetime import datetime
 # НАСТРОЙКИ
 # =====================================
 
-GITHUB_REPO="https://github.com/zubludok/minecraft_pmmp_5_44_3_worldgenerator.git"
+GITHUB_REPO="https://github.com/zubludok/worldgenerator.git"
 BRANCH="main"
 COMMIT_PREFIX="Auto update"
 

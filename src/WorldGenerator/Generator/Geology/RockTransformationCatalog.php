@@ -189,6 +189,8 @@ final class RockTransformationCatalog{
 			"OREFERROUS"=>["ferrou_a"=>2,"ferrou_d"=>1,"ferrou_e"=>2,"ferrou_f"=>500,"ferrou_g"=>3,"ferrou_i"=>4,"ferrou_j"=>20,"ferrou_k"=>1,"ferrou_l"=>800,"ferrou_m"=>1],
 			"OREPRECIOUS"=>["ferrou_n"=>85,"ferrou_h"=>250,"ferrou_c"=>75,"ferrou_b"=>4],
 			"MINERALS"=>["mineral_a"=>90,"mineral_b"=>110,"mineral_c"=>9,"mineral_d"=>25,"mineral_e"=>8,"mineral_f"=>1,"mineral_g"=>320,"mineral_h"=>10],
+			"DEADLIQORGANIC"=>["petroleum"=>1],
+			"DEADSOLORGANIC"=>["coal_g"=>1],
 			"LIQORGANIC"=>["grass"=>1],
 			"SOLORGANIC"=>["grass"=>1]
 		];

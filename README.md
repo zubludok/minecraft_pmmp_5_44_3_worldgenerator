@@ -8,9 +8,9 @@
 Генератор мира для Minecraft сервера PMMP-5.44.3, версия клиента 26.30.  
   
 Для корректного отображения окон генератора ему требуется WorldEngineUI.zip:  
-https://github.com/zubludok/minecraft_pmmp_5_44_3_worldgenerator_ui  
+https://github.com/zubludok/worldgenerator_ui  
 В качестве геологических пород используются каталоги блоков из плагина pluginfd:  
-https://github.com/zubludok/minecraft_pmmp_5_44_3_pluginfd
+https://github.com/zubludok/pluginfd
 Генератор на стадии разработки, поэтому запускать на свой страх и риск.  
   
 Полной инструкции как им пользоваться нет.  
