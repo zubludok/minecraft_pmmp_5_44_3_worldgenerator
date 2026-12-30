@@ -182,6 +182,28 @@ final class MassCell{
 		}
 		return $amount;
 	}
+	
+	// Высота клетки с учётом плотности каждого материала.
+	public function getHeight(bool $includeWater=true): int{
+		$height=0.0;
+		foreach($this->layers as $layer){
+			foreach($layer->getComponents() as $component){
+				$rock=$component->getRock();
+				$id=$rock->getId();
+				if($id==="EMPTY" || (!$includeWater && $id==="WATER")){
+					continue;
+				}
+				$density=$rock->getDensity();
+				$amount=$component->getMass();
+				if($density<=0.0 || $amount<=0.0){
+					continue;
+				}
+				$height+=$amount/$density;
+			}
+		}
+
+		return (int)ceil(round($height,2));
+	}
 
     // Удаляет слои с нулевым количеством.
 	public function removeEmptyLayers(): void{

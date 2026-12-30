@@ -65,30 +65,7 @@ final class ClimateLandscapeAnalyzer{
     }
 	
 	private function getSurfaceHeight(MassCell $cell): float{
-		$layers = $cell->getLayers();
-		$top = count($layers) - 1;
-		// Убираем только воду, находящуюся непосредственно на поверхности.
-		while($top >= 0){
-			$layer = $layers[$top];
-			if($layer->isEmpty()){
-				$top--;
-				continue;
-			}
-			if($layer->isWater()){
-				$top--;
-				continue;
-			}
-			break;
-		}
-		$height = 0.0;
-		for($i = 0; $i <= $top; $i++){
-			$layer = $layers[$i];
-			if($layer->isEmpty()){
-				continue;
-			}
-			$height += $layer->getTotalMass()-$layer->getEmptyMass();
-		}
-		return $height;
+		return $cell->getHeight(false);
 	}
 
 	private function getSurfaceRock(MassCell $cell): ?RockType{

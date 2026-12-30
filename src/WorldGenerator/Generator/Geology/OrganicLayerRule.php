@@ -499,7 +499,7 @@ final class OrganicLayerRule{
 	
 	private function shouldSpawnLiquidOrganic(MassCell $cell): bool{
 		// Клетка находится ниже глобального уровня воды.
-		if($cell->getMaterialAmount()<$this->waterLevel){
+		if($cell->getHeight(true)<$this->waterLevel){
 			return true;
 		}
 		// Верхний слой непосредственно является водой.
