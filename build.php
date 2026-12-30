@@ -115,6 +115,7 @@ $filesToAdd = [
     'src/WorldGenerator/Generator/Geology/RockRegistry.php',
     'src/WorldGenerator/Generator/Geology/RockTransformationCatalog.php',
     'src/WorldGenerator/Generator/Geology/RockType.php',
+    'src/WorldGenerator/Generator/Geology/RockVariantResolver.php',
     'src/WorldGenerator/Generator/Mass/Fragment.php',
     'src/WorldGenerator/Generator/Mass/Fragmenter.php',
     'src/WorldGenerator/Generator/Mass/MassCell.php',

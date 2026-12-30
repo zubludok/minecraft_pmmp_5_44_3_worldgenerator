@@ -14,6 +14,7 @@ use WorldGenerator\Generator\Mass\MassMap;
 use WorldGenerator\Generator\Mass\MassGenerator;
 use WorldGenerator\Generator\Objects\ObjectLayoutGenerator;
 use WorldGenerator\Generator\Geology\RockRegistry;
+use WorldGenerator\Generator\Geology\RockVariantResolver;
 use WorldGenerator\Generator\Structure\StructureType;
 
 use WorldGenerator\Generator\Climate\ClimateBaseMap;
@@ -269,41 +270,69 @@ final class WorldGeneratorManager{
 	// Возвращает описание текущей операции.
 	public function getFormationStatus(): string{return $this->simulationState?->getFormationStatus() ?? 'Симуляция не создана';}
 
-	// Создаёт годовые карты
+	// Сначало пост обработка formation, потом создаёт годовые карты
 	public function completeYearMapsStage(): bool{
-		if($this->simulationState === null){
+		if($this->simulationState===null){
 			return false;
 		}
-		$landscapeMap = (new ClimateLandscapeAnalyzer())->analyze($this->simulationState->getMap(),$this->waterLevel);
-		$generatorData = $this->generationContext?->getPreset()->getGenerator();
-		if($generatorData === null){
+		// Нормализация материалов выполняется только
+		// после завершения второго этапа симуляции.
+		if(!$this->simulationState->isIslandStage()){
 			return false;
 		}
-		$baseMaps = (new ClimateBaseMapGenerator())->generate($landscapeMap,$this->polarTemperature,$this->equatorTemperature,$this->polarShift,$this->waterLevel,$generatorData->getAnnualClimateSettings());
-		$this->plugin->getLogger()->debug("Year maps keys: " . implode(", ", array_keys($baseMaps)));
-		foreach($baseMaps as $key => $map){
-			$this->plugin->getLogger()->debug("Year map {$key}: " . get_debug_type($map));
-		}
+		$map=$this->simulationState->getMap();
+		$resolver=new RockVariantResolver($this->rockRegistry);
+		$result=$resolver->resolve($map,$this->simulationState->getSeed());
 
-		foreach(['normal', 'hot', 'cold'] as $name){
+		$this->plugin->getLogger()->info("Rock variants resolved: ".$result["converted"]);
+		foreach($result["unresolved"] as $rock=>$count){
+			$this->plugin->getLogger()->warning("Cannot resolve rock category ".$rock.": ".$count." components.");
+		}
+		$landscapeMap=(new ClimateLandscapeAnalyzer())->analyze($map,$this->waterLevel);
+		$generatorData=$this->generationContext?->getPreset()->getGenerator();
+		if($generatorData===null){
+			return false;
+		}
+		$baseMaps=(new ClimateBaseMapGenerator())->generate(
+			$landscapeMap,
+			$this->polarTemperature,
+			$this->equatorTemperature,
+			$this->polarShift,
+			$this->waterLevel,
+			$generatorData->getAnnualClimateSettings()
+		);
+		$this->plugin->getLogger()->debug("Year maps keys: ".implode(", ",array_keys($baseMaps)));
+		foreach($baseMaps as $key=>$map){
+			$this->plugin->getLogger()->debug("Year map ".$key.": ".get_debug_type($map));
+		}
+		foreach(["normal","hot","cold"] as $name){
 			if(!isset($baseMaps[$name])){
-				$this->plugin->getLogger()->error("Missing climate map: {$name}");
+				$this->plugin->getLogger()->error("Missing climate map: ".$name);
 			}elseif(!$baseMaps[$name] instanceof ClimateBaseMap){
-				$this->plugin->getLogger()->error("Invalid climate map {$name}: " . get_debug_type($baseMaps[$name]));
+				$this->plugin->getLogger()->error("Invalid climate map ".$name.": ".get_debug_type($baseMaps[$name]));
 			}
 		}
+
 		if(!$this->simulationState->completeYearMapsStage($baseMaps,$landscapeMap)){
 			return false;
 		}
-		$this->climateLandscapeMap = $landscapeMap;
-		if($this->climateDebugExporter !== null){
+
+		$this->climateLandscapeMap=$landscapeMap;
+
+		if($this->climateDebugExporter!==null){
 			$this->climateDebugExporter->exportLandscape($landscapeMap);
 			$this->climateDebugExporter->exportBaseMaps($baseMaps);
 		}
-		if($this->simulationExporter !== null){
-			$this->simulationExporter->exportSimulation($this->simulationState,$landscapeMap);
+
+		if($this->simulationExporter!==null){
+			$this->simulationExporter->exportSimulation(
+				$this->simulationState,
+				$landscapeMap
+			);
 		}
+
 		$this->saveGeneration();
+
 		return true;
 	}
 
