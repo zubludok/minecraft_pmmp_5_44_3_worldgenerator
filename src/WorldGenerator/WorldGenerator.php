@@ -28,7 +28,7 @@ use pocketmine\network\mcpe\protocol\GameRulesChangedPacket;
 use pocketmine\network\mcpe\protocol\types\BoolGameRule;
 
 
-final class WorldGenerator extends PluginBase{
+final class WorldGenerator extends PluginBase implements Listener{
 		 
 /* 	TODO:
 	Добавить ручное управление движением на 1 этапе Пангеей.
@@ -55,7 +55,8 @@ final class WorldGenerator extends PluginBase{
 	
 	
     // Инициализация плагина
-    protected function onEnable(): void{
+    protected function onEnable():void{
+		$this->getServer()->getPluginManager()->registerEvents($this,$this);
 		$this->saveDefaultConfig();
         ManagerLoader::load($this);
 		GeneratorManager::getInstance()->addGenerator(
