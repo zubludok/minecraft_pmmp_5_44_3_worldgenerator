@@ -22,6 +22,12 @@ use WorldGenerator\UI\UIManager;
 
 use WorldGenerator\Language\Translator;
 
+use pocketmine\event\Listener;
+use pocketmine\event\player\PlayerJoinEvent;
+use pocketmine\network\mcpe\protocol\GameRulesChangedPacket;
+use pocketmine\network\mcpe\protocol\types\BoolGameRule;
+
+
 final class WorldGenerator extends PluginBase{
 		 
 /* 	TODO:
@@ -40,6 +46,13 @@ final class WorldGenerator extends PluginBase{
 	
 	/** @var array<string,Translator> */
 	private array $translators=[];
+	
+	// Включение координат
+	public function onJoin(PlayerJoinEvent $event):void{
+		$player=$event->getPlayer();
+		$player->getNetworkSession()->sendDataPacket(GameRulesChangedPacket::create(["showcoordinates"=>new BoolGameRule(true,false)]));
+	}
+	
 	
     // Инициализация плагина
     protected function onEnable(): void{

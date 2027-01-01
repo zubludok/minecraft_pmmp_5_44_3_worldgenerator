@@ -40,11 +40,11 @@ final class RockTransformationCatalog{
 			["type"=>"complex","from"=>"calcite_b",		"to"=>"tuff_c","conditions"=>["compression"=>["min"=>10.0]],"neighbours"=>["mode"=>"below","below"=>["WATER"=>0.2]]],
 			
 			// Базальт
-			["type"=>"direct","from"=>"BASALT","to"=>"basalt_a",	"conditions"=>["compression"=>["min"=>2.0,"max"=>2.9]]],
+			["type"=>"direct","from"=>"BASALT","to"=>"basalt_a",	"conditions"=>["compression"=>["max"=>2.9]]],
 			["type"=>"direct","from"=>"BASALT","to"=>"basalt_b",	"conditions"=>["compression"=>["min"=>3.0,"max"=>3.9]]],
 			["type"=>"direct","from"=>"BASALT","to"=>"basalt_c",	"conditions"=>["compression"=>["min"=>4.0,"max"=>4.9]]],
 			["type"=>"direct","from"=>"BASALT","to"=>"basalt_d",	"conditions"=>["compression"=>["min"=>5.0,"max"=>5.9]]],
-			["type"=>"direct","from"=>"BASALT","to"=>"basalt_e",	"conditions"=>["compression"=>["min"=>6.0,"max"=>6.9]]],
+			["type"=>"direct","from"=>"BASALT","to"=>"basalt_e",	"conditions"=>["compression"=>["min"=>6.0]]],
 			
 			["type"=>"direct","from"=>"tuff_a","to"=>"basalt_a",	"conditions"=>["compression"=>["min"=>5.0,"max"=>9.0]]],
 			["type"=>"direct","from"=>"tuff_a","to"=>"basalt_b",	"conditions"=>["compression"=>["min"=>10.0,"max"=>12.0]]],
@@ -180,16 +180,16 @@ final class RockTransformationCatalog{
 			["type"=>"direct","from"=>"basalt_e","to"=>"gabbro_c",	"conditions"=>["compression"=>["min"=>15.0,"max"=>29.9]]],
 			
 			// Торф
-			["type"=>"direct","from"=>"DEADLIQORGANIC","to"=>"peat_a",	"conditions"=>["compression"=>["max"=>10.0]]],
-			["type"=>"direct","from"=>"DEADSOLORGANIC","to"=>"peat_b",	"conditions"=>["compression"=>["max"=>10.0]]],
+			["type"=>"direct","from"=>"DEADLIQORGANIC","to"=>"peat_a",	"conditions"=>["compression"=>["max"=>10.01]]],
+			["type"=>"direct","from"=>"DEADSOLORGANIC","to"=>"peat_b",	"conditions"=>["compression"=>["max"=>10.01]]],
 			
 			// Уголь
-			["type"=>"direct","from"=>"DEADLIQORGANIC","to"=>"coal_g",	"conditions"=>["compression"=>["min"=>90.0,"max"=>140.0]]],
-			["type"=>"direct","from"=>"DEADSOLORGANIC","to"=>"coal_l",	"conditions"=>["compression"=>["min"=>120.0,"max"=>150.0]]],
+			["type"=>"direct","from"=>"DEADLIQORGANIC","to"=>"coal_g",	"conditions"=>["compression"=>["min"=>10.0,"max"=>20.0]]],
+			["type"=>"direct","from"=>"DEADSOLORGANIC","to"=>"coal_l",	"conditions"=>["compression"=>["min"=>10.0,"max"=>20.0]]],
 			
 			// Нефть
-			["type"=>"direct","from"=>"DEADLIQORGANIC","to"=>"petroleum",	"conditions"=>["compression"=>["min"=>140.01,"max"=>180.0]]],
-			["type"=>"direct","from"=>"DEADSOLORGANIC","to"=>"petroleum",	"conditions"=>["compression"=>["min"=>150.01,"max"=>190.0]]]
+			["type"=>"direct","from"=>"DEADLIQORGANIC","to"=>"petroleum",	"conditions"=>["compression"=>["min"=>20.01]]],
+			["type"=>"direct","from"=>"DEADSOLORGANIC","to"=>"petroleum",	"conditions"=>["compression"=>["min"=>20.01]]]
 
 		];
 	}
