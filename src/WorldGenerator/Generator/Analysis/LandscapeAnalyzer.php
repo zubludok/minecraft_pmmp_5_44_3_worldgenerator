@@ -62,7 +62,10 @@ final class LandscapeAnalyzer{
     public function __construct(
 		string $jsonPath,
 		int $worldHeight,
-		bool $createWater=true
+		bool $createWater=true,
+		int $initialBasaltHeight=10,
+		int $groundHeightOffset=50,
+		int $surfaceNoisePercent=5
 	){
         if(!is_file($jsonPath)){
             throw new RuntimeException("Formation file not found: ".$jsonPath);
@@ -82,7 +85,13 @@ final class LandscapeAnalyzer{
 		$geometryDirectory=dirname($jsonPath).DIRECTORY_SEPARATOR."geometry";
 		$this->geometryStore=new GeometryStore($geometryDirectory);
 		$this->geometryStore->clear();
-        $this->context=new LandscapeAnalysisContext($formation,$worldHeight);
+        $this->context=new LandscapeAnalysisContext(
+			$formation,
+			$worldHeight,
+			$initialBasaltHeight,
+			$groundHeightOffset,
+			$surfaceNoisePercent
+		);
         $climateDirectory=dirname($jsonPath).DIRECTORY_SEPARATOR."climate";
         $climateMaps=(new ClimateMapLoader())->load(
             $climateDirectory,
@@ -95,9 +104,10 @@ final class LandscapeAnalyzer{
         $this->runAnalysis();
     }
 
-    private function registerPasses(): void{
-        $blockMapper=new RockBlockMapper();
+	private function registerPasses(): void{
+		$blockMapper=new RockBlockMapper();
 		$blockPlacementPass=new BlockPlacementPass($blockMapper,$this->geometryStore);
+
 		$this->passes=[
 			new LavaFoundationPass(),
 			new MaterialHeightPass(),
@@ -107,14 +117,20 @@ final class LandscapeAnalyzer{
 			new FloraFaunaPass(),
 			new HydrologyPass(),
 			new FormationHistoryPass(),
-            $blockPlacementPass,
-            new StructuralSettlingPass($blockPlacementPass)
+			$blockPlacementPass,
+			new StructuralSettlingPass($blockPlacementPass),
+			new CavePlacementPass(),	// Заглушка
+			new SurfacePlacementPass(),
+			new RiverLakePlacementPass(),	// Заглушка
+			new SurfaceCorrectionPass()	// Заглушка
 		];
+
 		if($this->createWater){
 			$this->passes[]=new WaterFillingPass();
 		}
+
 		$this->passes[]=new ClimateChangePass();
-    }
+	}
 
     private function runAnalysis(): void{
         foreach($this->passes as $pass){

@@ -30,21 +30,36 @@ final class LandscapeAnalysisContext{
 	// TEMPORARY STUB: временное ограничение максимальной высоты генерации.
 	public const MAX_BLOCK_Y=256;
 	
-    public function __construct(array $formation,int $worldHeight){
-        $this->formation=$formation;
+	private int $initialBasaltHeight;
+	private int $groundHeightOffset;
+	private int $surfaceNoisePercent;
+	
+	public function __construct(
+		array $formation,
+		int $worldHeight,
+		int $initialBasaltHeight=10,
+		int $groundHeightOffset=50,
+		int $surfaceNoisePercent=5
+	){
+		$this->formation=$formation;
 
-        $this->sizeX=(int)($formation["sizeX"]??0);
-        $this->sizeZ=(int)($formation["sizeZ"]??0);
-        $this->worldHeight=max(1,$worldHeight);
-        $this->waterLevel=max(0,min(
-            (int)($formation["waterLevel"]??61),
-            $this->worldHeight-1
-        ));
+		$this->sizeX=(int)($formation["sizeX"]??0);
+		$this->sizeZ=(int)($formation["sizeZ"]??0);
+		$this->worldHeight=max(1,$worldHeight);
 
-        if($this->sizeX<1 || $this->sizeZ<1){
-            throw new RuntimeException("Invalid formation dimensions");
-        }
-    }
+		$this->waterLevel=max(0,min(
+			(int)($formation["waterLevel"]??61),
+			$this->worldHeight-1
+		));
+
+		$this->initialBasaltHeight=max(0,$initialBasaltHeight);
+		$this->groundHeightOffset=$groundHeightOffset;
+		$this->surfaceNoisePercent=max(0,min(100,$surfaceNoisePercent));
+
+		if($this->sizeX<1 || $this->sizeZ<1){
+			throw new RuntimeException("Invalid formation dimensions");
+		}
+	}
 
     private int $sizeX;
     private int $sizeZ;
@@ -98,11 +113,15 @@ final class LandscapeAnalysisContext{
 		);
 	}
 	
-	public function getFoundationHeightAtBlock(int $x,int $z): int{
-		return $this->getFoundationAtBlock($x,$z)["height"];
-	}
+	public function getFoundationHeightAtBlock(int $x,int $z): int{return $this->getFoundationAtBlock($x,$z)["height"];}
+	public function getFoundationHeight(int $sectorX,int $sectorZ): int{return $this->getFoundationHeightAtBlock($sectorX*48+24,$sectorZ*48+24);}
+	public function getInitialBasaltHeight(): int{return $this->initialBasaltHeight;}
+	public function getGroundHeightOffset(): int{return $this->groundHeightOffset;}
+	public function getSurfaceNoisePercent(): int{return $this->surfaceNoisePercent;}
+	public function getSurfaceBaseHeight(): int{return $this->waterLevel+$this->initialBasaltHeight+$this->groundHeightOffset;}
 	
-	public function getFoundationHeight(int $sectorX,int $sectorZ): int{
-		return $this->getFoundationHeightAtBlock($sectorX*48+24,$sectorZ*48+24);
+	public function setSurfaceHeight(int $x,int $z,int $height): void{
+		$key=$x.":".$z;
+		$this->surfaceHeights[$key]=max(0,min($this->worldHeight-1,$height));
 	}
 }

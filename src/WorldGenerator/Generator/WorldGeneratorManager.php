@@ -542,11 +542,14 @@ final class WorldGeneratorManager{
 		}
 
 		try{
-			$optionsJson = json_encode([
-				"landscapePath" => $formationPath,
-				"worldHeight" => $context->getWorldHeight(),
+			$optionsJson=json_encode([
+				"landscapePath"=>$formationPath,
+				"worldHeight"=>$context->getWorldHeight(),
 				"createWater"=>(bool)$this->plugin->getConfig()->get("analyzer-create-water",true),
-			], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+				"initialBasaltHeight"=>$simulation->getFormationSettings()->getInitialBasaltHeight(),
+				"groundHeightOffset"=>$simulation->getFormationSettings()->getGroundHeightOffset(),
+				"surfaceNoisePercent"=>(int)$this->plugin->getConfig()->get("analyzer-surface-noise-percent",5)
+			],JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
 
 			$options = WorldCreationOptions::create()->setGeneratorClass(LandscapeGenerator::class)->setSeed($context->getSeed())->setGeneratorOptions($optionsJson);
 			$created = $this->plugin->getServer()->getWorldManager()->generateWorld($context->getWorldName(),$options,true);

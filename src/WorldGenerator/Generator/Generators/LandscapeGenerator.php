@@ -28,7 +28,18 @@ final class LandscapeGenerator extends Generator{
         }
         $worldHeight = (int)($data["worldHeight"] ?? 320);
 		$createWater=(bool)($data["createWater"]??true);
-		$this->analyzer=new LandscapeAnalyzer($path,$worldHeight,$createWater);
+		$initialBasaltHeight=(int)($data["initialBasaltHeight"]??10);
+		$groundHeightOffset=(int)($data["groundHeightOffset"]??50);
+		$surfaceNoisePercent=(int)($data["surfaceNoisePercent"]??5);
+
+		$this->analyzer=new LandscapeAnalyzer(
+			$path,
+			$worldHeight,
+			$createWater,
+			$initialBasaltHeight,
+			$groundHeightOffset,
+			$surfaceNoisePercent
+		);
     }
 
     public function generateChunk(ChunkManager $world,int $chunkX,int $chunkZ): void{$this->analyzer->generateChunk($world,$chunkX,$chunkZ);}
