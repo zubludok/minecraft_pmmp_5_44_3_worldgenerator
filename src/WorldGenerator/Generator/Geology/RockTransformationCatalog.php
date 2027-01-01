@@ -86,12 +86,12 @@ final class RockTransformationCatalog{
 			["type"=>"direct","from"=>"basalt_e","to"=>"gabbro_c",	"conditions"=>["compression"=>["min"=>15.0,"max"=>29.9]]],
 			
 			// Мрамор
-			["type"=>"complex","from"=>"limestone_a","to"=>"marble_a",	"conditions"=>["compression"=>["min"=>60.0,"max"=>80]]]],
-			["type"=>"complex","from"=>"limestone_a","to"=>"marble_b",	"conditions"=>["compression"=>["min"=>80.01]]]],
-			["type"=>"complex","from"=>"limestone_b","to"=>"marble_c",	"conditions"=>["compression"=>["min"=>60.0,"max"=>80]]]],
-			["type"=>"complex","from"=>"limestone_b","to"=>"marble_d",	"conditions"=>["compression"=>["min"=>80.01]]]],
-			["type"=>"complex","from"=>"limestone_c","to"=>"marble_e",	"conditions"=>["compression"=>["min"=>80.0]]]],
-			["type"=>"complex","from"=>"limestone_d","to"=>"marble_f",	"conditions"=>["compression"=>["min"=>80.0]]]],
+			["type"=>"complex","from"=>"limestone_a","to"=>"marble_a",	"conditions"=>["compression"=>["min"=>60.0,"max"=>80]]],
+			["type"=>"complex","from"=>"limestone_a","to"=>"marble_b",	"conditions"=>["compression"=>["min"=>80.01]]],
+			["type"=>"complex","from"=>"limestone_b","to"=>"marble_c",	"conditions"=>["compression"=>["min"=>60.0,"max"=>80]]],
+			["type"=>"complex","from"=>"limestone_b","to"=>"marble_d",	"conditions"=>["compression"=>["min"=>80.01]]],
+			["type"=>"complex","from"=>"limestone_c","to"=>"marble_e",	"conditions"=>["compression"=>["min"=>80.0]]],
+			["type"=>"complex","from"=>"limestone_d","to"=>"marble_f",	"conditions"=>["compression"=>["min"=>80.0]]],
 			
 			// Гнейс
 			["type"=>"complex","from"=>"granit_d","to"=>"gneissb",	"conditions"=>["compression"=>["min"=>100.0]],"neighbours"=>["mode"=>"bothor","above"=>["granit_d"=>0.3,"granit_e"=>0.3,"granit_f"=>0.3,"granit_g"=>0.3],"below"=>["granit_d"=>0.3,"granit_e"=>0.3,"granit_f"=>0.3,"granit_g"=>0.3]]],
