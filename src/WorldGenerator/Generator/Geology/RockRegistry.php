@@ -152,6 +152,12 @@ final class RockRegistry{
 		$this->register("GRAVEL",		"SEDIMENT",			1.4,		0.10,		0.05,		0.54,		0.05,		0.03,	true,	true);
 		$this->register("gravel",		"GRAVEL",			1.4,		0.10,		0.05,		0.55,		0.05,		0.03,	true,	true);
         
+		// Щебёнка
+		$this->register("pebble_a",		"PEBBLE",			1.4,		0.10,		0.05,		0.55,		0.05,		0.03,	true,	true);
+		$this->register("pebble_b",		"PEBBLE",			1.4,		0.10,		0.05,		0.55,		0.05,		0.03,	true,	true);
+		$this->register("pebble_c",		"PEBBLE",			1.4,		0.10,		0.05,		0.55,		0.05,		0.03,	true,	true);
+		$this->register("pebble_d",		"PEBBLE",			1.4,		0.10,		0.05,		0.55,		0.05,		0.03,	true,	true);
+        
 		// Глина
 		$this->register("CLAY",			"SEDIMENT",			1.8,		0.20,		0.08,		0.75,		0.05,		0.05,	true,	true);
 		$this->register("clay_a",		"CLAY",				1.6,		0.20,		0.09,		0.76,		0.05,		0.04,	true,	true);
